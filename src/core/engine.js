@@ -28,16 +28,17 @@ export class Engine {
     this.fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.fsQuad.frustumCulled = false; this.fsScene.add(this.fsQuad);
 
     this.post = {
+      tNz: G.tNz,
       tScene: { value: null }, tBloom: { value: null }, tDepth: { value: null },
       uRes: { value: new THREE.Vector2() }, uTime: G.uTime, uAspect: { value: 1 },
       uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
-      uVeil: { value: 1 }, uVeilCol: { value: new THREE.Color('#0b0e15') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
+      uVeil: { value: 1 }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
       uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
     };
     this.mDown = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, vertexShader: FS,
       fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst;
-      vec3 s(vec2 o){ vec3 c=min(texture2D(t,vUv+o*px).rgb,vec3(12.)); if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.72,1.5,l); } return c; }
+      vec3 s(vec2 o){ vec3 c=clamp(texture2D(t,vUv+o*px).rgb,0.,12.); if(!(c.r+c.g+c.b<40.)) c=vec3(0.); if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.72,1.5,l); } return c; }
       void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.))+2.*(s(vec2(0.,-1.4))+s(vec2(0.,1.4))+s(vec2(1.4,0.))+s(vec2(-1.4,0.))); gl_FragColor=vec4(c/16.,1.); }` });
     this.mUp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 } }, vertexShader: FS,
       fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float w;
@@ -91,7 +92,7 @@ export class Engine {
       }` });
     this.mips = [];
     this.resize();
-    addEventListener('resize', () => this.resize());
+    addEventListener('resize', () => { this.dirty = true; });
     this.ft = 16; this.slow = 0; this.fast = 0;
   }
 
@@ -119,6 +120,7 @@ export class Engine {
   }
 
   render() {
+    /* 改尺寸会清空画布：一定放在画这一帧之前，不然会整屏黑闪一下 */ if (this.dirty) { this.dirty = false; this.resize(); this._q?.fill(1e9); }
     const r = this.renderer, cam = this.camera;
     r.info.reset();
     for (const f of this.preRender) f(this);
@@ -169,8 +171,8 @@ export class Engine {
     if (dtms > 120 || (this.hold = (this.hold || 0) - dtms) > 0) return;
     this.ft += (dtms - this.ft) * 0.05;
     if (this.ft > 19.5) { this.slow++; this.fast = 0; } else if (this.ft < 17.6) { this.fast++; this.slow = Math.max(0, this.slow - 1); } else { this.slow = Math.max(0, this.slow - 1); this.fast = 0; }
-    if (this.slow > 90) { this.slow = 0; this.fast = 0; this.hold = 1200; if (this.tier < 2) { this.tier++; if (this.tier > 1) this.noAO = true; } else if (this.quality > this.minQ) { this.quality = Math.max(this.minQ, this.quality * 0.9); this.fell = (this.fell || 0) + 1; } else { this.noAO = true; return; } this.resize(); this.ft = 18; }
-    if (this.fast > 600 && this.quality < 1 && (this.fell || 0) < 4) { this.fast = 0; this.hold = 1200; this.quality = Math.min(1, this.quality / 0.9); this.resize(); }
+    if (this.slow > 90) { this.slow = 0; this.fast = 0; this.hold = 1200; if (this.tier < 2) { this.tier++; if (this.tier > 1) this.noAO = true; } else if (this.quality > this.minQ) { this.quality = Math.max(this.minQ, this.quality * 0.9); this.fell = (this.fell || 0) + 1; } else { this.noAO = true; return; } this.dirty = true; this.ft = 18; }
+    if (this.fast > 600 && this.quality < 1 && (this.fell || 0) < 4) { this.fast = 0; this.hold = 1200; this.quality = Math.min(1, this.quality / 0.9); this.dirty = true; }
   }
   /** 换景时编译着色器会卡顿，这段时间不计入 */
   rest(ms = 3500) { this.hold = ms; this.slow = 0; this.ft = 17; }

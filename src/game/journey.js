@@ -43,7 +43,7 @@ export class Journey {
     if (R() < dp) { const P = g.save.phrases; put(this.papers, 'paper', { s: rr(0.55, 0.95), c: PAPER[R() * PAPER.length | 0], phrase: s > 2000 && P.length && R() < 0.5 ? P[R() * P.length | 0] : null, cand: s > 1300 && R() < 0.6 }); }
   }
   /** 你弹的那句，折成纸船放下去 */
-  paper(phrase) { const g = this.g, b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 1 - f.z * 2.3 * sd, z = b.pos.z + f.z * 1 + f.x * 2.3 * sd; const p = this.papers.add(x, z, { s: 0.6, c: PAPER[R() * PAPER.length | 0], phrase, cand: G.uNight.value > 0.5, yaw: b.yaw + rr(-0.6, 0.6), gl: 1, vx: -f.z * 0.8 * sd, vz: f.x * 0.8 * sd + f.z * b.speed * 0.7, sp: 0.5 }); if (!p) return; p.it = g.touch.add({ kind: 'paper', o: p, x, y: 0.3, z, r: 0.6, pri: 3 }); g.water.drop(x, z, 0.6, 0.5); g.audio.drop(0.12, sd * 0.2, 0, 0.5); }
+  paper(phrase) { this.answer(phrase); const g = this.g, b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 1 - f.z * 2.3 * sd, z = b.pos.z + f.z * 1 + f.x * 2.3 * sd; const p = this.papers.add(x, z, { s: 0.6, c: PAPER[R() * PAPER.length | 0], phrase, cand: G.uNight.value > 0.5, yaw: b.yaw + rr(-0.6, 0.6), gl: 1, vx: -f.z * 0.8 * sd, vz: f.x * 0.8 * sd + f.z * b.speed * 0.7, sp: 0.5 }); if (!p) return; p.it = g.touch.add({ kind: 'paper', o: p, x, y: 0.3, z, r: 0.6, pri: 3 }); g.water.drop(x, z, 0.6, 0.5); g.audio.drop(0.12, sd * 0.2, 0, 0.5); }
 
   stars(on) { if (on === !!this.st) return; const g = this.g; if (on) { this.st = []; for (let i = 0; i < 26; i++) this.st.push(g.touch.add({ kind: 'star', az: rr(-0.95, 0.95), el: rr(0.16, 0.62), x: 0, y: 0, z: 0, r: 3.4, deg: i % 8, lit: 0 })); } else { this.st.forEach(i => i.dead = true); this.st = null; g.touch.sweep(); } }
 
@@ -51,7 +51,7 @@ export class Journey {
     const g = this.g, a = g.audio, b = g.boat, bz = b.pos.z, c = g.env.cur, play = g.mode === 'play', near = (x, r = 60) => band(s, x - r, x + r, 20), cur = b.pos;
     while (this.spz > bz - 135) { this.spz -= 3.4; for (let i = 0, n = Math.max(1, Math.round(hw(this.spz) / 11)); i < n; i++) this.spawn(this.spz); }
     for (const f of [this.lotusL, this.boxL, this.papers]) { const n0 = f.b.length; for (const p of f.b) if (p.z > bz + 58 && p.it) p.it.dead = true; f.update(dt, t, b, terrain); if (f.b.length !== n0) g.touch.sweep(); }
-    for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; d.speed = 0.75 + 0.35 * c.wind; d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
+    for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; d.speed = 0.75 + 0.35 * c.wind + 1.1 * (this.gA || 0); d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
 
     // 声景：每一层随位置起落
     const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain, zone = s < 60 || s > 2360 ? 'mist' : s < 440 ? 'peach' : s < 645 ? 'bamboo' : s < 1050 ? 'lotus' : s < 1325 ? 'reed' : s < 1530 ? 'town' : s < 1715 ? 'maple' : s < 2070 ? 'snow' : 'star'; a.setKey(zone);
@@ -59,7 +59,7 @@ export class Journey {
     a.setEcho(smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2))); a.setMuffle(0.28 * B(1760, 1950, 60));
 
     // 一阵一阵的风，看得见它从草木上走过去
-    this.gustT -= dt; if (this.gustT < 0) { this.gustT = rr(11, 22); this.gz = bz + 34; this.gt = 0; if (play) { a.rustle(0.2 + 0.25 * Math.max(B(450, 640), B(1050, 1300)), rr(-0.4, 0.4), 0.7, 0); } }
+    this.gustT -= dt; if (this.gustT < 0) { this.gustT = rr(11, 22); this.gz = bz + 34; this.gt = 0; if (play) { a.rustle(0.2 + 0.25 * Math.max(B(450, 640), B(1050, 1300)), rr(-0.4, 0.4), 0.7, 0); if (a.on) a.rustle(0.16 * (1 - 0.6 * c.snow), rr(-0.2, 0.2), 0.95, a.ctx.currentTime + 2.3); } }
     if (this.gt != null) { this.gt += dt; this.gz -= dt * 13; this.gA = smooth(0, 1.5, this.gt) * smooth(12, 8, this.gt) * (1 - 0.6 * c.snow); G.uGust.value.set(this.gz, this.gA * 1.5); if (this.gt > 12) { this.gt = null; this.gA = 0; } }
 
     // 花随舟开
@@ -86,6 +86,8 @@ export class Journey {
     if (rain > 0.12) { this.dripT -= dt; if (this.dripT < 0) { this.dripT = 0.05 + (1 - rain) * 0.2; const P = g.touch.items.filter(i => i.kind === 'pad' && Math.abs(i.z - bz) < 26); if (P.length) { const p = P[R() * P.length | 0]; swayer.kick(p.h, 0.12); const pn = clamp((p.x - cur.x) / 24, -0.8, 0.8); if (R() < 0.6) a.leafDrop(p.r, rr(0.05, 0.13), pn); if (play && R() < 0.045) a.inst('harp', a.deg(p.deg), { v: 0.13, pan: pn }); } } }
     this.boltT -= dt; if (this.boltT < 0) { this.boltT = rr(13, 26); if (rain > 0.6) { const k = R(); g.flash(0.25 + 0.5 * (1 - k)); g.wait(0.6 + k * 2.2).then(() => a.thunder(0.5 - 0.25 * k, k, rr(-0.5, 0.5))).catch(() => {}); } }
 
+    this.mood(dt, t, s, c, play);
+
     // 灯火：天灯、远钟、流星
     this.lanT -= dt; if (this.lanT < 0) { this.lanT = rr(1.2, 3.4); const k = B(1350, 1500, 20); if (R() < k) { const d = rr(12, 85), sd = R() < 0.5 ? -1 : 1, z = bz - d; g.skyLamp(cx(z) + sd * (hw(z) + rr(2, 14)), 3.5, z); } }
     this.bellT -= dt; if (this.bellT < 0) { this.bellT = rr(15, 21); if (play && (B(1530, 1650, 20) > 0.4 || B(1840, 1970, 20) > 0.4)) { a.bell(0.5 * Math.max(B(1500, 1690, 60), 0.6 * B(1830, 1980, 40)), 0.35); const z = -Math.ceil((-bz - 1594) / L) * L - 1594, x = cx(z) + hw(z) + 40; void x; g.pulse(cur.x + 30, bz - 30, { sp: 11, k: 0.22, d: 8 }); } }
@@ -100,8 +102,31 @@ export class Journey {
     this.singT -= dt; if (this.singT < 0 && play) { this.singT = rr(10, 20); const o = this.papers.b.filter(p => p.phrase && Math.abs(p.z - bz) < 32); if (o.length) { const p = o[R() * o.length | 0]; p.gl = 1; g.touch.play(p.phrase, 0.24).catch(() => {}); } }
 
     // 最近的五盏灯真的照亮四周
-    const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 + p.gl) * p.k, 3]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, 1 + l.gl * 1.5, 6]); } }
-    this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); this.L5.forEach((q, i) => { const l = w[i]?.[1]; if (l) { q.p.set(l[0], l[1], l[2]); q.r = l[4]; q.k = l[3] * N * smooth(60, 40, Math.sqrt(w[i][0])); } else q.k = 0; });
+    const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 + p.gl) * p.k, 3, p]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4, p]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, 1 + l.gl * 1.5, 6, l]); } }
+    this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); /* 每盏光跟定一盏灯：换灯时旧的先慢慢暗下去，新的再慢慢亮起来，水里的倒影不会一下子跳出来 */ const top = w.slice(0, 9);
+    for (const q of this.L5) { const m = q.key && top.find(e => e[1][5] === q.key), l = m?.[1]; if (l) { q.p.set(l[0], l[1], l[2]); q.r = l[4]; } q.k = damp(q.k, l ? l[3] * N * smooth(46, 26, Math.sqrt(m[0])) : 0, l ? 1.3 : 2, dt); if (!l && q.k < 0.012) { q.k = 0; q.key = null; const n = w.slice(0, 5).find(e => !this.L5.some(o => o.key === e[1][5])); if (n) { q.key = n[1][5]; q.p.set(n[1][0], n[1][1], n[1][2]); q.r = n[1][4]; } } }
+  }
+  /** 天气的前后脚、桥洞里、放手发呆的时候：都不提示，留意了才觉得到 */
+  mood(dt, t, s, c, play) {
+    const g = this.g, a = g.audio, b = g.boat, P = b.pos, rain = c.rain, W = (x, y, z) => V3(x, y, z).applyMatrix4(b.tilt.matrixWorld);
+    // 雨前：天先压暗一层，零星几颗大的先落下来
+    const pre = this.pre = damp(this.pre || 0, clamp((g.env.rainAt(s + 55) - rain) * 1.6) * smooth(0.5, 0.15, rain), 0.8, dt); if (pre > 0.01) g.engine.post.uExposure.value *= 1 - 0.13 * pre;
+    this.preT = (this.preT ?? 1) - dt; if (this.preT < 0) { this.preT = rr(0.25, 1.1) / (0.4 + pre); if (play && pre > 0.18 && rain < 0.25) { const x = P.x + rr(-9, 9), z = P.z - rr(-2, 16), pn = clamp((x - P.x) / 14); g.water.drop(x, z, 0.45, 0.45); if (R() < 0.6) a.drop(rr(0.05, 0.11), pn, 0, rr(0.3, 0.8)); else a.leafDrop(rr(0.3, 0.9), 0.09, pn); } }
+    // 雨后：篷檐还滴着水，一滴比一滴慢
+    this.soak = clamp((this.soak || 0) + dt * (rain > 0.15 ? rain * 0.12 : -0.022)); this.eaveT = (this.eaveT ?? 0) - dt;
+    if (play && this.soak > 0.04 && rain < 0.3 && c.snow < 0.3 && this.eaveT < 0) { this.eaveT = rr(0.35, 1) / (0.25 + this.soak); const sd = R() < 0.5 ? -1 : 1, p = W(sd * 1.02, 0.95, rr(-0.7, 1.7)); g.spark(p, { v: V3(0, -0.4, 0), g: -8, s: 0.07, life: 0.5, a: 0.8, c: '#e4f0f6', drag: 0 }); g.wait(0.42).then(() => { g.water.drop(p.x + sd * 0.25, p.z, 0.34, 0.3); a.drop(0.05 + 0.05 * R(), sd * 0.35, 0, 0.25 + 0.4 * R()); }).catch(() => {}); }
+    // 桥洞：石缝里渗下来的水，一声一声带着回响
+    const br = smooth(8, 4, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2)); this.arT = (this.arT ?? 0) - dt; if (play && br > 0.3 && this.arT < 0) { this.arT = rr(0.7, 1.8); const x = P.x + rr(-4, 4), z = P.z - rr(-1, 5); g.water.drop(x, z, 0.5, 0.5); a.drop(0.13, clamp((x - P.x) / 6), 0, rr(0.2, 0.6)); }
+    // 放手发了会儿呆：流萤聚到灯边，蝴蝶绕着船头
+    const idle = play && g.away > 14 && g.away < 9000; this.calm = damp(this.calm || 0, idle ? 1 : 0, idle ? 0.35 : 1.2, dt); const ff = this.calm * c.night * (1 - clamp(c.snow * 2)) * (1 - clamp(rain * 2));
+    if (ff > 0.02) { const l = b.lampPos; for (let i = 0; i < 9; i++) { const h = i * 2.4, w = 0.16 + 0.03 * (i % 4), q = 0.7 + 0.5 * (i % 3) + (1 - this.calm) * 7; const k = smooth(0.1, 0.8, Math.sin(t * (0.9 + 0.13 * i) + h)); g.aura.push([l.x + Math.sin(t * w * 2.1 + h) * q, l.y - 0.1 + Math.sin(t * w * 3.3 + h * 2) * 0.5, l.z + Math.cos(t * w * 1.7 + h * 1.3) * q, 0.3, i % 3 ? '#d8ff88' : '#ffe890', ff * (0.12 + 0.8 * k)]); } }
+    if (this.calm > 0.3 && this.bfly.b[0].mode === 'flit') for (let i = 0; i < 3; i++) { const q = this.bfly.b[i]; if (q.mode === 'flit') { const w = W(Math.sin(t * 0.21 + i * 2) * 1.3, 1.25 + 0.3 * i, -2.6 + Math.cos(t * 0.17 + i) * 1.2); q.o.lerp(w, 1 - Math.exp(-0.9 * dt)); } }
+  }
+  /** 夜里你弹了一句，远处有人用箫应一声，岸上一盏灯跟着亮了亮 */
+  answer(ph) {
+    const g = this.g, a = g.audio; if (G.uNight.value < 0.5 || G.uSnow.value > 0.5 || !a.on || g.time < (this.ansT || 0)) return; const n = ph.p.filter(d => d != null).slice(-4); if (n.length < 3) return; this.ansT = g.time + 45;
+    const sd = R() < 0.5 ? -1 : 1, z0 = g.boat.pos.z, all = []; for (const k of g.stream.near()) for (const l of k.lamps) if (l.z < z0 - 14 && l.z > z0 - 70) all.push(l); const l = all[R() * all.length | 0], pn = l ? clamp((l.x - g.boat.pos.x) / 22, -0.7, 0.7) : sd * 0.6;
+    g.wait(rr(5, 7)).then(() => { let q = a.ctx.currentTime + 0.1; n.forEach((d, i) => { const len = i === n.length - 1 ? 2.6 : rr(0.8, 1.25); a.inst('xiao', a.deg(((d % 5) + 5) % 5 + 5), { t: q, v: 0.085, atk: 0.2, dur: len + 0.4, pan: pn, bend: i && R() < 0.3 ? -0.7 : 0 }); q += len; }); if (l) return g.tween(4.5, k => { l.gl = Math.max(l.gl || 0, 2.2 * Math.sin(k * Math.PI)); }); }).catch(() => {});
   }
   /** 雪岸上的鹿：先站着看你，再沿岸陪你走一段 */
   deerUp(dt, t, s, bz) {
@@ -111,7 +136,7 @@ export class Journey {
   }
   halo(G2, t) {
     const N = this.g.env.cur.night, z0 = this.g.boat.pos.z; if (N < 0.02) return; const f = 0.92 + 0.08 * Math.sin(t * 5.1);
-    for (const [x, y, z, k, r] of this.lamps) { if (Math.abs(z - z0) > 170) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * N * f); }
+    for (const [x, y, z, k, r] of this.lamps) { const far = smooth(118, 78, Math.abs(z - z0)); if (far <= 0) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * N * f * far); }
   }
 }
 void THREE; void C;

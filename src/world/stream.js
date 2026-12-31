@@ -78,7 +78,7 @@ class Chunk {
       const push = g => { g.traverse(m => { if (m.isMesh) m.material = variant(m.material, 'PUSH'); }); this.veg.push(g); this.add(g); }; if (P.length) push(lotusPads(P)); yield; if (F.length) { const g = lotusFlowers(F); push(g); this.fresh.push(...g.userData.handles); } }
     this.done = true;
   }
-  lod(d, z) { this.d = d; this.far = d > (this.z0 < z ? 50 : 78) ? 1 : 0; this.set(this.far); if (!this.far) for (const g of this.veg) g.userData.trim?.(G.uCamPos.value.z - 64); }
+  lod(d, z) { this.d = d; this.far = d > (this.z0 < z ? 50 : 78) ? 1 : 0; this.set(this.far); if (!this.far) for (const g of this.veg) g.userData.trim?.(G.uCamPos.value.z - 53); }
   set(k) { if (k === this.level) return; this.level = k; for (const g of this.veg) { g.userData.lod(k); if (g.userData.kind === 'grass') g.visible = !k; } }
   free() { for (const g of this.veg) g.userData.free(); this.own.forEach(g => g.dispose()); for (const k of [this.keep, this.keep2]) if (k) this.group.remove(k); this.group.removeFromParent(); this.group.clear(); }
 }
@@ -91,6 +91,11 @@ export class Stream {
     const w = this.want(z), set = new Set(w); for (const [n, c] of this.map) if (!set.has(n)) { if (this.job?.c === c) this.job = null; this.onFree(c); c.free(); this.map.delete(n); }
     const t0 = performance.now(); while (performance.now() - t0 < budget) { if (!this.job) { const n = w.find(n => !this.map.has(n)); if (n == null) break; const c = new Chunk(n); this.map.set(n, c); this.job = { c, it: c.build(this.ctx) }; } if (this.job.it.next().done) { const c = this.job.c; this.job = null; c.group.updateMatrixWorld(true); this.scene.add(c.group); this.onAdd(c); } }
     for (const c of this.map.values()) if (c.done) c.lod(Math.max(0, Math.abs(c.z0 - CELL / 2 - z) - CELL / 2), z); this.placePeaks(z);
+  }
+  /** 趁标题画面把沿河的房子、树、小物件的模型先造一遍（造完即拆，只留缓存），路上头一回见到时便不会顿 */
+  warm(on, budget = 6) {
+    const W = this.wm ??= { n: 0, c: null, it: null }; if (!on) { if (W.c) { W.c.free(); W.c = W.it = null; } return; } if (W.n >= NC || this.job) return; const t0 = performance.now();
+    while (performance.now() - t0 < budget && W.n < NC) { if (!W.c) { let live = false; for (const c of this.map.values()) if (c.k === W.n) live = true; if (live) { W.n++; continue; } W.c = new Chunk(W.n); W.it = W.c.build(this.ctx); } if (W.it.next().done) { W.c.free(); W.c = W.it = null; W.n++; } }
   }
   /** 一次造完眼前所有（开场、跳转时用） */
   fill(z) { for (let i = 0; i < 40; i++) { this.update(z, 400); if (!this.job && this.want(z).every(n => this.map.has(n))) break; } }

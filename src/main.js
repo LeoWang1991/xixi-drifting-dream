@@ -14,6 +14,6 @@ async function boot() {
   if (q.has('manual')) g.manual = true;
   const c = q.get('s');
   if (c != null) g.go(c, { instant: true }); else g.title(); g.audio.warm();
-  g.run(); el.classList.add('gone'); setTimeout(() => el.remove(), 1600);
+  g.run(); /* 等河面真的画出来了再淡开，中间不露黑底 */ let n = 0; const lift = () => { if (n++ < 6 && !document.hidden) return requestAnimationFrame(lift); el.classList.add('gone'); setTimeout(() => el.remove(), 1800); }; lift();
 }
 boot();

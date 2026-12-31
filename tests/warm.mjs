@@ -1,0 +1,4 @@
+// 标题画面里预备好全河要多久：node tests/warm.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await br.newPage({ viewport: { width: 1000, height: 620 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); const t0 = Date.now(); await p.goto(`file://${process.cwd()}/dist/index.html?dbg`);
+await p.waitForFunction(() => window.__g?.mode === 'title'); console.log('标题', Date.now() - t0); const seen = p.waitForSelector('text=入梦', { state: 'visible' }).then(() => console.log('入梦可见', Date.now() - t0)); await p.waitForFunction(() => __g.stream.wm?.n >= 40, null, { timeout: 60000 }); console.log('备好', Date.now() - t0); await seen; await p.screenshot({ path: 'tests/out/title.png' }); console.log(errs); await br.close();

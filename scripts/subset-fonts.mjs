@@ -21,3 +21,7 @@ for (const f of faces) {
   console.log(f.fam, f.chars.length, '字；缺', [...left].filter(c => c > '~').join('') || '无');
 }
 fs.writeFileSync(path.join(root, 'src/styles/fonts.css'), css); console.log('合计', (total / 1024).toFixed(0), 'KB');
+
+// 加载画面的三个字单独内嵌在 index.html 里，不等大字体文件
+{ const sheet = fs.readFileSync(path.join(root, faces[0].dir, faces[0].css), 'utf8'); let out = ''; const left = new Set('研墨中'); for (const b of sheet.match(/@font-face\s*{[^}]+}/g)) { const url = b.match(/url\(['"]?([^'")]+\.woff2)/)?.[1], ur = b.match(/unicode-range:\s*([^;}]+)/i)?.[1]; if (!url || !ur) continue; const R = parse(ur), take = [...left].filter(c => R.some(([a, z]) => c.codePointAt(0) >= a && c.codePointAt(0) <= z)); if (!take.length) continue; take.forEach(c => left.delete(c)); const o = await subset(fs.readFileSync(path.join(root, faces[0].dir, url)), take.join(''), { targetFormat: 'woff2' }); out += `@font-face{font-family:"Boot Ink";src:url(data:font/woff2;base64,${o.toString('base64')}) format("woff2");unicode-range:${take.map(c => 'U+' + c.codePointAt(0).toString(16)).join(',')}}`; }
+  const f = path.join(root, 'index.html'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\/\*boot-font\*\/[^<]*<\/style>/, `/*boot-font*/${out}</style>`)); console.log('加载画面字体', (out.length / 1024).toFixed(1), 'KB'); }

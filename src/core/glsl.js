@@ -2,9 +2,15 @@ import * as THREE from 'three';
 
 const col = h => ({ value: new THREE.Color(h) });
 export const NL = 6;
+/** 噪声查找图：把 512×512 个格点的随机数预先算好，一个像素里存同一格的四个角。
+ *  着色器取一次就够，不必每次现算四回哈希；插值仍由着色器做，画面不变 */
+const noiseTex = (() => { const N = 512, fr = x => x - Math.floor(x), H = new Uint8Array(N * N), D = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = fr(x * 123.34), b = fr(y * 456.21); const k = a * (a + 45.32) + b * (b + 45.32); a += k; b += k; H[y * N + x] = Math.round(fr(a * b) * 255); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, x1 = (x + 1) % N, y1 = (y + 1) % N; D[i] = H[y * N + x]; D[i + 1] = H[y * N + x1]; D[i + 2] = H[y1 * N + x]; D[i + 3] = H[y1 * N + x1]; }
+  const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
 
 /** 全局共享 uniform —— 所有材质引用同一对象，改一处即全局生效 */
 export const G = {
+  tNz: { value: noiseTex },
   uTime: { value: 0 },
   uSkyTop: col('#1a2744'), uSkyMid: col('#4a5a80'), uSkyLow: col('#c8a8a0'),
   uMidH: { value: 0.3 },
@@ -26,10 +32,11 @@ export const G = {
 };
 
 export const NOISE = /* glsl */`
+uniform highp sampler2D tNz;
 float h21(vec2 p){ p=mod(p,512.); p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float h31(vec3 p){ p=mod(p,1024.); p=fract(p*.1031); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+  vec4 h=texture2D(tNz,(i+.5)/512.); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }
 float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -132,21 +139,22 @@ vec3 inkLight(vec3 base,vec3 n,vec3 wp,float stroke,float snowA){ return inkLigh
 export const FADE = /* glsl */`
 float ign(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
 void melt(vec3 w){
-  if(uClip>.5) return; float d=distance(w.xz,uCamPos.xz), k=uOwn, n=ign();
+  float d=distance(w.xz,uCamPos.xz), k=uOwn, n=ign();
 #ifndef FAR
   k*=1.-smoothstep(uFar*.74,uFar*.84,d);
 #endif
 #ifdef DR
   k*=1.-smoothstep(90.,122.,d);
 #endif
+  if(uClip>.5){ if(n>=k) discard; return; } // 倒影也跟着慢慢显出来，不会先于实物突然亮起
 #ifdef GR
   k*=1.-smoothstep(38.,62.,d);
 #endif
 #ifdef LN
-  if(n>=1.-smoothstep(46.,62.,d)) discard;
+  if(n>=1.-smoothstep(37.,51.,d)) discard;
 #endif
 #ifdef LF
-  if(n<1.-smoothstep(46.,62.,d)) discard;
+  if(n<1.-smoothstep(37.,51.,d)) discard;
 #endif
 #if defined(LN)||defined(GR)
   k*=smoothstep(3.,9.,distance(w,uCamPos)); // 草木擦着镜头过去时让开

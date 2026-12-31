@@ -64,5 +64,7 @@ export class Env {
     this.at(0); this.apply();
   }
   at(s) { let i = P.length - 1; while (i > 0 && P[i][0] > s) i--; const [s0, a] = P[i], [s1, b] = i + 1 < P.length ? P[i + 1] : [P[0][0] + L, P[0][1]], q = clamp((s - s0) / (s1 - s0)), k = q * q * (3 - 2 * q), c = this.cur; for (const n in c) { if (c[n].isColor) c[n].lerpColors(a[n], b[n], k); else c[n] = lerp(a[n], b[n], k); } }
+  /** 前面某处的雨有多大：好让天色先暗下来、雨点先落几颗 */
+  rainAt(s) { s = ((s % L) + L) % L; let i = P.length - 1; while (i > 0 && P[i][0] > s) i--; const [s0, a] = P[i], [s1, b] = i + 1 < P.length ? P[i + 1] : [P[0][0] + L, P[0][1]], q = clamp((s - s0) / (s1 - s0)); return lerp(a.rain, b.rain, q * q * (3 - 2 * q)); }
   apply() { const c = this.cur, en = this.engine; en.wantShadow = c.shadow; en.rayK = c.ray; en.post.uAO.value = en.noAO ? 0 : c.ao; en.rayDir = c.moonEl > 0.02 && c.moonA > 0.5 && c.sunEl < 0.05 ? skyU.uMoonDir.value : null; for (const k in this.map) { const u = this.map[k]; if (c[k].isColor) u.value.copy(c[k]); else u.value = c[k]; } G.uSunDir.value.copy(dir(c.sunAz, c.sunEl)); G.uLightDir.value.copy(dir(c.lightAz, c.lightEl)); skyU.uMoonDir.value.copy(dir(c.moonAz, c.moonEl)); }
 }

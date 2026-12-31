@@ -6,8 +6,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0e15;color:var(--fg
 #ui{position:fixed;inset:0;pointer-events:none}
 :where(#ui) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #ui button:focus-visible{outline:1px solid var(--gold);outline-offset:4px;border-radius:4px}
-#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b0e15;transition:opacity 1.4s;font-family:"Kaiti SC","STKaiti",serif;text-align:center;letter-spacing:.5em;color:#cfc6b2;pointer-events:none}
-#boot.gone{opacity:0}#boot i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;animation:br 1.6s infinite ease-in-out}
+
 @keyframes br{50%{transform:scale(2.2);opacity:.3}}
 
 /* —— 题名 —— */
@@ -196,3 +195,22 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 @media(prefers-reduced-motion:reduce){.title h1 span,.title .sub,.title .go,.title .seal{animation-duration:.01s}}
 :where(.touch) .hint{bottom:calc(150px + var(--sb))}:where(.touch.short) .hint{bottom:calc(60px + var(--sb));width:min(calc(56*var(--vw)),520px)}
 :where(.short) .stick{width:104px;height:104px;left:calc(26px + var(--sl));bottom:calc(16px + var(--sb))}
+
+/* —— 英文小字：斜体、疏排、淡一层，永远不抢中文 —— */
+.en{font:italic 400 12px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.14em;opacity:.72;white-space:nowrap;text-transform:none}
+.title h1 .en{position:absolute;right:calc(100% + clamp(4px,calc(1.2*var(--vh)),14px));top:.16em;font-size:clamp(13px,calc(2.1*var(--vh)),19px);letter-spacing:.42em;opacity:0;filter:blur(8px);animation:enin 2.4s 3.4s forwards;text-shadow:var(--sh)}
+@keyframes enin{to{opacity:.82;filter:blur(0)}}
+.title .go button{text-align:left}.title .go .en{display:block;margin-top:10px;font-size:13px;letter-spacing:.2em}.title .go .sm .en{margin-top:7px;font-size:11px}
+.title .tip .en{margin-left:.9em;font-size:12px}
+.lnk .en{display:block;margin-top:7px;font-size:11px;letter-spacing:.12em;text-align:center}
+.bar button{position:relative}.bar .x .en{position:absolute;left:calc(100% + 2px);top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none}
+#ui .tools button{display:inline-flex;align-items:baseline;gap:7px;line-height:42px}.tools .en{font-size:11px;letter-spacing:.06em}
+.pan h3 .en{margin-left:14px;font-size:14px;opacity:.6}
+.chs .ch .en{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:100%;padding:0 4px;white-space:normal;text-align:center;font-size:11px;letter-spacing:.04em;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.seg .en{margin-left:.7em;opacity:.6}
+:where(.narrow) .title .go .en{font-size:12px}.narrow .zen .q .en{font-size:10px;letter-spacing:.05em}
+.narrow .chs .ch .en{bottom:8px;font-size:10px}
+.short .title .go .en{margin-top:6px;font-size:11px}
+@media(prefers-reduced-motion:reduce){.title h1 .en{animation-duration:.01s}}
+.title h1 .en,.bar .x .en,.title .go .en,.title .tip .en{color:#fffaf0;opacity:.95;text-shadow:0 0 3px rgba(40,34,48,.75),0 1px 12px rgba(30,26,46,.7)}.title h1 .en{opacity:0}@keyframes enin{to{opacity:1;filter:blur(0)}}
+.narrow .pan h3 .en{display:block;margin:6px 0 0}

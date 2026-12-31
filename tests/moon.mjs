@@ -1,0 +1,4 @@
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] }); let i = 0;
+for (const s of [1110, 1190, 1240, 760]) { const p = await br.newPage({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1.5 }); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=${s}`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length); await p.evaluate(async () => { const g = __g; for (let i = 0; i < 260; i++) { g.step(1 / 30); if (i % 20 === 0) { g.engine.render(); await new Promise(r => setTimeout(r)); } } g.engine.render(); }); await p.waitForFunction(() => !document.getElementById("boot")); await p.evaluate(() => { __g.step(1 / 60); __g.engine.render(); }); await p.screenshot({ path: `tests/out/moon${++i}.png` }); await p.close(); }
+await br.close();

@@ -44,6 +44,8 @@ export class Water {
         float near=smoothstep(260.,8.,dist);
         vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn(p*vec2(.55,.9)-vec2(t*.12,0.),-t*.17)*.32*near+wn(p*2.1+t*.2,t*.31)*.12*near*near;
         n*=.17*uWave*(1.-uMirror*.94);
+        // 风脚：一阵风贴着水面跑过去，先看见水皱起来，再听见草木响
+        float gu=0.; if(uGust.y>.01&&dist<120.){ float gz=(p.y-uGust.x+p.x*.25)/9.; gu=exp(-gz*gz)*uGust.y*smoothstep(.25,.7,vn(p*vec2(.10,.16)+vec2(0.,t*.4)))*smoothstep(120.,60.,dist); if(gu>.01) n+=wn(p*vec2(1.3,3.)+vec2(0.,t*2.6),t*.5)*.030*gu; }
         // 雨点：格子里此起彼伏的小圆圈
         if(uRain>.01&&dist<70.){ float rk=smoothstep(46.,12.,dist)*min(uRain*1.4,1.); for(int k=0;k<3;k++){ vec2 q=p*(.95+float(k)*.37)+float(k)*17.3, id=floor(q); float h=h21(id+.5), tt=uTime*(.9+h*.5)+h*7.; float cyc=fract(tt), on=step(h21(id+floor(tt)*3.7),uRain*.85); vec2 c0=vec2(h21(id+floor(tt)+2.1),h21(id+floor(tt)+7.7))*.5+.25; vec2 dv=fract(q)-c0; float L=length(dv), R=cyc*.42; float wv=sin((L-R)*46.)*exp(-pow((L-R)*13.,2.))*(1.-cyc)*on; n+=dv/max(L,.02)*wv*.42*rk; } }
         vec2 ru=(p-uRC)/${SPAN}.+.5; vec4 rp=vec4(0.);
@@ -72,12 +74,12 @@ export class Water {
         if(uGlit>.01){
           vec2 hn=n*1.5+wn(p*vec2(1.1,2.6)+vec2(0.,t*.5),t*.4)*.075*near+wn(p*vec2(.22,.8),t*.3)*.10;
           vec3 H=normalize(V+uMoonDir); vec3 gn=normalize(vec3(hn.x,1.,hn.y)); float s=pow(max(dot(gn,H),0.),260.)*1.5+pow(max(dot(gn,H),0.),50.)*.12;
-          c+=uGlitCol*s*sh*uGlit*uMoonA*smoothstep(-.03,.06,uMoonDir.y); }
+          s=s/(1.+s*1.1*uNight); c+=uGlitCol*s*sh*uGlit*uMoonA*mix(1.,.62,uNight)*smoothstep(-.03,.06,uMoonDir.y); }
         // 点光碎影
         for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(n.x*2.2,1.,n.y*2.2)),H),0.),90.); c+=uPC[i]*s*1.1/(1.+d2*.006); }
         float fo=smoothstep(.10,.9,rp.b)*(.3+.7*vn(p*4.+t)); c+=uFoamCol*(uAmbCol+uLightCol*.5)*fo*.17;
         c+=uTrailCol*smoothstep(.03,1.,rp.b)*uTrail*(.5+.7*vn(p*3.-t));
-        c+=uPulseCol*pu*.17;
+        c*=1.-.13*gu; c+=uPulseCol*pu*.17;
         // 灵息：水下微光
         if(uAlive>.01){ float a=smoothstep(.62,.95,vn(p*.5+t*.12)*vn(p*1.3-t*.2)*1.9); c+=uTrailCol*a*uAlive*near; }
         gl_FragColor=vec4(applyFog(c,vec3(vW.x,vW.y,vW.z)),0.);

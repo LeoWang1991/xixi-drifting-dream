@@ -11,7 +11,7 @@ export class Sky {
     this.u = skyU;
     const mat = new THREE.ShaderMaterial({
       uniforms: { ...G, ...skyU }, side: THREE.BackSide, depthWrite: false,
-      vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*viewMatrix*vec4(position*1200.+cameraPosition,1.); gl_Position=p; }`,
+      vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*viewMatrix*vec4(position*1200.+cameraPosition,1.); gl_Position=p.xyww; }`,
       fragmentShader: COMMON + /* glsl */`
       varying vec3 vD; uniform vec3 uMoonDir,uMoonCol,uCloudCol; uniform float uMoonSize,uMoonA,uCloud,uStars,uGalaxy,uGalRot,uAurora,uRainbow;
       vec3 starLayer(vec3 d,float sc,float th){
@@ -45,18 +45,24 @@ export class Sky {
         if(uRainbow>.01){ float ra=acos(clamp(dot(d,normalize(vec3(-.42,-.30,-1.))),-1.,1.)); float x=(ra-.66)/.05; vec3 rb=vec3(exp(-pow((x-.78)*3.4,2.)),exp(-pow((x-.48)*3.6,2.)),exp(-pow((x-.16)*3.6,2.))); rb.r+=.35*exp(-pow((x-.02)*6.,2.)); c+=rb*uRainbow*.26*smoothstep(0.,.10,d.y)*(1.-cl*.5); c+=vec3(.03)*uRainbow*smoothstep(.66,.5,ra); }
         c+=st; c+=uFlash*(vec3(.22,.25,.36)+vec3(.5,.55,.75)*cl);
         // 月
-        float md=acos(clamp(dot(d,uMoonDir),-1.,1.)); float disc=smoothstep(uMoonSize,uMoonSize*.955,md);
+        float md=acos(clamp(dot(d,uMoonDir),-1.,1.)); float disc=smoothstep(uMoonSize,uMoonSize*.975,md);
         vec3 mr=normalize(cross(uMoonDir,vec3(0.,1.,0.))),mu=cross(mr,uMoonDir); vec2 mp=vec2(dot(d,mr),dot(d,mu))/uMoonSize;
-        float mare=fbm(mp*1.6+4.)*.6+fbm(mp*4.+1.)*.4; float lim=sqrt(max(1.-dot(mp,mp),0.));
-        vec3 mc=uMoonCol*(.74+.34*smoothstep(.25,.7,mare))*(.7+.3*lim)*1.12;
-        float halo=exp(-max(md-uMoonSize,0.)*8.)*.2+exp(-max(md-uMoonSize,0.)*30.)*.3; halo*=1.-disc;
+        float mare=0.,lim=0.; vec3 mc=uMoonCol; float nk=smoothstep(.15,.7,uNight);
+        if(disc>0.){ mare=fbm(mp*1.6+4.)*.6+fbm(mp*4.+1.)*.4; lim=sqrt(max(1.-dot(mp,mp),0.));
+          // 夜月：月海边界分明，亮处有细碎的坑洼与几道辐射纹；边缘不压暗，与光晕接顺
+          vec2 sp=mp/(.55+.45*lim); float sea=smoothstep(.35,.50,fbm(sp*1.55+vec2(11.7,5.2))+.14*(vn(sp*5.+3.)-.5)), fine=fbm(sp*6.5+9.)-.5, pit=0.;
+          for(int k=0;k<2;k++){ vec2 q=sp*(4.2+4.6*float(k))+float(k)*7.3, id=floor(q), fq=fract(q)-.5; vec2 o=(vec2(h21(id+1.3),h21(id+8.1))-.5)*.5; float r=.10+.16*h21(id+4.7), l=length(fq-o)/r; pit+=(smoothstep(.75,1.,l)*smoothstep(1.3,1.,l)*.045-smoothstep(1.,.5,l)*.035)*step(.55,h21(id+2.9)); }
+          vec2 ty=sp-vec2(-.18,-.62); float ray=exp(-dot(ty,ty)*60.)*.22+exp(-dot(ty,ty)*2.6)*smoothstep(.55,1.,vn(vec2(atan(ty.y,ty.x)*4.5,2.)))*.10;
+          vec3 night=uMoonCol*mix(vec3(.70,.71,.735),vec3(1.,.985,.95),sea)*(1.+fine*.26+pit+ray)*(1.+.16*(1.-lim)*(1.-lim))*.78;
+          vec3 day=uMoonCol*(.74+.34*smoothstep(.25,.7,mare))*(.7+.3*lim)*1.12; mc=mix(day,night,nk); }
+        float halo=exp(-max(md-uMoonSize,0.)*8.)*mix(.2,.13,nk)+exp(-max(md-uMoonSize,0.)*30.)*mix(.3,.16,nk); halo*=1.-disc;
         float above=smoothstep(-.012,.012,d.y);
         c+=uMoonCol*halo*uMoonA*(.35+.65*above);
-        c=mix(c,max(mc,min(c,vec3(1.25))*1.02+uMoonCol*vec3(.34,.3,.24)),disc*uMoonA*above);
+        c=mix(c,max(mc,min(c,vec3(1.25))*1.02+uMoonCol*mix(vec3(.34,.3,.24),vec3(.12,.11,.09),nk)),disc*uMoonA*above);
         c=mix(c,uCloudCol*(.55+.9*halo*uMoonA)+skyBase(sd)*.35,cl*.8);
         gl_FragColor=vec4(c,1.);
       }`,
     });
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; this.mesh.layers.set(1); scene.add(this.mesh);
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0.9; /* 贴在最远处、最后画：被山水挡住的天不用算 */ this.mesh.layers.set(1); scene.add(this.mesh);
   }
 }
