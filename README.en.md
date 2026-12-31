@@ -19,7 +19,12 @@ Works on desktop and mobile. Headphones recommended.
 | ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Turn the view into a postcard: the place, the solar term, the hour and the weather, with a red seal. Save it, or share it straight from your phone. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
 | ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Eight landings along the way: Peach Creek, the bamboo, the lotus pavilion, moonlit reeds, the teahouse, the maple temple, the snow temple and Star Lake. Pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
 | ![Drift bottle](docs/ui-bottle.jpg)<br>**Drift bottles**<br>Play something on the zither and set it adrift; someone else will find it. Only the notes travel: no names, no text. | ![Letter](docs/ui-letter.jpg)<br>**信 · Letters**<br>Write a few lines and set them afloat. Paper boats tied with red thread carry letters from other people; you can write back, and they get it on their next visit. Names come from classical Chinese poetry; change yours or leave it out. Up to three letters and bottles can be adrift at once, until someone finds one. |
-| ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. | ![Waterfall](docs/waterfall.jpg)<br>**Waterfall**<br>In the maple hills. You hear it before you see it. Sometimes there seems to be a light behind the falls. |
+| ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. | ![Waterfall](docs/waterfall.jpg)<br>**Waterfall**<br>In the maple hills. You hear it before you see it. There seems to be a light behind it: row through, follow the water inside the hill, and you come out of a cliff downstream, facing the old temple. |
+
+![Passage inside the hill](docs/cave.jpg)
+
+**Passage inside the hill**: row in under the falls. Daylight slants through openings overhead, floating lamps mark the dark stretches, and the far end opens from a cliff onto the snowy temple.
+
 
 ![Phone in landscape](docs/ui-phone.jpg)
 

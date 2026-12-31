@@ -29,7 +29,7 @@ export const G = {
   uPulse: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -1, 0)) }, // x,z,半径,强度
   uPulseCol: col('#ffdca0'),
   uInkCol: col('#141a26'),
-  uCamPos: { value: new THREE.Vector3() },
+  uCamPos: { value: new THREE.Vector3() }, tCave: { value: null }, uCv: { value: new THREE.Vector4() }, uCvOn: { value: 0 }, // 山腹水道里的天光
 };
 
 export const NOISE = /* glsl */`
@@ -71,6 +71,10 @@ vec2 leanOf(vec2 o,vec4 L,Hull H){ if(L.z<0.) o=vec2(L.z*3.,0.); /* 盆栽跟着
 float bendT(float y,float h){ float f=clamp((y+1.5)/(h+1.5),0.,1.); return f*mix(f,1.,.35); }
 void bendTip(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ Hull U=hullAt(o.xz,L.z); float sk=U.sk*(L.w+1.1); w.y-=sk; o.y-=sk; vec2 d=leanOf(o.xz,L,U); float l=length(d), H=L.w+1.5; if(l<1e-4) return; vec2 u=d/l; float a=min(l*1.35/H,.95), c=cos(a), s=sin(a); vec3 k=vec3(u.y,0.,-u.x), v=w-o; v=v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); n=n*c+cross(k,n)*s+k*dot(k,n)*(1.-c); w=o+v+vec3(d.x,-min(l*l*.5/H,L.w*.55),d.y); }
 void bendStem(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ Hull U=hullAt(o.xz,L.z); vec2 d=leanOf(o.xz,L,U); float H=L.w+1.5, f=bendT(w.y,L.w), q=clamp((w.y+1.5)/H,0.,1.), l=length(d); float ph=o.x*5.1+o.z*3.7; w.xz+=d*f+vec2(sin(ph),cos(ph))*.11*L.w*q*(1.-q); w.y-=min(l*l*.5/H,L.w*.55)*f*q+U.sk*(L.w+1.1)*f; n.y-=dot(n.xz,d)*1.2/H*q; n=normalize(n); }
+uniform sampler2D tCave; uniform vec4 uCv; uniform float uCvOn;
+// 山腹水道里各处见得到多少天光（x）、是不是在洞里（y）、水有多碧（z）；外头一律 (1,0,0)
+vec3 caveT(vec3 w){ if(uCvOn<.5) return vec3(1.,0.,0.); vec2 q=(w.xz-uCv.xy)*uCv.zw; if(min(q.x,q.y)<0.||max(q.x,q.y)>1.) return vec3(1.,0.,0.); vec3 t=texture2D(tCave,q).rgb; float k=step(w.y,t.g*32.)*smoothstep(0.,.10,t.g); return vec3(mix(1.,t.r,k),k,t.b*k); }
+float caveL(vec3 w){ return caveT(w).x; }
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.);
   vec3 c=mix(uSkyLow,uSkyMid,smoothstep(0.,uMidH,h));
@@ -107,7 +111,8 @@ vec3 applyFog(vec3 c,vec3 wp){
   f=max(f,smoothstep(uFar*.5,uFar*.8,d));
 #endif
   vec3 fd=normalize(vec3(v.x,max(v.y,0.)*.6+.015,v.z));
-  vec3 o=mix(c,skyBase(fd),f);
+  vec3 sk=skyBase(fd); if(uCvOn>.5){ vec3 cv=caveT(wp); f*=1.-.75*cv.y; sk*=cv.x; }
+  vec3 o=mix(c,sk,f);
 #ifdef FAR
   if(uCurt.x>.01) o=curtain(o,v);
 #endif
@@ -177,6 +182,7 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
   vec3 ab=mix(uGndCol,uAmbCol,n.y*.5+.5); ab=mix(ab,vec3(1.04,1.,.93)*dot(ab,vec3(.3,.6,.1))*mix(.9,.55,uSnow),deep); l*=1.-deep*.45*uSnow;
   vec3 c=base*(ab*(1.-.18*uShA*(1.-sh))+uLightCol*l*(1.+uFlash*3.)+uFlash*vec3(.5,.55,.7));
   { vec3 V=normalize(uCamPos-wp), Hh=normalize(V+uLightDir); if(nr*gloss>.01&&uClip<.5){ float gl=pow(max(dot(n,Hh),0.),mix(18.,70.,uWet)); float fre=pow(1.-max(dot(n,V),0.),4.); c+=uLightCol*gl*sh*(.03+.32*uWet)*nr*gloss; c+=skyBase(reflect(-V,n))*fre*(.03+.24*uWet)*max(n.y,.15)*nr*gloss; } }
+  if(uCvOn>.5){ vec3 cv=caveT(wp); c*=mix(1.,.09+.95*cv.x,cv.y); }
   c+=base*pointLights(wp,n);
   c+=(base*.8+.05)*uPulseCol*pulseAt(wp.xz)*.55;
   return c;

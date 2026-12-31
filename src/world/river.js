@@ -36,7 +36,9 @@ export const TEMPLE = { s: 1908, off: 46, h: 10.5 };
 const terrace = (h, x, z0, s) => { const e = Math.abs(s - TEMPLE.s) - 19; if (e > 16) return h; const d = Math.abs(x - cx(z0) - hw(z0) - TEMPLE.off - 1) - 20; if (d > 15) return h; const k = smooth(15, 0, Math.hypot(Math.max(0, e), Math.max(0, d))); return lerp(h, TEMPLE.h, k); };
 /* 枫山尽头的瀑布：岸边让出一汪潭，潭后陡然立起一面石壁 */
 export const FALL = { s: 1710, sd: -1, d: 11, h: 15, turn: 0.38 /* 石壁略朝上游，船没到就望得见 */ };
-const gorge = (h, x, z0, s) => { const a = Math.abs(s - FALL.s); if (a > 34) return h; const d = FALL.sd * (x - cx(z0)) - hw(z0); if (d < -8) return h; const k = smooth(31, 17, a), q = FALL.d + (s - FALL.s) * Math.sin(FALL.turn) + (d - FALL.d) * Math.cos(FALL.turn); h = lerp(h, Math.max(h, (FALL.h - 0.6) * smooth(FALL.d + 2.5, FALL.d + 8, q) - (q < FALL.d + 2 ? 9 : 0)), k); if (q < FALL.d + 2.5) { h = lerp(h, Math.min(h, 0.75 + 0.05 * d), smooth(24, 14, a)); h = lerp(-1.7, h, smooth(4.6, 8.2, a + (noise2(x * 0.4, z0 * 0.4) - 0.5) * 2 - 0.12 * Math.max(0, d))); } return h; };
+/* 山腹水道的出口：下游一处崖口，朝着下游斜斜开出来 */
+export const OUT = { s: 1884, sd: -1, d: 6, h: 13, turn: -0.55, rot: true };
+const gorge = (h, x, z0, s, FALL) => { const e0 = s - FALL.s; if (Math.abs(e0) > 40) return h; const d = FALL.sd * (x - cx(z0)) - hw(z0); if (d < -8) return h; const a = Math.abs(FALL.rot ? e0 * Math.cos(FALL.turn) - (d - FALL.d) * Math.sin(FALL.turn) : e0); if (a > 34) return h; const k = smooth(31, 17, a), q = FALL.d + e0 * Math.sin(FALL.turn) + (d - FALL.d) * Math.cos(FALL.turn); h = lerp(h, Math.max(h, (FALL.h - 0.6) * smooth(FALL.d + 2.5, FALL.d + 8, q) - (q < FALL.d + 2 ? 9 : 0)), k); if (q < FALL.d + 2.5) { h = lerp(h, Math.min(h, 0.75 + 0.05 * d), smooth(24, 14, a)); h = lerp(-1.7, h, smooth(4.6, 8.2, a + (noise2(x * 0.4, z0 * 0.4) - 0.5) * 2 - 0.12 * Math.max(0, d))); } return h; };
 /* 石壁：大佛的一面红砂岩，石窟的两岸夹壁。d 壁脚离水，h 壁高，half 半长 */
 export const CLIFF = [{ k: 'buddha', s: 672, sd: 1, half: 30, d: 13, h: 24, turn: 0.42, shelf: 0.95 }, { k: 'cave', s: 1030, sd: -1, half: 36, d: 2.6, h: 17, turn: 0, shelf: 0.45 }, { k: 'cave2', s: 1036, sd: 1, half: 30, d: 3.4, h: 14, turn: 0, shelf: 0.45 }];
 const cliffs = (h, x, z0, s) => { for (const c of CLIFF) { const e = s - c.s, a = Math.abs(e); if (a > c.half + 12) continue; const d = c.sd * (x - cx(z0)) - hw(z0); if (d < -6) continue; const k = smooth(c.half + 10, c.half - 6, a), q = c.d + e * Math.sin(c.turn) + (d - c.d) * Math.cos(c.turn); const st = c.d + (c.k === 'buddha' ? 7.5 : 2.5); if (q > st) h = lerp(h, Math.max(h, (c.h - 0.8) * smooth(st, st + 5.5, q)), k); else if (d > 0) h = lerp(h, Math.min(h, c.shelf * smooth(0, 1.6, d) - 0.25), smooth(c.half + 2, c.half - 8, a)); } return h; };
@@ -44,11 +46,33 @@ const cliffs = (h, x, z0, s) => { for (const c of CLIFF) { const e = s - c.s, a 
 export const WEIR = { s0: 1998, s1: 2088, off: 10, w: 5.6, h: 1.5, bridge: 2054 };
 export const weirW = s => WEIR.w * Math.sqrt(smooth(WEIR.s0, WEIR.s0 + 26, s)) * smooth(WEIR.s1, WEIR.s1 - 30, s);
 const weir = (h, x, z0, s) => { if (s < WEIR.s0 - 4 || s > WEIR.s1 + 4) return h; const w = weirW(s), u = Math.abs(x - cx(z0) - WEIR.off); if (u > w + 7) return h; return Math.max(h, lerp(-3.4, WEIR.h - 0.3, smooth(w + 2.6, w - 1.2, u) * smooth(0, 1.6, w))); };
-/** 船进了瀑布后的洞：这时脚下的水道换成洞里的那一条 */
-export const HOLLOW = { on: false, x: 0, z: 0, f: null };
-export const height = (x, z) => { if (HOLLOW.on) return HOLLOW.f(x - HOLLOW.x, HOLLOW.z - z); return land(x, z); };
+/**
+ * 山腹水道：从瀑布后面进山，绕一道弯，再从下游的崖口回到大河。它就在这片山里，和河是同一个天地。
+ * u 沿水道往里走的米数（0 = 瀑布后的洞口，GROT.len = 崖口），lat 左右；x 与 s 都是真实的位置
+ */
+export const GROT = (() => {
+  const at = (F, d) => { const z = -F.s, c = Math.cos(F.turn), t = Math.sin(F.turn); return [cx(z) + F.sd * (hw(z) + F.d + (d - F.d) * c), F.s + (d - F.d) * t]; }, q = (s, o) => [cx(-s) - o, s];
+  const K = [at(FALL, -8), at(FALL, 2), at(FALL, 12), at(FALL, 24), q(1748, 62), q(1784, 71), q(1818, 69), q(1850, 57), at(OUT, 23), at(OUT, 7), at(OUT, -3), at(OUT, -12)], X = [], S = [], I = K.length, cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  const raw = [], mk = []; for (let i = 1; i < I - 2; i++) for (let k = 0; k < 60; k++) { const f = k / 60; if (!k) mk[i] = raw.length; raw.push([0, 1].map(n => cr(K[i - 1][n], K[i][n], K[i + 1][n], K[i + 2][n], f))); }
+  let acc = 0, nx = 0; const cum = raw.map((p, i) => i ? (acc += Math.hypot(p[0] - raw[i - 1][0], p[1] - raw[i - 1][1])) : 0); for (let i = 0; i < raw.length; i++) while (nx <= cum[i]) { const f = i ? (nx - cum[i - 1]) / (cum[i] - cum[i - 1]) : 0, a = raw[Math.max(0, i - 1)], b = raw[i]; X.push(lerp(a[0], b[0], f)); S.push(lerp(a[1], b[1], f)); nx++; }
+  const u0 = cum[mk[2]], len = cum[mk[9]] - u0, N = X.length, x0 = Math.min(...X) - 30, x1 = Math.max(...X) + 30, s0 = Math.min(...S) - 24, s1 = Math.max(...S) + 24;
+  const A = len * 0.29, G1 = len * 0.45, C = len * 0.62, bell = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
+  const wide = u => 5.4 + 0.7 * Math.sin(u * 0.19 + 2) * smooth(4, 20, u) * smooth(len - 4, len - 20, u) + 4.6 * bell(u, A, 17) - 0.9 * bell(u, G1, 7) + 8.4 * bell(u, C, 21) - 0.7 * smooth(len - 14, len, u);
+  const tall = u => 6.2 + 4.2 * smooth(3, 26, u) + 5.6 * bell(u, A, 18) + 2.2 * bell(u, G1, 9) + 7.4 * bell(u, C, 22) - 1.6 * smooth(len - 26, len - 4, u);
+  /** 离水 y 高处，洞有多宽：下宽上窄，窄处像一滴竖着的水 */
+  const arch = (u, y) => { const k = clamp(y / tall(u)), s = Math.pow(k, 1.18); return wide(u) * Math.pow(Math.max(0, 1 - s * s), 0.375) * (1 - 0.34 * k * k); };
+  const pos = (u, lat = 0) => { const f = clamp(u + u0, 0, N - 1.001), i = Math.floor(f), t = f - i, a = Math.max(0, i - 1), b = Math.min(N - 1, i + 2), dx = X[b] - X[a], ds = S[b] - S[a], l = Math.hypot(dx, ds); /* 右手边为正 */ return { x: lerp(X[i], X[i + 1], t) + ds / l * lat, s: lerp(S[i], S[i + 1], t) - dx / l * lat, tx: dx / l, ts: ds / l }; };
+  const o = { u: 0, lat: 0 }; const find = (x, s) => { if (s < s0 || s > s1 || x < x0 || x > x1) return null; let m = 1e9, n = 0; for (let i = 0; i < N; i += 6) { const d = (X[i] - x) ** 2 + (S[i] - s) ** 2; if (d < m) { m = d; n = i; } } if (m > 1600) return null; for (let i = Math.max(0, n - 5); i <= Math.min(N - 1, n + 5); i++) { const d = (X[i] - x) ** 2 + (S[i] - s) ** 2; if (d < m) { m = d; n = i; } } const a = Math.max(0, n - 1), b = Math.min(N - 1, n + 1), dx = X[b] - X[a], ds = S[b] - S[a], l = Math.hypot(dx, ds), ex = x - X[n], es = s - S[n]; o.u = n - u0 + (ex * dx + es * ds) / l; o.lat = (ex * ds - es * dx) / l; return o; };
+  const isle = { u: C + 2, lat: -7.2, r: 3.4 }, I0 = pos(isle.u, isle.lat);
+  const floor = (u, lat, x, s) => Math.max(-3 + 4 * smooth(-2.4, 0.3, Math.abs(lat) - wide(u)), -3 + 3.75 * smooth(isle.r + 2, isle.r - 1.4, Math.hypot(x - I0.x, s - I0.s)));
+  return { len, A, G1, C, wide, tall, arch, pos, find, isle, floor, box: [x0, s0, x1, s1] };
+})();
+/* 水道顶上的山：盖得住洞，也就是一座寻常的小山 */
+const mound = (h, x, z0, s) => { if (s < GROT.box[1] || s > GROT.box[3]) return h; const t = GROT.find(x, s); if (!t || t.u < 6 || t.u > GROT.len - 5) return h; const w = GROT.wide(t.u), a = Math.abs(t.lat); if (a > w + 24) return h; const k = smooth(w + 23, w + 3, a) * smooth(6, 16, t.u) * smooth(GROT.len - 5, GROT.len - 14, t.u); return Math.max(h, lerp(h, GROT.tall(t.u) + lerp(3.6, -0.2, Math.max(smooth(12, 6, Math.abs(t.u - GROT.A - 1)), smooth(16, 9, Math.abs(t.u - GROT.C + 2)))) + 4 * (fbm(x * 0.09, s * 0.09, 3) - 0.3), k)); };
+/** 船能走的水深：山腹里的水道也算 */
+export const height = (x, z) => { const s = sOf(z), t = GROT.find(x, s); if (t && t.u > -9 && t.u < GROT.len + 9) { if (t.u > 0.5 && t.u < GROT.len - 0.5) { if (Math.abs(t.lat) < GROT.wide(t.u) + 4) return GROT.floor(t.u, t.lat, x, s); } else if (Math.abs(t.lat) < 5) return Math.min(land(x, z), lerp(-2.2, 1, smooth(3.6, 5, Math.abs(t.lat)))); } return land(x, z); };
 /** 河岸本来的高低：造岸景时只认它 */
-export const land = (x, z) => { const s = sOf(z), z0 = -s; if (s < L - SEAM) return weir(cliffs(gorge(terrace(H1(x, z0, s), x, z0, s), x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s), H1(x, z0 + L, s), k); };
+export const land = (x, z) => { const s = sOf(z), z0 = -s; if (s < L - SEAM) return weir(cliffs(mound(gorge(gorge(terrace(H1(x, z0, s), x, z0, s), x, z0, s, FALL), x, z0, s, OUT), x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s), H1(x, z0 + L, s), k); };
 export const normal = (x, z, e = 1) => V3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
 export const terrain = { o: { cx, hw }, height, normal };
 export { noise2 };

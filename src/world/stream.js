@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { rng, clamp, smooth, lerp, fbm, noise2, C, V3, TAU, GeoBuilder, mat, prim, stick } from '../core/util.js';
 import { G, variant, groundMaterial, solidMaterial, farMaterial } from '../core/glsl.js';
 import { plant, lotusPads, lotusFlowers, rocks, baseOf, VARS } from './flora.js';
-import { L, CELL, NC, sOf, band, ring, cx, hw, way, land as height, BRIDGE, CLIFF } from './river.js';
+import { L, CELL, NC, sOf, band, ring, cx, hw, way, land as height, BRIDGE, CLIFF, GROT } from './river.js';
+import { WINDOWS } from './grotto.js';
 import { houseMesh, quay, jetty, wheelGeo } from './houses.js';
-import { waterfall } from './fall.js';
+import { waterfall, outlet } from './fall.js';
 import { cliffs } from './cliffs.js';
 import { archBridge, pavilion, temple } from './buildings.js';
 import { peakGeo } from './peaks.js';
@@ -33,6 +34,8 @@ const TOWN = [ // [s, 岸(-1左 1右), 样式, 种子, 离岸, 偏转]
   [2012, -1, 'F', 111, 10, 0.2], [2026, -1, 'D', 115, 9, -0.1], [2090, -1, 'E', 119, 9, 0.1], [2230, -1, 'F', 101, 10, -0.2], [2244, -1, 'D', 109, 9, 0.1], [2300, 1, 'F', 121, 10, 0.2],
 ];
 
+/* 山腹水道和天窗穿过的地方，地面留空 */
+const bored = (P, a, b, c, d, z0) => { const B = GROT.box; if (sOf(z0) + CELL < B[1] || sOf(z0) > B[3]) return false; let lo = 1e9; for (const q of [a, b, c, d]) lo = Math.min(lo, P[q * 3 + 1]); for (let n = 0; n < 5; n++) { const V = [a, b, c, d], g = k => n < 4 ? P[V[n] * 3 + k] : (P[a * 3 + k] + P[d * 3 + k]) / 2, x = g(0), s = sOf(g(2) + z0), t = GROT.find(x, s); if (!t) return false; if (t.u > 0.5 && t.u < GROT.len - 0.5 && Math.abs(t.lat) < GROT.wide(t.u) + 1.5 && lo < GROT.tall(t.u) + 0.6) return true; for (const w of WINDOWS) if (Math.hypot(x - w.x, s - w.s) < w.r + 2) return true; } return false; };
 const SX = 58; // 横向网格数
 function* ground(ch) {
   const nz = 20, z0 = ch.z0, hs = []; const X = (i, z) => { const u = i / SX * 2 - 1; return cx(z) + Math.sign(u) * Math.pow(Math.abs(u), 1.4) * 138; };
@@ -40,7 +43,7 @@ function* ground(ch) {
   const pos = [], nor = [], col = [], fx = [], idx = [], t = new THREE.Color(), t2 = new THREE.Color(), q = (i, j) => { const r = hs[j + 1], k = clamp(i, 0, SX) * 3; return [r[k], r[k + 1], r[k + 2]]; };
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= SX; i++) { const [x, h, z] = q(i, j), a = q(i - 1, j), b = q(i + 1, j), c = q(i, j - 1), d = q(i, j + 1); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2]; let nx = vy * uz - vz * uy, ny = vz * ux - vx * uz, nzz = vx * uy - vy * ux; const l = (Math.hypot(nx, ny, nzz) || 1) * (ny < 0 ? -1 : 1); nx /= l; ny /= l; nzz /= l;
     pos.push(x, h, z - z0); nor.push(nx, ny, nzz); const s = sOf(z), zz = -s; gc(0, s, t); t.lerp(gc(1, s, t2), smooth(0.2, 1.6, h + (noise2(x * 0.3, zz * 0.3) - 0.5) * 1.2)); t.lerp(gc(2, s, t2), smooth(4, 24, h)); t.lerp(gc(3, s, t2), smooth(0.82, 0.6, ny)); const v = 0.76 + 0.46 * fbm(x * 0.09, zz * 0.09, 3); col.push(t.r * v, t.g * v, t.b * v); fx.push(0, 0, clamp(0.3 + (1 - ny) * 1.2), 3); }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < SX; i++) { const a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, d = c + 1; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) < -1.2) continue; idx.push(a, b, c, b, d, c); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < SX; i++) { const a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, d = c + 1; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) < -1.2 || bored(pos, a, b, c, d, z0)) continue; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); A('position', pos, 3); A('normal', nor, 3); A('color', col, 3); A('aFx', fx, 4); g.setIndex(idx); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, groundMaterial()); m.position.z = z0; m.layers.set(1); ch.group.add(m); ch.own.push(g);
 }
@@ -61,7 +64,7 @@ class Chunk {
     if (s0 === 1560) { const z = z0 - 34, x = cx(z) + hw(z) + 62, b = world.temple ??= temple(); b.position.set(x, height(x, z) - 1.4, z); b.rotation.y = -1.2; this.add(b); this.keep = b; taken.push([x, z, 22]); yield; }
     for (const [s, sd] of [[204, 1], [326, -1], [1282, -1], [1870, 1], [748, 1]]) if (s >= s0 && s < s0 + CELL) { const z = z0 - (s - s0), x = cx(z) + sd * (hw(z) + 1.6), g = jetty(6), m = this.add(new THREE.Mesh(g, solidMaterial())); m.position.set(x, 0, z); m.rotation.y = sd * Math.PI / 2; this.own.push(g); taken.push([x, z, 2.5]); }
     for (const [s, off, man, lamp] of [[212, 0.8, 0, 0], [905, -0.78, 1, 0], [1150, 0.62, 1, 1], [1236, -0.6, 1, 1], [1296, 0.6, 0, 1], [1372, -0.66, 0, 1], [1456, 0.62, 0, 1], [1700, 0.7, 0, 0], [1866, 0.72, 1, 1]]) if (s >= s0 && s < s0 + CELL) { const z = z0 - (s - s0), x = cx(z) + off * hw(z), m = this.add(smallBoat(s, { man: !!man })); m.position.set(x, 0.08, z); m.traverse(o => o.geometry && this.own.push(o.geometry)); this.block.push({ x, z, r: 2.6 }); this.tick.push(t => { m.position.y = 0.08 + Math.sin(t * 0.9 + s) * 0.05; m.rotation.z = Math.sin(t * 0.7 + s) * 0.03; }); if (lamp) { const p = V3(0.1, 2.0, -2.5).applyAxisAngle(V3(0, 1, 0), m.rotation.y); this.lamps.push({ x: x + p.x, y: 2.05, z: z + p.z, boat: true }); } }
-    yield* waterfall(this, taken); yield* cliffs(this, taken); clearings(this, taken); yield* landings(this, taken); yield* dress(this, world, r, taken); const orchard = yield* yards(this, taken); /* 古寺前留出一片望得见的雪坡 */ for (let q = 1836; q < 1905; q += 9) if (q >= s0 - 12 && q < s0 + CELL + 12) { const z = z0 - (q - s0), k = (1908 - q) / 72; for (let d = 8 + 4 * k; d < 34; d += 9) taken.push([cx(z) + hw(z) + d, z, 7]); } yield;
+    yield* waterfall(this, taken); yield* outlet(this, taken); yield* cliffs(this, taken); clearings(this, taken); yield* landings(this, taken); yield* dress(this, world, r, taken); const orchard = yield* yards(this, taken); /* 古寺前留出一片望得见的雪坡 */ for (let q = 1836; q < 1905; q += 9) if (q >= s0 - 12 && q < s0 + CELL + 12) { const z = z0 - (q - s0), k = (1908 - q) / 72; for (let d = 8 + 4 * k; d < 34; d += 9) taken.push([cx(z) + hw(z) + d, z, 7]); } yield;
     // —— 草木 ——
     const put = function* (self, kind, spots, o = {}) { /* 崖顶那段陡坡上不长草木，免得悬空 */ spots = spots.filter(q => !CLIFF.some(c => { const s = sOf(q.z); return Math.abs(s - c.s) < c.half + 12 && (q.x - cx(q.z)) * c.sd > 0 && height(q.x, q.z) > 2.2; })); if (!spots.length) return; for (let v = 0; v < VARS[kind]; v++) { baseOf(kind, v); yield; } if (o.bloom != null) spots.forEach(q => q.bloom = o.bloom); const g = plant(kind, spots); self.veg.push(g); self.add(g); if (o.bloom != null) self.fresh.push(...g.userData.handles); yield; };
     const on = (n, f) => { const m = Math.max(f(s0), f(sm), f(s0 + CELL - 1)); return m > 0.02 ? n : 0; }; const B = (a, b, f) => s => band(s, a, b, f);

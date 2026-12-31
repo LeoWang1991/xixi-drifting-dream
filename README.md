@@ -19,7 +19,12 @@
 | ![拓印](docs/ui-print.jpg)<br>**拓 · 拓印**<br>把眼前这一刻拓成一张明信片，底下写着此处的地名、节气、时辰和天气，盖一方红印。可以存下来，手机上也能直接寄给朋友。 | ![去别处](docs/ui-places.jpg)<br>**游 · 去别处**<br>十处风景随时去。雨、水、风、虫鸟、琴五种声音各有滑块，可以调成自己的白噪音。 |
 | ![靠岸](docs/ui-moor.jpg)<br>**靠岸**<br>沿途八处渡口：桃溪、竹林、荷塘水榭、月下、水镇茶楼、枫山寺、雪岭古寺、星湖。停下来听雨、听钟、看人来人往。 | ![煮茶](docs/ui-tea.jpg)<br>**煮茶**<br>点船尾的小炉子，听水声从细到沸，再倒一杯。 |
 | ![漂流瓶](docs/ui-bottle.jpg)<br>**漂流瓶**<br>抚琴之后把那一段放进瓶里漂走，别处的人会捞到。只有声音，没有名字，也没有文字。 | ![写信](docs/ui-letter.jpg)<br>**信 · 纸船里的信**<br>写几句放进河里；水上系红绳的纸船里，是别人写的，读了可以回信，对方下次来就会收到。名字从《诗经》和古诗词里来，可以改，也可以不署名。信和瓶子合起来每人最多三只在漂，有人捞起就空出一只。 |
-| ![录一小段](docs/water-town.jpg)<br>**录 · 录一小段**<br>把眼前十五秒连声音存成视频。 | ![瀑布](docs/waterfall.jpg)<br>**枫山瀑布**<br>还没见着，先听见水声。有时水帘后面，好像有光。 |
+| ![录一小段](docs/water-town.jpg)<br>**录 · 录一小段**<br>把眼前十五秒连声音存成视频。 | ![瀑布](docs/waterfall.jpg)<br>**枫山瀑布**<br>还没见着，先听见水声。水帘后面，好像有光。划过去，沿着山腹里的水道走，从另一头的崖口出来，对岸就是雪岭古寺。 |
+
+![山腹水道](docs/cave.jpg)
+
+**山腹水道**：从瀑布底下划进去，天光从头顶的窗口斜落下来，暗处有浮灯引路，另一头是崖口和雪岭古寺。
+
 
 ![手机横屏](docs/ui-phone.jpg)
 
@@ -115,7 +120,7 @@ npm run build    # 生成 dist/index.html
 - `node tests/long.mjs 700 420`：真实时间里一直碰东西，找突然没声
 - `node tests/perf.mjs d|m 300 1345`：各处帧率
 - `node tests/new.mjs desk|phone`：时辰、记性、靠岸、煮茶、水下、伴睡
-- `node tests/cave.mjs`、`node tests/cave2.mjs`、`node tests/season.mjs`、`node tests/dwell.mjs`：瀑布后面、节气与明信片、院里的人
+- `node tests/grot.mjs`、`node tests/cave2.mjs`、`node tests/cave3.mjs`、`node tests/season.mjs`、`node tests/dwell.mjs`：瀑布后面、节气与明信片、院里的人
 - `node tests/bottle.mjs`、`node tests/pwa.mjs`：漂流瓶；断网打开与录像（先 `npm run build:web`）
 
 ## 上线

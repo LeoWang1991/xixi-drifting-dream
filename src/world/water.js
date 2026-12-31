@@ -80,12 +80,13 @@ export class Water {
          body*=(uAmbCol+uLightCol*.35*sh)*1.1*(.62+.38*sh); refl*=.90+.10*sh; refl+=uFlash*vec3(.10,.12,.17);
         { float su=smoothstep(.46,.0,hdd); body=mix(body,vec3(.115,.072,.045)*(uAmbCol+uLightCol*.5*sh),su*su*.72); fr*=1.-.55*su; } // 水下的船身，越深越隐在水色里
         body+=mix(uShallow,vec3(1.),.2)*pointLights(vW,vec3(0.,1.,0.))*.32;
+        vec3 cv=caveT(vW); if(cv.y>.01){ vec3 day=uAmbCol+uLightCol*.7; body=mix(body*mix(1.,cv.x,cv.y),day*vec3(.030,.17,.145)*(.06+cv.x),cv.z*.85); body+=vec3(.06,.10,.09)*pointLights(vW,vec3(0.,1.,0.))*cv.y; refl=mix(refl,min(refl,day*(.22+1.6*cv.x)+refl*.12),cv.z); } // 洞里的水：碧绿，亮处透，暗处深
         vec3 c=mix(body,refl,clamp(fr,0.,1.));
         // 月光碎金：以高频法线求镜面
         if(uGlit>.01){
           vec2 hn=n*1.5+wn(p*vec2(1.1,2.6)+vec2(0.,t*.5),t*.4)*.075*near+wn(p*vec2(.22,.8),t*.3)*.10;
           vec3 H=normalize(V+uMoonDir); vec3 gn=normalize(vec3(hn.x,1.,hn.y)); float s=pow(max(dot(gn,H),0.),260.)*1.5+pow(max(dot(gn,H),0.),50.)*.12;
-          s=s/(1.+s*1.1*uNight); c+=uGlitCol*s*sh*uGlit*uMoonA*mix(1.,.62,uNight)*smoothstep(-.03,.06,uMoonDir.y); }
+          s=s/(1.+s*1.1*uNight); c+=uGlitCol*s*sh*uGlit*cv.x*uMoonA*mix(1.,.62,uNight)*smoothstep(-.03,.06,uMoonDir.y); }
         // 点光碎影
         /* 灯在船里，船舷挡着：近舷处照不到，越往外越显，被水纹揉成一片片碎金 */ vec2 gn2=n*2.2+wn(p*vec2(1.5,3.4)+vec2(0.,t*.6),t*.5)*.055*near; float own=smoothstep(.10,1.5,hdd), fk=.45+.75*smoothstep(.35,.75,vn(p*vec2(1.2,4.2)+vec2(t*.25,t*.5)));
         for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(gn2.x,1.,gn2.y)),H),0.),120.); c+=uPC[i]*s*.85*fk*mix(own,1.,smoothstep(30.,60.,dot(uPL[i].xz-uHull.xy,uPL[i].xz-uHull.xy)))/(1.+d2*.006); }
