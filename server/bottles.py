@@ -8,6 +8,7 @@ POST …/api/pick   {"i":编号}  捞起来了，放的人空出一个名额
 POST …/api/reply  {"i":编号,"t":信,"n":署名}  捞到的人回一封，每只一次
 GET  …/api/mail → {"m":[回信…],"f":还在漂的}   POST …/api/mail {"r":[编号…]}  看过了
 POST …/api/river  {"i":随机号,"g":0|1} → {"w":有没有人作伴,"y":对方为你亮过几次灯,"c":另外还有几只船}，只在内存里
+POST …/api/room   {"c":同游号,"i":随机号,"q":听到第几件,"p":[位置…]|null,"e":[[什么,值,毫秒]…],"w":[时辰,季节,天气]} → 同伴的船和他们弹的音，只在内存里
 在服务器上看信、撤信（要带上 STATE_DIRECTORY）：python3 bottles.py list [词]；python3 bottles.py drop 编号"""
 import hashlib, json, os, random, re, secrets, sqlite3, sys, threading, time, unicodedata
 from collections import defaultdict, deque
@@ -34,12 +35,35 @@ def river(i, glow, now):
     if glow and me['m'] and now - me['g'] > 0.8: me['g'] = now; here[me['m']]['y'] += 1
     return {'w': 1 if me['m'] else 0, 'y': me['y'], 'c': len(here) - 1}
 
-def often(who, now):
+rooms = {}
+def nums(v, n, lo, hi): return isinstance(v, list) and len(v) == n and all(type(x) in (int, float) and lo <= x <= hi for x in v)
+def room(q, now):
+    """同游：最多四只船一队。二十秒没消息就当离开，人散了房间也没了"""
+    for k in [k for k, r in rooms.items() if now - r['t'] > 25]: del rooms[k]
+    c, i, r = q['c'], q['i'], rooms.get(q['c'])
+    if q.get('x') == 1:
+        if r: r['m'].pop(i, None)
+        return 200, {}
+    if not r:
+        if len(rooms) >= 500: return 409, {}
+        r = rooms[c] = {'t': now, 'm': {}, 'e': deque(maxlen=200), 'q': 0, 'n': 0}
+    M = r['m']; r['t'] = now
+    for k in [k for k, v in M.items() if now - v['t'] > 20]: del M[k]
+    if i not in M:
+        if len(M) >= 4: return 409, {}
+        r['n'] += 1; M[i] = {'n': r['n'], 'p': None, 'w': None}
+    me = M[i]; me['t'] = now; p, w = q.get('p'), q.get('w')
+    me['p'] = p if nums(p, 5, -10000, 10000) else None; me['w'] = w if nums(w, 3, -2, 30) else None
+    for e in (q.get('e') if isinstance(q.get('e'), list) else [])[:40]:
+        if nums(e, 3, 0, 1e8): r['q'] += 1; r['e'].append((r['q'], me['n'], e[0], e[1], e[2]))
+    since = q.get('q') if type(q.get('q')) is int else -1; lead = min(M.values(), key=lambda v: v['n'])
+    return 200, {'n': me['n'], 'l': lead['n'], 'w': lead['w'], 'q': r['q'], 'm': [[v['n'], *v['p']] for k, v in M.items() if k != i and v['p']], 'e': [list(x[1:]) for x in r['e'] if x[0] > since and x[1] != me['n']] if since >= 0 else []}
+def often(who, now, most=90):
     d = polls[who]
     while d and now - d[0] > 60: d.popleft()
     if len(polls) > 5000:
         for k in [k for k, q in polls.items() if not q or now - q[-1] > 60]: del polls[k]
-    if len(d) >= 90: return False
+    if len(d) >= most: return False
     d.append(now); return True
 
 def clean(n):
@@ -201,7 +225,7 @@ class H(BaseHTTPRequestHandler):
         self.out(200, r) if r is not None else self.out(404, {})
     def do_POST(self):
         self.close_connection = True; w = self.where()
-        if w not in ('bottle', 'letter', 'pick', 'reply', 'mail', 'river'): return self.out(404, {})
+        if w not in ('bottle', 'letter', 'pick', 'reply', 'mail', 'river', 'room'): return self.out(404, {})
         if ORIGIN and self.headers.get('Origin') not in ORIGIN: return self.out(403, {})
         try: size = int(self.headers.get('Content-Length', ''))
         except ValueError: return self.out(411, {})
@@ -215,6 +239,11 @@ class H(BaseHTTPRequestHandler):
             if not isinstance(i, str) or len(i) != 16 or any(c not in '0123456789abcdef' for c in i): return self.out(400, {})
             with lock: r = river(i, q.get('g') == 1, now) if often('p' + who, now) else None
             return self.out(200, r) if r else self.out(429, {})
+        if w == 'room':
+            c, i = q.get('c'), q.get('i')
+            if not isinstance(c, str) or not re.fullmatch('[0-9A-HJKMNP-TV-Z]{12}', c) or not isinstance(i, str) or not re.fullmatch('[0-9a-f]{16}', i): return self.out(400, {})
+            with lock: r = room(q, now) if often('r' + who, now, 400) else (429, {})
+            return self.out(*r)
         try:
             with lock:
                 if w == 'mail':

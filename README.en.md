@@ -15,11 +15,16 @@ Works on desktop and mobile. Headphones recommended.
 | | |
 |---|---|
 | ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
+| ![Drift together](docs/ui-together.jpg)<br>**Together**<br>Send a friend a link and your boats share the same stretch of river, under the same sky. No typing: play the zither and they hear it; tap the lamp on their boat and theirs glows too. Up to four boats. | ![Scroll](docs/ui-scroll.jpg)<br>**Scroll**<br>Each place leaves a picture as you pass, marked with the solar term, hour and weather. They join into one handscroll that unrolls from right to left, to keep or send to a friend. |
 | ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. Or choose Sleep for 20 or 40 minutes: the picture dims and the sound thins out until only rain is left. “Just listen” turns the picture off for one full lap; “Incense” burns at the stern for 25 minutes, then a bell. The boat breathes with you. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Ten strings across the water. Tap or sweep them; further right along a string sounds higher. At night, a distant flute sometimes answers. |
 | ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Turn the view into a postcard: the place, the solar term, the hour and the weather, with a red seal. Save it, or share it straight from your phone. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
 | ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Eight landings along the way: Peach Creek, the bamboo, the lotus pavilion, moonlit reeds, the teahouse, the maple temple, the snow temple and Star Lake. Pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
 | ![Drift bottle](docs/ui-bottle.jpg)<br>**Drift bottles**<br>Play something on the zither and set it adrift; someone else will find it. Only the notes travel: no names, no text. | ![Letter](docs/ui-letter.jpg)<br>**信 · Letters**<br>Write a few lines and set them afloat. Paper boats tied with red thread carry letters from other people; you can write back, and they get it on their next visit. Names come from classical Chinese poetry; change yours or leave it out. Up to three letters and bottles can be adrift at once, until someone finds one. |
 | ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. | ![Waterfall](docs/waterfall.jpg)<br>**Waterfall**<br>In the maple hills. You hear it before you see it. There seems to be a light behind it: row through, follow the water inside the hill, and you come out of a cliff downstream, facing the old temple. |
+
+One lap, gathered into a scroll:
+
+![Scroll](docs/scroll.jpg)
 
 ![Passage inside the hill](docs/cave.jpg)
 
@@ -52,6 +57,7 @@ You have company on the way: a tabby cat on the canopy, cranes in the shallows, 
 |---|---|
 | ![Swans](docs/swans.jpg)<br>Swans at dusk: one drifts along, the other turns to preen | ![Cranes in the mist](docs/cranes.jpg)<br>Red-crowned cranes in the morning shallows; tap one and it calls |
 | ![Cranes in the snow](docs/cranes-snow.jpg)<br>By the snowy bank, one calls and the other lifts its head | ![The cat](docs/cat.jpg)<br>The tabby on the canopy |
+| ![Fisherman at dusk](docs/fisher.jpg)<br>At dusk an old fisherman poles his bamboo raft while cormorants dive for fish; by night only his lamp remains | ![Side by side](docs/ui-together.jpg)<br>Passing under the bridge with a friend |
 
 ## Skies
 

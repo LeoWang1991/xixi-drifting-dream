@@ -27,6 +27,8 @@ import { Letters } from './letter.js';
 import { Post } from './post.js';
 import { Years } from './years.js';
 import { Company } from './company.js';
+import { Together } from './together.js';
+import { Scroll } from './scroll.js';
 import { Moments } from './moments.js';
 
 const KEY = 'manchuan-3', ABORT = Symbol('abort');
@@ -46,7 +48,7 @@ export class Game {
     this.touch = new Touch(this); yield; this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true)); yield;
     this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.3 * this.stream.dense; this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); }; yield;
     this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 }; yield;
-    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); for (const f of kin) { f(); yield; } this.life = new Journey(this); yield; this.wild = new Wild(this); yield; this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this); yield;
+    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); for (const f of kin) { f(); yield; } this.life = new Journey(this); yield; this.wild = new Wild(this); yield; this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this); this.tog = new Together(this); this.roll = new Scroll(this); yield;
     this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix); yield;
     addEventListener('visibilitychange', () => { this.audio.suspend(document.hidden); this.keep(); });
     this.frame = this.frame.bind(this); yield;
@@ -124,7 +126,7 @@ export class Game {
     else if (this.away > 2.2 || b.speed < 2.6 && this.away > 0.7) { // 放手：随水走
       thr = 2.9 / b.maxSpeed; const dir = Math.atan2(way(b.pos.z - 6) - way(b.pos.z - 18), 12); if (Math.abs(angDiff(b.yaw, dir)) > 0.12) this.lane = b.pos.x - way(b.pos.z); /* 先把船头摆顺，摆顺时在哪就算哪，不往回拐 */
       const z = b.pos.z - 30, br = band(sOf(z), BRIDGE - 20, BRIDGE + 20, 50), m = Math.max(0, hw(z) * 0.5 - 2) * (1 - br), tx = way(z) + clamp(this.lane, -m, m);
-      const df = angDiff(b.yaw, Math.atan2(b.pos.x - tx, 30)), mx = clamp(Math.abs(df) * 0.7, 0.3, 0.8); /* 偏得多就转快些，快顺了再慢下来 */ steer = this.dodge(b.yaw + clamp(df, -mx, mx)); return { steer, thr: I.act && I.space ? 0 : thr * this.ctl.thr }; } // 停在哪条水道上，就沿着它与河岸平行地往前走
+      const df = angDiff(b.yaw, Math.atan2(b.pos.x - tx, 30)), mx = clamp(Math.abs(df) * 0.7, 0.3, 0.8); /* 偏得多就转快些，快顺了再慢下来 */ steer = this.dodge(b.yaw + clamp(df, -mx, mx)); return { steer, thr: I.act && I.space ? 0 : thr * this.ctl.thr * this.tog.pace() }; } // 停在哪条水道上，就沿着它与河岸平行地往前走
     this.lane = b.pos.x - way(b.pos.z);
     if (I.act && I.space) thr = 0; return { steer, helm, thr: thr * this.ctl.thr, own };
   }
@@ -170,7 +172,7 @@ export class Game {
     const ts = this.tasks; this.tasks = []; for (const k of ts) { if (k.tk !== this.token) { k.rej(ABORT); continue; } let done = false; try { done = k.check(dt); } catch (e) { k.rej(e); continue; } if (done) k.res(); else this.tasks.push(k); }
     const b = this.boat, cv = this.cave; { const T = this.touch, I = T.items; if (cv.on) T.items = cv.its; this.handleTaps(dt); if (T.items === cv.its) T.items = I; } this.blk = []; for (const c of this.stream.near()) { if (Math.abs(c.z0 - 30 - b.pos.z) < 60) this.blk.push(...c.block); for (const f of c.tick) f(t); }
     b.update(dt, t, { ...this.steering(dt), terrain, water: this.water, drift: 0, blockers: this.blk }); G.uHull.value.set(b.pos.x, b.pos.z, b.yaw, b.lift < 0.5 ? 1 + clamp(Math.abs(b.speed) / 2.2) : 0); this.track(t); if (b.rowing > 0.5 && this.mode === 'play') { this.oarT = (this.oarT || 0) - dt; if (this.oarT <= 0) { this.oarT = 2.6 + Math.random() * 1.2; this.audio.oar(0.07, Math.random() * 0.3 - 0.15); } }
-    const s = this.s; if (this.ps > LOOP - 60 && s < 60 && this.mode === 'play') { this.save.loops++; this.yr.lap(); this.keep(); } this.ps = s; this.alm.update(dt, this); if (this.mode === 'play') this.env.tick(dt, s); this.env.at(s, this.alm.show); this.alm.env(this.env.cur); this.sea.update(dt, t, s, this.env.cur); this.yr.env(this.env.cur); this.mo.env(this.env.cur); cv.env(this.env.cur); this.env.apply(); this.stream.update(b.pos.z, this.manual ? 30 : 2.6); this.stream.warm(this.mode === 'title', this.engine.post.uVeil.value > 0.6 ? 14 : 6); this.water.update(dt, b.pos.x, b.pos.z); this.life.update(dt, t, s); this.wild.update(dt, t, s); this.bot.update(dt, t); this.let.update(dt, t); this.yr.update(dt, t, s); this.co.update(dt, t); this.mo.update(dt, t, s); cv.tick(dt, t, s); if ((this.keepT = (this.keepT || 0) + dt) > 8) { this.keepT = 0; this.keep(); }
+    const s = this.s; if (this.ps > LOOP - 60 && s < 60 && this.mode === 'play') { this.save.loops++; this.yr.lap(); this.roll.lap(); this.keep(); } this.ps = s; this.alm.update(dt, this); if (this.mode === 'play') this.env.tick(dt, s); this.env.at(s, this.alm.show); this.alm.env(this.env.cur); this.sea.update(dt, t, s, this.env.cur); this.yr.env(this.env.cur); this.mo.env(this.env.cur); cv.env(this.env.cur); this.env.apply(); this.stream.update(b.pos.z, this.manual ? 30 : 2.6); this.stream.warm(this.mode === 'title', this.engine.post.uVeil.value > 0.6 ? 14 : 6); this.water.update(dt, b.pos.x, b.pos.z); this.life.update(dt, t, s); this.wild.update(dt, t, s); this.bot.update(dt, t); this.let.update(dt, t); this.yr.update(dt, t, s); this.co.update(dt, t); this.tog.update(dt, t); this.mo.update(dt, t, s); cv.tick(dt, t, s); if ((this.keepT = (this.keepT || 0) + dt) > 8) { this.keepT = 0; this.keep(); }
     for (const l of this.skyList) { l.y += l.v * dt; l.v = damp(l.v, 1.5, 0.2, dt); l.x += Math.sin(t * 0.4 + l.ph) * dt * 0.5; l.z -= dt * 0.3; l.g = smooth(0, 5, l.y - l.y0) * smooth(110, 70, l.y); l.rz = Math.sin(t * 0.7 + l.ph) * 0.07; } if (this.skyList.some(l => l.y > 110)) { this.skyList = this.skyList.filter(l => { if (l.y < 110) return true; l.it.dead = true; return false; }); this.touch.sweep(); }
     this.skyL.set(this.skyList); this.koi.update(dt, t); this.touch.update(dt); this.rain.update(b.pos); this.engine.shC.set(b.pos.x, 0, b.pos.z).addScaledVector(b.fwd, 15);
     this.hits = this.hits.filter(h => (h[6] += dt) < 1.4); for (const h of this.hits) this.aura.push([h[0], h[1], h[2], h[3] * (1 + h[6] * 0.7), h[4], h[5] * Math.pow(1 - h[6] / 1.4, 2) * Math.min(1, h[6] * 14 + 0.3)]); if (b.guests.star.on) { const p = b.guests.star.g.getWorldPosition(this._st ??= V3()); this.aura.push([p.x, p.y, p.z, 0.55 + 0.1 * Math.sin(t * 3), '#ffe8a8', 1]); }
@@ -184,7 +186,7 @@ export class Game {
     this.updateCam(dt); this.audio.tick(dt); this.ui.tick(dt, t);
   }
   frame(now) {
-    if (this.manual) return; requestAnimationFrame(this.frame); const raw = now - (this.lastT || now); this.lastT = now; const r0 = Math.min(raw / 1000, 0.05); /* 步长对齐屏幕刷新：这一帧隔了几格就走几格的路，掉帧时船在屏上也还是匀速；零头记着，慢慢还 */ if (r0 > 0.0035 && r0 < 0.05) { const P = this.vs ??= r0; this.vs = r0 < P * 0.8 ? P + (r0 - P) * 0.2 : r0 < P * 1.3 ? P + (r0 - P) * 0.03 : P * 1.0004; } const P = this.vs || 1 / 60, sn = r0 >= 0.05 ? r0 : Math.max(1, Math.round(r0 / P)) * P; this.debt = clamp((this.debt || 0) + r0 - sn, -0.04, 0.04); const pay = this.debt * 0.06, dt = Math.max(0.001, sn + pay); this.debt -= pay; this.step(dt); this.engine.render(); this.engine.adapt(raw);
+    if (this.manual) return; requestAnimationFrame(this.frame); const raw = now - (this.lastT || now); this.lastT = now; const r0 = Math.min(raw / 1000, 0.05); /* 步长对齐屏幕刷新：这一帧隔了几格就走几格的路，掉帧时船在屏上也还是匀速；零头记着，慢慢还 */ if (r0 > 0.0035 && r0 < 0.05) { const P = this.vs ??= r0; this.vs = r0 < P * 0.8 ? P + (r0 - P) * 0.2 : r0 < P * 1.3 ? P + (r0 - P) * 0.03 : P * 1.0004; } const P = this.vs || 1 / 60, sn = r0 >= 0.05 ? r0 : Math.max(1, Math.round(r0 / P)) * P; this.debt = clamp((this.debt || 0) + r0 - sn, -0.04, 0.04); const pay = this.debt * 0.06, dt = Math.max(0.001, sn + pay); this.debt -= pay; this.step(dt); this.engine.render(); this.roll.after(dt); this.engine.adapt(raw);
   }
   run() { requestAnimationFrame(this.frame); }
 }
