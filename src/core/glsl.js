@@ -318,7 +318,10 @@ export function solidMaterial() {
         bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k)*mix(1.,.80+.40*g1,k*nr);
         bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.5,.8,vn(vec2(a*.11+8.,y*.3))));                 // 有的层偏黄
         bc=mix(bc,bc*vec3(.40,.39,.40),k*.8*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
-        float cr=abs(vn(vec2(a*.36+w1*.45,y*.13+2.))-.5), c2=abs(vn(vec2(a*.9+7.,y*.9+w1*.6))-.5); bc*=1.-k*(.62*smoothstep(.030,.004,cr)+.40*smoothstep(.022,.003,c2)*nr);
+        /* 裂隙顺着节理：竖的一道道错落，横的沿岩层，都断断续续、中间宽两头尖 */
+        float ju=a*.40+(w1-.5)*.16+(g1-.5)*.035, ji=floor(ju), jd=abs(ju-ji-.5-(fract(sin(ji*12.99)*43758.5)-.5)*.6)/.40, jm=smoothstep(.50,.82,vn(vec2(ji*3.7+1.,y*.30+ji)));
+        float hu=y*.52+(w1-.5)*.14+a*.035+(g1-.5)*.03, hi=floor(hu), hd=abs(hu-hi-.5-(fract(sin(hi*78.23)*24634.6)-.5)*.6)/.52, hm=smoothstep(.52,.84,vn(vec2(a*.34+hi*5.3,hi*2.1+4.)));
+        float px=.004*distance(vW,uCamPos)*.5; bc*=1.-k*(.36*jm*(1.-smoothstep(.0,.075*jm+px,jd))+.28*hm*(1.-smoothstep(.0,.06*hm+px,hd)));
         float ms=smoothstep(.42,.80,n.y+(w1-.5)*.7)+.7*smoothstep(.66,.80,w1*.6+st*.5)*smoothstep(16.,3.,y); bc=mix(bc,mix(vec3(.10,.125,.05),vec3(.22,.25,.10),g1),clamp(ms,0.,1.)*k*.75); }
       #endif
       vec3 c=inkLightL(bc,n,vW,vL,normalize(vLN),vFx.z,vFx.w);
