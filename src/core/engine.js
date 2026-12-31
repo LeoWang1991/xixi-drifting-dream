@@ -117,6 +117,12 @@ export class Engine {
     this.onResize?.(w, h);
   }
 
+  /** 预先编译：要按真正画的那种画布来编，否则编出来的用不上。返回一个“都好了没有”的问法 */
+  precompile(obj) {
+    const r = this.renderer, t = r.getRenderTarget(), P = []; r.setRenderTarget(this.rt); const ms = r.compile(obj, this.camera, obj === this.scene ? null : this.scene); r.setRenderTarget(t);
+    for (const m of ms) { const p = r.properties.get(m).currentProgram; if (p && !P.includes(p)) P.push(p); } return () => P.every(p => p.isReady());
+  }
+
   pass(mat, target, clear = true) {
     this.fsQuad.material = mat; this.renderer.setRenderTarget(target); if (clear) this.renderer.clear(); this.renderer.render(this.fsScene, this.fsCam);
   }
@@ -142,7 +148,7 @@ export class Engine {
     m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
     G.uReflM.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse); G.uCamPos.value.setFromMatrixPosition(m.matrixWorld); G.uClip.value = 1;
     const vis = this.hideInRefl.map(o => o.visible); this.hideInRefl.forEach(o => o.visible = false); this.onPass?.('refl');
-    r.setRenderTarget(this.refl); r.clear(); r.render(this.scene, m);
+    { const k = G.uReflS.value = this.reflK ?? 1; this.refl.viewport.set(0, 0, Math.round(this.refl.width * k), Math.round(this.refl.height * k)); } r.setRenderTarget(this.refl); r.clear(); r.render(this.scene, m);
     this.hideInRefl.forEach((o, i) => o.visible = vis[i]); }
     // —— 主画面 ——
     G.uCamPos.value.setFromMatrixPosition(cam.matrixWorld); G.uClip.value = 0; this.onPass?.('main');

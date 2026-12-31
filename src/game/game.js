@@ -15,7 +15,7 @@ import { Audio } from '../audio/audio.js';
 import { Env } from './env.js';
 import { Touch } from './touch.js';
 import { Journey } from './journey.js';
-import { Wild } from './wild.js';
+import { Wild, kin } from './wild.js';
 import { UI } from './ui.js';
 import { Almanac } from './almanac.js';
 import { Memory } from './memory.js';
@@ -40,7 +40,7 @@ export class Game {
     this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = [];
     this.rain = new Rain(e.mobile ? 900 : 2200); this.scene.add(this.rain.mesh); this.koi = new Koi(8); this.scene.add(this.koi.mesh); this.skyL = new Lamps(90, skyLanternGeo()); this.scene.add(this.skyL.mesh);
     this.touch = new Touch(this); this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true));
-    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.mobile ? 262 : 318; e.onPass = k => this.stream.pass(k); this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); };
+    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...kin]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.3 * this.stream.dense; this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); };
     this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 };
     this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); this.life = new Journey(this); this.wild = new Wild(this); this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this);
     this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix);
@@ -64,7 +64,7 @@ export class Game {
   /** 把舟放到河上某处，眼前的景一次造好 */
   place(s) {
     const b = this.boat, z = -s; this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12)); this.lane = 0; this.stream.fill(z); this.mo.reset(); this.life.reset(); this.wild.reset(); this.bot.reset(); this.let.reset(); this.co.reset(); this.yr.ps = null; this.env.natural(s); this.env.at(s); this.env.apply();
-    const S = this.camS; S.yaw = b.yaw; S.ox = S.oy = 0; this.input.orbX = this.input.orbY = 0; S.shot = null; S.w = 0; b.update(0.001, this.time, { steer: null, thr: 0 }); this.snapCam(); this.water.clear(this.engine); this.water.update(0, b.pos.x, z); this.engine.renderer.compile(this.scene, this.cam); this.engine.rest(4000);
+    const S = this.camS; S.yaw = b.yaw; S.ox = S.oy = 0; this.input.orbX = this.input.orbY = 0; S.shot = null; S.w = 0; b.update(0.001, this.time, { steer: null, thr: 0 }); this.snapCam(); this.water.clear(this.engine); this.water.update(0, b.pos.x, z); this.engine.precompile(this.scene); this.engine.rest(4000);
   }
   /** 平日里河一直连着，不会切换；只有自己在“游”里点了别处，才会隔着一层雾过去 */
   async go(s, { instant = false } = {}) {

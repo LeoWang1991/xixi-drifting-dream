@@ -20,6 +20,7 @@ export const G = {
   uLightCol: col('#ffffff'), uAmbCol: col('#8090b0'), uGndCol: col('#303848'),
   uFogD: { value: 0.004 }, uMistH: { value: 9 }, uMistA: { value: 0.6 },
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
+  uReflS: { value: 1 }, // 倒影只用画布的几成
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
   uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
@@ -131,7 +132,11 @@ float shadowAt(vec3 wp,vec3 n){
   vec4 q=uShM*vec4(wp+n*.10,1.); vec3 s=q.xyz*.5+.5; vec2 e=abs(s.xy-.5); float edge=smoothstep(.5,.40,max(e.x,e.y)); if(edge<=0.||s.z>1.) return 1.;
   float a=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec2 r=vec2(cos(a),sin(a))*uShPx; mat2 R=mat2(r.x,r.y,-r.y,r.x); float k=0.,b=.0009;
   k+=step(s.z-b,texture2D(tShadow,s.xy+R*vec2(.4,.1)).r); k+=step(s.z-b,texture2D(tShadow,s.xy+R*vec2(-.7,1.1)).r); k+=step(s.z-b,texture2D(tShadow,s.xy+R*vec2(1.6,-.8)).r);
+#ifdef LEAF
+  k*=2.; // 叶子本就细碎，查三处就够
+#else
   k+=step(s.z-b,texture2D(tShadow,s.xy+R*vec2(-1.5,-1.3)).r); k+=step(s.z-b,texture2D(tShadow,s.xy+R*vec2(.6,2.3)).r); k+=step(s.z-b,texture2D(tShadow,s.xy+R*vec2(-2.4,.3)).r);
+#endif
   return 1.-(1.-k/6.)*edge*uShA; }
 #endif
 float pulseAt(vec2 xz){
@@ -152,13 +157,16 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
   float matte=step(1.5,snowA); snowA-=2.*matte; float deep=step(1.5,snowA); snowA-=2.*deep; /* ≥4：篾与旧布，吸光，雪天也不映天色 */ float gloss=(1.-matte)*(1.-uSnow*.92);
   float dc=distance(wp,uCamPos), nr=smoothstep(55.,12.,dc);
   // 近处细节：沿法线主轴投影的细纹，给木、石、土以颗粒和起伏
-#ifndef LEAF
+#if !defined(LEAF)&&!defined(SLIM)
   if(nr>.01&&uClip<.5){ vec3 an=abs(ln); vec2 tp=an.y>.6?lp.xz:(an.x>an.z?lp.zy:lp.xy); 
     vec3 h1=vnd(tp*7.), h2=vnd(tp*19.); float h0=h1.x+.5*h2.x; vec2 g=-(h1.yz*.205+h2.yz*.19)*(.5+1.3*stroke)*nr; n=normalize(n+(an.y>.6?vec3(g.x,0.,g.y):(an.x>an.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.)))); base*=1.+(h0-.75)*.34*nr*(.4+stroke); }
 #endif
   // 皴法：沿坡面拉伸的噪声 → 墨线
   vec2 sp=vec2(dot(lp,vec3(.8,.0,.6)),lp.y*.35);
-  stroke*=smoothstep(260.,40.,dc)*.8+.2; if(stroke>.02&&uClip<.5){ float st=vn(sp*1.7+vn(sp*.6)*3.); st=smoothstep(.35,.75,st); base*=mix(1.,.62+.5*st,stroke); }
+  stroke*=smoothstep(260.,40.,dc)*.8+.2; 
+#ifndef SLIM
+  if(stroke>.02&&uClip<.5){ float st=vn(sp*1.7+vn(sp*.6)*3.); st=smoothstep(.35,.75,st); base*=mix(1.,.62+.5*st,stroke); }
+#endif
   float up=uSnow+uFrost>.005?smoothstep(.25,.75,n.y+(vn(lp.xz*.7)-.5)*.5):0.;
   float fl=0.; if(deep*snowA*uSnow>.01){ float q=vn(lp.xz*2.3)*.6+vn(lp.xz*7.)*.28+vn(lp.xz*24.)*.12; fl=smoothstep(.0,.3,ln.y-1.12+q*.62+uSnow*.32)*snowA*smoothstep(.15,.8,uSnow); } // 篷上的薄雪：顶上厚、两侧稀，露出篾纹；没有高光也不映天
   base=mix(base,mix(vec3(.93,.95,.98),vec3(.9,.9,.885)*(.9+.14*vn(lp.xz*40.)),deep),mix(up*uSnow*snowA,fl,deep));
@@ -298,7 +306,11 @@ export function solidMaterial() {
     varying float vGlow;
     #endif
     void main(){
-      if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW);
+      if(uClip>1.5){ gl_FragColor=vec4(1.); return; }
+      #ifndef HULL
+      if(uClip>.5&&vW.y<-.06) discard; // 船底不裁：裁了会留个洞，水面从洞里照见舱里的灯
+      #endif
+      melt(vW);
       vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
       vec3 bc=vC;
       #ifdef GROUND

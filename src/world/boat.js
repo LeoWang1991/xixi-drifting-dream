@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, V3, C, TAU, clamp, damp, angDiff, rng, lerp, smooth } from '../core/util.js';
-import { G, solidMaterial } from '../core/glsl.js';
+import { G, solidMaterial, variant } from '../core/glsl.js';
 import { make } from './things.js';
 import { lotusPads } from './flora.js';
 import { Cat } from './cat.js';
@@ -76,7 +76,7 @@ export class Boat {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, a2 = (i + 1) / 16 * TAU, R = 0.17 - k * 0.03, y = 0.47 + k * 0.034; stick(gb, V3(0.36 + Math.cos(a) * R, y, 3.1 + Math.sin(a) * R), V3(0.36 + Math.cos(a2) * R, y, 3.1 + Math.sin(a2) * R), 0.02, 0.02, C(i % 2 ? '#c0a468' : '#a48a54'), { n: 5, ...soft }); }
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -0.8 + i * 0.46; stick(gb, V3(s * 1.02, 0.42, z), V3(s * 1.05, 0.84, z), 0.017, 0.015, C('#b48c50'), { n: 5, ...dry }); if (i < 5) stick(gb, V3(s * 1.05, 0.82, z), V3(s * 1.05, 0.82, z + 0.46), 0.018, 0.018, C('#b48c50'), { n: 5, ...dry }); }
     gb.add(blob([el(1.1, 0.62, 0.9, 0.065, 0.075, 0.065, 0.03), el(1.1, 0.74, 0.9, 0.042, 0.045, 0.042, 0.03)], 0.018, () => [1, 1, 1]), mat(), C('#d89c48'), soft);
-    this.hull = add(gb.build()); this.hull.renderOrder = 0.3; // 先船壳，再隔水面，再水
+    this.hull = add(gb.build()); this.hull.renderOrder = 0.3; this.hull.material = variant(sm, 'HULL'); // 先船壳，再隔水面，再水
     { /* 舱里的隔水面：只占深度、不着色，水就画不进船里 */ const U = 40, pos = [], ix = []; for (let j = 0; j <= U; j++) { const t = (j / U * 2 - 1) * 0.915, k = clamp((WL + 0.10 - keel(t)) / (sheer(t) - keel(t))), s = Math.pow(k, 1 / 2.3), x = Math.max(0, hw(t) * Math.sin(s * Math.PI / 2) * (1 + 0.05 * s) - 0.012); pos.push(-x, 0, -t * 4, x, 0, -t * 4); if (j < U) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); this.plug = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); this.plug.position.y = WL + 0.12; /* 比船最沉、最晃时的水位还高一点 */ this.plug.renderOrder = 0.4; this.plug.layers.set(1); this.plug.castShadow = false; this.tilt.add(this.plug); }
     // 灯：船头一盏，篷后左右各一盏小的
     this.lantern = new THREE.Group(); this.lantern.position.set(0, 2.24, -4.08); this.tilt.add(this.lantern); const lg = lanternGeo(); lg.translate(0, -0.42, 0); add(lg, this.lantern); this.lampPos = V3(); this.cabin = V3();

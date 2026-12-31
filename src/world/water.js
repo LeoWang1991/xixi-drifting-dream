@@ -34,7 +34,7 @@ export class Water {
         w.y+=k*(sin(w.x*.09+uTime*.7)*.16+sin(w.z*.13-uTime*.9+w.x*.04)*.14);
         vW=w.xyz; vP=uReflM*vec4(w.x,-w.y,w.z,1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: COMMON + /* glsl */`
-      varying vec3 vW; varying vec4 vP; uniform sampler2D tRefl,tRip; uniform vec2 uRC,uRes;
+      varying vec3 vW; varying vec4 vP; uniform sampler2D tRefl,tRip; uniform float uReflS; uniform vec2 uRC,uRes;
       uniform vec3 uDeep,uShallow,uGlitCol,uFoamCol,uMoonDir,uMoonCol,uTrailCol; uniform float uWave,uGlit,uReflK,uMirror,uTrail,uAlive,uMoonA,uSea;
       vec2 wn(vec2 p,float t){ // 噪声梯度
         float e=.12; float a=vn(p+t),b=vn(p+vec2(e,0.)+t),c=vn(p+vec2(0.,e)+t); return vec2(a-b,a-c)/e; }
@@ -62,15 +62,15 @@ export class Water {
         // 船舷贴水处：到水线的距离，与船身同一条曲线
         float hdd=99.; if(uHull.w>.5){ vec2 hd=p-uHull.xy; if(dot(hd,hd)<34.){ vec2 fw=-vec2(sin(uHull.z),cos(uHull.z)), sd=vec2(-fw.y,fw.x); float lz=dot(hd,fw), lx=dot(hd,sd), at=min(abs(lz)/4.,1.), kl=-.32+.62*pow(at,3.2), k=clamp((uDraft-kl)/(.74+.62*(pow(at,2.6)-pow(at,3.2))),0.,1.), s=pow(k,.435);
           hdd=max(abs(lx)-(.98*pow(max(0.,1.-pow(at,2.8)),.62)+.05)*sin(s*1.5708)*(1.+.05*s),0.)+max(abs(lz)-3.4,0.);
-          float go=uHull.w-1.; n+=(sd*sign(lx)*sin(hdd*21.-t*2.6+sin(lz*1.7+t)*.9)+fw*sin(lz*4.6+t*3.*go)*.35)*exp(-hdd*3.4)*(.045+.075*go); } }
+          float go=uHull.w-1.; n+=(sd*sign(lx)*sin(hdd*21.-t*2.6+sin(lz*1.7+t)*.9)+fw*sin(lz*4.6+t*3.*go)*.35)*exp(-hdd*3.4)*(.026+.05*go); } }
         // 钟声涟漪
         float pu=0.; for(int i=0;i<4;i++){ float w=uPulse[i].w; if(w>.001){ vec2 dv=p-uPulse[i].xy; float L=length(dv),d=L-uPulse[i].z; float k=w*exp(-d*d*.03); pu+=k; n+=dv/max(L,.1)*k*sin(d*1.1)*.22; } }
         vec3 N3=normalize(vec3(n.x,1.,n.y));
         vec2 su=vP.xy/vP.w*.5+.5;
         vec2 off=vec2(-n.x,n.y)*vec2(.55,1.1)*(.35+.65*smoothstep(0.,40.,dist));
         vec2 ruv=abs(su+off); ruv=clamp(1.-abs(1.-ruv),.002,.998);
-        vec3 refl=texture2D(tRefl,ruv).rgb;
-        float bl=.0035+.012*uWave*(1.-uMirror); refl=refl*.5+.25*(texture2D(tRefl,clamp(ruv+vec2(0.,bl),.002,.998)).rgb+texture2D(tRefl,clamp(ruv-vec2(0.,bl*.7),.002,.998)).rgb);
+        vec3 refl=texture2D(tRefl,ruv*uReflS).rgb;
+        float bl=.0035+.012*uWave*(1.-uMirror); refl=refl*.5+.25*(texture2D(tRefl,clamp(ruv+vec2(0.,bl),.002,.998)*uReflS).rgb+texture2D(tRefl,clamp(ruv-vec2(0.,bl*.7),.002,.998)*uReflS).rgb);
         float fr=pow(1.-max(dot(V,N3),0.),4.); fr=mix(.10,1.,fr); fr=mix(fr,1.,uMirror*.86)*uReflK;
         float mo=fbm(p*.018+vec2(0.,t*.02)); // 墨色浓淡
         vec3 body=mix(uDeep,uShallow,smoothstep(.3,.75,mo)*.7);

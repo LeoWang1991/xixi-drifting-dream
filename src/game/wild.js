@@ -6,7 +6,7 @@ import { Birds, Lamps, Billboards } from '../world/life.js';
 import { tex } from '../world/textures.js';
 import { terrain, L, sOf, band, cx, hw, way, height } from '../world/river.js';
 import { Striders } from '../world/pond.js';
-import { duckGeo, duckWing, turtleGeo, frogGeo, bird, egretGeo, snowLeopard, Shoal } from '../world/critters.js';
+import { BIRDS, duckGeo, duckWing, turtleGeo, frogGeo, bird, egretGeo, snowLeopard, Shoal } from '../world/critters.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = a => a[R() * a.length | 0];
 const turn = (o, to, k, dt) => { let q = (to - o.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; o.rotation.y += clamp(q * (1 - Math.exp(-k * dt)), -2.4 * dt, 2.4 * dt); };
@@ -139,3 +139,5 @@ export class Wild {
   }
 }
 void G;
+/** 沿途会遇见的活物，趁标题画面先把模样捏好 */
+export const kin = ['drake', 'hen', 'mandarin', 'chick', 'grebe'].map(k => () => duckGeo(k)).concat(turtleGeo, frogGeo, egretGeo, BIRDS.map(k => () => bird(k)), snowLeopard);
