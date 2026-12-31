@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { rng, C, V3, TAU, clamp, lerp, smooth, noise2, fbm, ridge, GeoBuilder, prim, mat, stick } from '../core/util.js';
 import { solidMaterial, variant } from '../core/glsl.js';
-import { carve, standBuddha, sitBuddha, haloGeo } from './wei.js';
-import { CELL, CLIFF, WEIR, weirW, cx, hw, land as height } from './river.js';
+import { standBuddha, sitBuddha } from './wei.js';
+import { colossus } from './colossus.js';
+import { CELL, CLIFF, lipOf, WEIR, weirW, cx, hw, land as height } from './river.js';
 import { plant } from './flora.js';
 
 /** 沿河三处古迹：竹廊尽头的大佛、荷塘与芦荡之间的石窟、雪岭之外江心分水的长堤 */
@@ -13,7 +14,7 @@ const both = (x, f) => [f(x, 1), f(-x, -1)];
 /** 一面石壁。face(a,y) 是壁面离岸多远，lip(a) 是壁顶高低；上头再往里铺一段接山坡 */
 export function* wall(ch, P, z0, a0, a1, face, lip, tone, sd, step = 0.62, NY = 40, hole = null) { const H = [];
   const NA = Math.ceil((a1 - a0) / step), B = 5, pos = [], col = [], fx = [], idx = [], t = new THREE.Color();
-  for (let j = 0; j <= NY + B; j++) { if (j % 6 === 5) yield; /* 一次只凿几层 */ for (let i = 0; i <= NA; i++) { const a = a0 + (a1 - a0) * i / NA, top = Math.max(0.9, lip(a)); let d, y; if (j <= NY) { y = -1.7 + (top + 1.7) * j / NY; d = face(a, y); } else { const b = (j - NY) / B; y = top + 0.3 * Math.sin(b * 3) - b * b * 0.8 + (noise2(a * 0.8, b * 6) - 0.5) * 0.5; d = face(a, top) + b * 10; } let A2 = a; if (hole) { const q = j <= NY ? hole(a, y) : null; H.push(!!q); if (q) { [A2, y] = q; d = face(A2, y) + 0.12; } } const p = P(A2, d, y); pos.push(p.x, p.y, p.z - z0); tone(t, A2, y, d, j > NY ? 1 : 0); col.push(t.r, t.g, t.b); fx.push(0, 0, 0.8, 2.55); } } yield;
+  for (let j = 0; j <= NY + B; j++) { if (j % 6 === 5) yield; /* 一次只凿几层 */ for (let i = 0; i <= NA; i++) { const a = a0 + (a1 - a0) * i / NA, top = Math.max(0.9, lip(a)); let d, y; if (j <= NY) { y = -1.7 + (top + 1.7) * j / NY; d = face(a, y); } else { const b = (j - NY) / B; y = top + 0.3 * Math.sin(b * 3) - b * b * 0.8 + (noise2(a * 0.8, b * 6) - 0.5) * 0.5; d = face(a, top) + b * (lip.g || 10); } let A2 = a; if (hole) { const q = j <= NY ? hole(a, y) : null; H.push(!!q); if (q) { [A2, y] = q; d = face(A2, y) + 0.12; } } const p = P(A2, d, y); if (lip.g && j > NY) { const b = (j - NY) / B; const h = height(p.x, p.z) - 0.25; p.y = lerp(Math.max(p.y + 0.8 * b * b, b > 0.9 ? h : -9), h, smooth(0.1, 0.9, b) * smooth(7, 3, lip(a))); } pos.push(p.x, p.y, p.z - z0); tone(t, A2, y, d, j > NY ? 1 : 0); col.push(t.r, t.g, t.b); fx.push(0, 0, 0.8, 2.55); } } yield;
   for (let j = 0; j < NY + B; j++) for (let i = 0; i < NA; i++) { const q = j * (NA + 1) + i, u = q + NA + 1; if (hole && H[q] && H[q + 1] && H[u] && H[u + 1]) continue; if (sd < 0) idx.push(q, q + 1, u, q + 1, u + 1, u); else idx.push(q, u, q + 1, q + 1, u, u + 1); }
   const g = new THREE.BufferGeometry(), A = (n, v, c) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, c)); A('position', pos, 3); A('color', col, 3); A('aFx', fx, 4); A('aCenter', pos, 3); A('uv', new Array(pos.length / 3 * 2).fill(0), 2); g.setIndex(idx); g.computeVertexNormals(); { const N = g.attributes.normal; let q = 0; for (let i = 0; i < N.count; i++) q += N.getX(i) * -sd; if (q < 0) { for (let i = 0; i < idx.length; i += 3) { const x = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = x; } g.setIndex(idx); g.computeVertexNormals(); } } g.computeBoundingSphere();
   const m = new THREE.Mesh(g, variant(solidMaterial(), 'ROCK')); m.position.z = z0; ch.group.add(m); ch.own.push(g);
@@ -23,9 +24,9 @@ const inst = (ch, g0, L) => { if (!L.length) return; const g = new THREE.BufferG
 
 export function* cliffs(ch, taken) {
   for (const c of CLIFF) {
-    const ds = c.s - ch.s0; if (ds < -c.half - 60 || ds > CELL + c.half + 60) continue; const z0 = ch.z0 - ds, X0 = cx(z0) + c.sd * hw(z0), cT = Math.cos(c.turn), sT = Math.sin(c.turn);
+    const ds = c.s - ch.s0; if (ds < -c.half - 60 || ds > CELL + c.up + 60) continue; const z0 = ch.z0 - ds, X0 = cx(z0) + c.sd * hw(z0), cT = Math.cos(c.turn), sT = Math.sin(c.turn);
     const P = c.turn ? (a, d, y) => V3(X0 + c.sd * (c.d + (d - c.d) * cT - a * sT), y, z0 - (a * cT + (d - c.d) * sT)) : (a, d, y) => { const z = z0 - a; return V3(cx(z) + c.sd * (hw(z) + d), y, z); };
-    for (let a = -c.half - 2; a <= c.half + 2; a += 7) for (const d of c.turn ? [2, 8, 14, 20] : [1, 6, 12]) { const p = P(a, d, 0); taken.push([p.x, p.z, 4]); }
+    for (let a = -c.up - 2; a <= c.half + 2; a += 7) for (const d of c.turn ? [2, 8, 14, 20] : [1, 6, 12]) { const p = P(a, d, 0); taken.push([p.x, p.z, 4]); }
     if (c.k === 'buddha') for (let a = 8; a < 54; a += 6) { const z = z0 + a; taken.push([cx(z) + c.sd * (hw(z) + 6), z, 8]); } /* 佛前留白：来路上不种树，远远就望得见 */
     if (ds < 0 || ds >= CELL) continue; yield* (c.k === 'buddha' ? buddha : caves)(ch, c, P, z0);
   }
@@ -34,15 +35,15 @@ export function* cliffs(ch, taken) {
 /* 砂岩崖：竖向节理把壁面切成一根根方柱，水平层理再切成一块块，前后错开；棱是直的，面是平的 */
 const H2 = (x, y) => { const q = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return q - Math.floor(q); };
 const crag = (a, y, W, T, k) => { const u = a / W + 0.22 * (noise2(a * 0.09 + 3, y * 0.07) - 0.5) * 2 + 0.035 * y, c = Math.floor(u), fu = u - c, eu = Math.min(fu, 1 - fu) * W, v = y / T + H2(c, 1) * 0.7 + 0.02 * a, b = Math.floor(v), fv = v - b, ev = Math.min(fv, 1 - fv) * T;
-  let q = -H2(c, 5) * 1.5 * k - H2(c, b + 9) * 0.75 * k + (fu - 0.5) * (H2(c, 7) - 0.5) * 1.3 * k + 0.22 * fv * k; q += (0.35 + 0.8 * H2(c, 3)) * k * smooth(0.55, 0, eu) + 0.32 * k * smooth(0.4, 0, ev) * H2(b, 4); return q - (fbm(a * 0.8, y * 0.8 + 3, 3) - 0.45) * 0.45; };
+  const N = fu < 0.5 ? c - 1 : c + 1, M = fv < 0.5 ? b - 1 : b + 1, wu = 0.5 * smooth(0.9, 0, eu), wv = 0.5 * smooth(0.7, 0, ev), off = c => H2(c, 5) * 1.5 + 0.75 * lerp(H2(c, b + 9), H2(c, M + 9), wv); let q = -lerp(off(c), off(N), wu) * k + (fu - 0.5) * (H2(c, 7) - 0.5) * 1.3 * k * (1 - 2 * wu) + 0.22 * fv * k * (1 - 2 * wv); q += (0.35 + 0.8 * lerp(H2(c, 3), H2(N, 3), wu)) * k * smooth(0.75, 0, eu) + 0.26 * k * smooth(0.85, 0, ev) * lerp(H2(b, 4), H2(M, 4), wv); return q - (fbm(a * 0.8, y * 0.8 + 3, 3) - 0.45) * 0.45; };
 export const rockTone = (red, lo, moss) => { const r1 = C(red), r2 = C(lo), m = C(moss), w = C('#54483f'); return (t, a, y, d, top) => { const e = fbm(a * 0.35, y * 0.5, 3), st = fbm(a * 0.05 + 3, y * 1.1, 3); t.copy(r2).lerp(r1, clamp(0.2 + st * 0.9 + (e - 0.45))); t.lerp(w, 0.6 * smooth(0.53, 0.72, fbm(a * 0.7, y * 0.07 + 2, 3)) + 0.5 * smooth(1.4, 0, y)); t.lerp(m, top ? 0.85 : 0.6 * smooth(0.56, 0.74, fbm(a * 0.25 + 9, y * 0.3, 3))); }; };
 
 function* buddha(ch, c, P, z0) {
-  const H = c.h, r = rng(61), bay = a => smooth(9.4, 7.7, Math.abs(a) + (noise2(a * 0.3 + 7, 2) - 0.5) * 1.2);
-  const lip = a => H + 1.2 * Math.cos(a * 0.22) + (fbm(a * 0.16 + 3, 1.7, 3) - 0.45) * 5 - 23.5 * smooth(13, 31.5, Math.abs(a)) ** 1.25;
-  const face = (a, y) => c.d + bay(a) * smooth(H + 4.5, H + 0.8, y) * 4.6 - 0.06 * y + crag(a, y, 4.4, 3.6, 1.15 - 0.9 * bay(a));
-  yield* wall(ch, P, z0, -32, 32, face, lip, rockTone('#b08068', '#94685a', '#6c7a4c'), c.sd, 0.4, 62); yield;
-  yield* carve(); const g = standBuddha(); yield; const g2 = haloGeo(); yield; for (const [q, d, y] of [[g, 1.7, 0.75], [g2, 3.3, 0.1]]) { const m = new THREE.Mesh(q, variant(solidMaterial(), 'ROCK')); m.position.copy(P(0, c.d + d, c.shelf + y)); m.rotation.y = -c.sd * (Math.PI / 2 - c.turn); ch.group.add(m); } yield;
+  const r = rng(61), nich = (a, y) => { /* 龛：下面直，上面收成一道残破的圆拱 */ const w = 11.2 + 0.9 * (noise2(y * 0.22, a > 0 ? 3 : 8) - 0.5) * 2, v = Math.max(0, y - 11.5) / 11.2; return smooth(1.05, 0.86, Math.hypot(a / w, v) * (1 + 0.10 * (noise2(a * 0.35, y * 0.35) - 0.5))); }, H = c.h, lip = a => lipOf(c, a); lip.g = 21;
+  /* 整尊佛是在崖里往里凿出来的一座大龛，龛口外的岩棱照旧参差 */
+  const rock = rockTone('#b27862', '#8f5f50', '#6a7a48'), face = (a, y) => { const k = nich(a, y); return c.d + 6.6 * k - 0.03 * y + crag(a, y, 5.4, 4.4, (1.05 - 0.95 * k) * (0.5 + 0.5 * smooth(1, 9, lip(a)))); };
+  yield* wall(ch, P, z0, -c.up - 1, c.half + 1, face, lip, (t, a, y, d, top) => { rock(t, a, y, d, top); if (!top) t.multiplyScalar(1 - 0.22 * nich(a, y)); }, c.sd, 0.46, 62); yield;
+  { const g = yield* colossus(rock), m = new THREE.Mesh(g, variant(solidMaterial(), 'ROCK')); m.position.copy(P(0, c.d + 4.2, c.shelf + 3.2)); m.rotation.y = -c.sd * (Math.PI / 2 - c.turn); ch.group.add(m); } yield;
   // —— 佛脚下的石台、台阶、香炉、石灯，壁上一道凿出来的栈道 ——
   const b = new GeoBuilder(), S = '#8e8274', ry = -c.sd * (Math.PI / 2 - c.turn), bx = (a, d, y, w, h, q, col = S, o2 = { stroke: 0.7, snow: 0.85 }) => { const p = P(a, d, y); b.add(prim.box(), mat(p.x, p.y, p.z, 0, ry, 0, w, h, q), C(col).multiplyScalar(r.range(0.9, 1.08)), o2); };
   for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) bx(-7.2 + i * 1.8, c.d - 8.6 + j * 1.9, c.shelf - 0.18, 1.76, 0.6, 1.86); for (let i = 0; i < 7; i++) bx(0, c.d - 9.8 - i * 0.42, c.shelf - 0.1 - i * 0.24, 4.6, 0.3, 0.46, '#9a8f80');
@@ -50,22 +51,22 @@ function* buddha(ch, c, P, z0) {
   for (const a of [-5.6, 5.6]) { const p = P(a, c.d - 8.2, c.shelf); for (const [y, w, h, col, em] of [[0.25, 0.32, 0.5, S], [0.85, 0.12, 0.8, S], [1.32, 0.3, 0.1, S], [1.55, 0.2, 0.36, '#ffb868', -1.6], [1.86, 0.42, 0.24, '#7c7468']]) b.add(prim.cyl(6), mat(p.x, p.y + y, p.z, 0, ry, 0, w, h, w), C(col), { emis: em || 0, stroke: em ? 0 : 0.6, snow: em ? 0 : 1.4 }); ch.lamps.push({ x: p.x, y: p.y + 1.55, z: p.z }); }
   for (let i = 0; i < 40; i++) { const a = 9.6 + i * 0.36, y = 1.2 + i * 0.42; if (y > lip(a) - 1.2) break; const d = face(a, y) - 0.35; bx(a, d, y, 0.5, 0.16, 1.2, '#94846f'); if (i % 3 === 0) { const p = P(a, d - 0.5, y), q = P(a + 1.08, face(a + 1.08, y + 1.26) - 0.85, y + 1.26); stick(b, p, V3(p.x, p.y + 0.95, p.z), 0.045, 0.045, C('#6c5138'), Z); stick(b, V3(p.x, p.y + 0.9, p.z), V3(q.x, q.y + 0.9, q.z), 0.035, 0.035, C('#6c5138'), Z); } }
   mesh(ch, b); yield;
-  const T = (k, L) => { const o2 = plant(k, L.map(([a, d, q]) => { const p = P(a, face(a, lip(a)) + d, lip(a) - 0.4); return { x: p.x, y: p.y, z: p.z, s: q, rot: r() * TAU, tx: 0, tz: 0 }; })); ch.veg.push(o2); ch.group.add(o2); };
-  /* 石缝里斜出来的小灌木，疏疏几丛 */ { const S = [[-12.6, 7.5, 0.34], [-17.4, 12.2, 0.42], [-9.4, 15.8, 0.36], [10.6, 17.4, 0.4], [15.2, 9.6, 0.3], [-21.6, 5.4, 0.36], [8.6, 4.6, 0.26], [18.6, 13.2, 0.38]].filter(q => q[1] < lip(q[0]) - 1), o2 = plant('green', S.map(([a, y, q]) => { const p = P(a, face(a, y) + 0.25, y - 0.3); return { x: p.x, y: p.y, z: p.z, s: q, rot: r() * TAU, tx: 0, tz: c.sd * 0.5 }; })); ch.veg.push(o2); ch.group.add(o2); yield; }
-  T('green', [[-3, 5, 1.1], [4.6, 5.6, 1.3], [-10, 3.4, 1.2], [-17, 4.4, 1.15], [11, 4.6, 1.05], [18, 3.6, 1.25], [0.6, 8.6, 1.35]]); yield; T('pine', [[-7.4, 1.2, 0.85], [8.4, 1.4, 0.95], [-22, 2.4, 1]]); yield;
+  const T = (k, L) => { const o2 = plant(k, L.map(([a, d, q]) => { const p = P(a, face(a, lip(a)) + d, lip(a) - 0.5 + Math.max(0, d - 3) * 0.3); return { x: p.x, y: p.y, z: p.z, s: q, rot: r() * TAU, tx: 0, tz: 0 }; })); ch.veg.push(o2); ch.group.add(o2); };
+  /* 石缝里、岩棱上探出来的灌木：上头密，下头疏，佛身前后留空 */ { const S = []; for (let i = 0; i < 400 && S.length < 46; i++) { const a = r.range(-c.up + 6, c.half - 5), t = lip(a), y = t * (1 - r() ** 2 * 0.8) - 0.6; if (t < 4 || Math.abs(a) < 13 || y < 2.5 || S.some(q => Math.hypot(q[0] - a, q[1] - y) < 2.1)) continue; S.push([a, y, r.range(0.34, 0.72) * (0.6 + 0.6 * y / H)]); } const o2 = plant('green', S.map(([a, y, q]) => { const p = P(a, face(a, y) + 0.3, y - 0.4); return { x: p.x, y: p.y, z: p.z, s: q, rot: r() * TAU, tx: 0, tz: c.sd * 0.5 }; })); ch.veg.push(o2); ch.group.add(o2); yield; }
+  /* 满山的树，贴着崖口长成一道厚厚的绿 */ const G = []; for (let a = -c.up + 5; a < c.half - 3; a += r.range(2.2, 3.8)) if (lip(a) > 1.6) { const e = smooth(3, 14, lip(a)); G.push([a, Math.abs(a) < 9 ? r.range(1, 2.6) : r.range(0.6, 2.4), r.range(0.55, 0.8) + 0.3 * e]); if (e > 0.4) G.push([a + r.range(-1, 1), r.range(5, 10), r.range(0.9, 1.3)]); } T('green', G); yield; T('pine', [[-10.4, 1.4, 0.95], [10.2, 1.4, 0.9], [-29, 2.6, 1]]); yield;
 }
 
 function* caves(ch, c, P, z0) {
-  const H = c.h, big = c.k === 'cave', r = rng(big ? 17 : 29), sd = c.sd;
+  const big = c.k === 'cave', r = rng(big ? 17 : 29), sd = c.sd;
   // 龛：[沿河, 底高, 半宽, 高, 深, 0 坐 1 立 2 空]。大小错落，留出大片素壁
-  const N = big ? [[-3, 2.6, 2.5, 6.4, 2.6, 0], [4.2, 3.4, 1.0, 3.2, 1.5, 1], [-9.4, 3.4, 1.0, 3.2, 1.5, 1], [9.4, 2.6, 1.5, 3.8, 1.9, 0], [14.0, 5.5, 0.72, 1.8, 1.0, 0], [16.9, 4.7, 0.95, 2.4, 1.2, 0], [14.9, 2.4, 0.92, 2.2, 1.1, 0], [18.3, 2.5, 0.7, 1.7, 0.9, 2], [-15.4, 2.8, 1.35, 3.4, 1.7, 0], [-20.4, 6.0, 0.75, 1.9, 1.0, 0], [-22.8, 5.6, 0.7, 1.8, 1.0, 0], [-20.8, 3.0, 0.8, 2.0, 1.0, 2], [4.2, 8.2, 0.78, 1.95, 0.95, 0], [6.3, 8.9, 0.52, 1.25, 0.8, 0], [8.9, 8.3, 0.66, 1.6, 0.9, 0], [-10.6, 8.6, 0.7, 1.7, 0.9, 0], [25, 3.0, 1.0, 2.6, 1.3, 1]] : [[-6, 2.6, 1.7, 5.4, 1.9, 1], [2.2, 4.4, 0.8, 2.0, 1.1, 0], [4.6, 4.7, 0.75, 1.9, 1.0, 0], [13, 2.6, 1.3, 3.2, 1.6, 0], [-16, 3.2, 0.8, 2.0, 1.1, 0]];
-  const lip = a => H + (fbm(a * 0.13 + (big ? 3 : 40), 1.7, 3) - 0.45) * 6 - (H - 1) * smooth(c.half * 0.55, c.half + 1, Math.abs(a)) ** 1.3;
-  const raw = (a, y) => c.d + 0.4 + 0.09 * y + crag(a + (big ? 0 : 200), y, 5.2, 2.9, 0.95);
+  const N = big ? [[-3, 2.6, 2.5, 6.4, 2.6, 0], [4.2, 3.4, 1.0, 3.2, 1.5, 1], [-9.4, 3.4, 1.0, 3.2, 1.5, 1], [9.4, 2.6, 1.5, 3.8, 1.9, 0], [14.0, 5.5, 0.72, 1.8, 1.0, 0], [16.9, 4.7, 0.95, 2.4, 1.2, 0], [14.9, 2.4, 0.92, 2.2, 1.1, 0], [18.3, 2.5, 0.7, 1.7, 0.9, 2], [-15.4, 2.8, 1.35, 3.4, 1.7, 0], [-20.4, 6.0, 0.75, 1.9, 1.0, 0], [-22.8, 5.6, 0.7, 1.8, 1.0, 0], [-20.8, 3.0, 0.8, 2.0, 1.0, 2], [4.2, 8.2, 0.78, 1.95, 0.95, 0], [6.3, 8.9, 0.52, 1.25, 0.8, 0], [8.9, 8.3, 0.66, 1.6, 0.9, 0], [-10.6, 8.6, 0.7, 1.7, 0.9, 0], [25, 3.0, 1.0, 2.6, 1.3, 1], /* 高处低处一排排的小窟，黑洞洞的，里头什么也没有 */ [-27, 2.9, 0.8, 1.9, 1.2, 4], [-30.4, 3.2, 0.6, 1.5, 1.0, 4], [-28.6, 5.6, 0.5, 1.1, 0.8, 4], [-17.6, 7.6, 0.45, 1.1, 0.8, 4], [-14.2, 8.4, 0.5, 1.2, 0.8, 4], [-6.6, 9.4, 0.42, 1.0, 0.7, 4], [12, 7.9, 0.5, 1.2, 0.8, 4], [17.4, 8.0, 0.42, 1.0, 0.7, 4], [21.6, 3.4, 0.75, 1.9, 1.1, 4], [22.4, 6.6, 0.45, 1.1, 0.8, 4], [29, 3.0, 0.6, 1.5, 1.0, 4]] : [[-6, 2.6, 1.7, 5.4, 1.9, 1], [2.2, 4.4, 0.8, 2.0, 1.1, 0], [4.6, 4.7, 0.75, 1.9, 1.0, 0], [13, 2.6, 1.3, 3.2, 1.6, 0], [-16, 3.2, 0.8, 2.0, 1.1, 0], [-20.5, 3.0, 0.7, 1.7, 1.0, 4], [-12.2, 5.6, 0.45, 1.1, 0.8, 4], [8.4, 5.4, 0.5, 1.2, 0.8, 4], [17.6, 3.0, 0.7, 1.7, 1.0, 4], [20.6, 3.4, 0.5, 1.2, 0.8, 4]];
+  const lip = a => lipOf(c, a); lip.g = 10;
+  const raw = (a, y) => c.d + 0.4 + 0.09 * y + crag(a + (big ? 0 : 200), y, 7.5, 2.1, 0.62 * (0.35 + 0.65 * smooth(1, 7, lip(a))));
   const base = n => raw(n[0], n[1] + n[3] * 0.4) + 0.1, SP = 0.58, arch = u => SP + (1 - SP) * Math.sqrt(Math.max(0, 1 - u * u)); // 龛形：直壁到六成高，上面收成圆拱
   const ins = (n, a, y) => { const wb = (noise2(a * 1.7 + n[0] * 3, y * 1.7) - 0.5) * 0.22, u = Math.abs(a - n[0]) / n[2] * (1 + wb), v = (y - n[1]) / n[3] * (1 + wb * 0.5); if (u > 1.2 || v < -0.2 || v > 1.2) return 0; return smooth(1.02, 0.9, u) * smooth(-0.04, 0.02, v) * smooth(1.03, 0.9, v < SP ? 0 : Math.hypot(u, (v - SP) / (1 - SP))); };
   const near = (n, a, y) => { const u = Math.max(0, Math.abs(a - n[0]) - n[2]), v = Math.max(0, y - n[1] - n[3], n[1] - y); return smooth(1.1, 0.25, Math.hypot(u, v)); }; // 龛口四周先凿平
   const face = (a, y) => { let d = raw(a, y); for (const n of N) { const q = near(n, a, y); if (q > 0) d = lerp(d, base(n), q); } for (const n of N) { const k = ins(n, a, y); if (k > 0) d = lerp(d, base(n) + n[4], k); } return d; };
-  const tone0 = rockTone('#b48c68', '#967054', '#74784c'); yield* wall(ch, P, z0, -c.half - 1, c.half + 1, face, lip, (t, a, y, d, top) => { tone0(t, a, y, d, top); for (const n of N) { const k = ins(n, a, y); if (k > 0) t.lerp(C('#5c4236'), k * 0.75); } }, sd, 0.3, 58); yield;
+  const tone0 = rockTone('#bd9a72', '#9d7a58', '#7c8052'); yield* wall(ch, P, z0, -c.up - 1, c.half + 1, face, lip, (t, a, y, d, top) => { tone0(t, a, y, d, top); for (const n of N) { const k = ins(n, a, y); if (k > 0) t.lerp(C('#5c4236'), k * (n[5] === 4 ? 0.95 : 0.75)); } }, sd, 0.34, 56); yield;
   const SK = big ? [0, 1, 2, 2, 0, 3, 1, 0, 1, 3, 0, 0, 1, 3, 2, 2, 0] : [0, 3, 1, 0, 2], SIT = [], STD = []; for (let i = 0; i < 4; i++) { SIT.push(sitBuddha(i)); yield; } for (let i = 0; i < 3; i++) { STD.push(standBuddha(false, i)); yield; } const PIG = [['#84543f', '#a07c50', '#66735f'], ['#6a7262', '#93644a', '#a3835a'], ['#93704a', '#73705a', '#84543f'], ['#765848', '#8f7a5a', '#6f7566']]; const b = new GeoBuilder(), A = Array.from({ length: 4 }, () => []), B = Array.from({ length: 3 }, () => []), ry = -sd * Math.PI / 2, M = new THREE.Matrix4(), tint = () => new THREE.Color(0.86, 0.94, 0.76).multiplyScalar(r.range(0.76, 0.94)); const W = '#7c5c3e', st = (p, q, w, col = W) => stick(b, p, q, w, w, C(col), Z);
   for (const [ni, n] of N.entries()) { const [a, y, w, h, dp, kd] = n, q = h * (kd === 1 ? 0.37 : 0.40), z = base(n), back = P(a, z + dp - 0.12, y + h * 0.56);
     // 龛楣一道浮雕的边，背后一圈褪了色的彩绘
@@ -80,7 +81,7 @@ function* caves(ch, c, P, z0) {
   if (big) { deck(-24, 27, 2.2); deck(2.6, 11.2, 8.0); /* 两层之间一架木梯 */ for (let i = 0; i < 15; i++) { const y = 2.35 + i * 0.4, L2 = u => P(12.1 + u, lerp(raw(12.1, 2.2), raw(12.1, 8), i / 14) - 0.75, y); st(L2(-0.32), L2(0.32), 0.04, '#8c6a48'); if (i) for (const u of [-0.34, 0.34]) { const o = P(12.1 + u, lerp(raw(12.1, 2.2), raw(12.1, 8), (i - 1) / 14) - 0.75, y - 0.4); st(o, L2(u), 0.055); } } deck(11.2, 12.6, 8.0); } else deck(-18, -1, 2.2);
   mesh(ch, b); yield;
   const T = (k, L) => { const o2 = plant(k, L.map(([a, d, q]) => { const p = P(a, raw(a, lip(a)) + d, lip(a) - 0.4); return { x: p.x, y: p.y, z: p.z, s: q, rot: r() * TAU, tx: 0, tz: 0, bloom: 0.8 }; })); ch.veg.push(o2); ch.group.add(o2); };
-  T('pine', big ? [[-13, 1.2, 1.0], [12, 1.4, 1.15], [1, 3.4, 0.9]] : [[-9, 1.4, 1.05], [7, 2.0, 0.9]]); yield; T('green', big ? [[-6, 5, 1.1], [6.4, 5.4, 1.25], [19, 3.6, 1]] : [[0, 5, 1.2], [14, 3.4, 1]]); yield;
+  T('pine', big ? [[-15, 2.2, 1.0], [11, 2.0, 1.1]] : [[-9, 2.2, 1.0]]); yield; T('green', big ? [[-6, 7, 1.0], [23, 4, 0.8], [-27, 5, 0.9]] : [[4, 6, 1.05], [19, 4, 0.8]]); yield;
 }
 
 const ringG = () => once('ring', () => new THREE.TorusGeometry(0.49, 0.05, 4, 12));

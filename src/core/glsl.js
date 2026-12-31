@@ -29,7 +29,7 @@ export const G = {
   uPulse: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -1, 0)) }, // x,z,半径,强度
   uPulseCol: col('#ffdca0'),
   uInkCol: col('#141a26'),
-  uCamPos: { value: new THREE.Vector3() }, tCave: { value: null }, uCv: { value: new THREE.Vector4() }, uCvOn: { value: 0 }, // 山腹水道里的天光
+  uCamPos: { value: new THREE.Vector3() }, tCave: { value: null }, uCv: { value: new THREE.Vector4() }, uCvOn: { value: 0 }, uQtr: { value: new THREE.Vector4() }, // 山腹水道里的天光
 };
 
 export const NOISE = /* glsl */`
@@ -71,8 +71,12 @@ vec2 leanOf(vec2 o,vec4 L,Hull H){ if(L.z<0.) o=vec2(L.z*3.,0.); /* 盆栽跟着
 float bendT(float y,float h){ float f=clamp((y+1.5)/(h+1.5),0.,1.); return f*mix(f,1.,.35); }
 void bendTip(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ Hull U=hullAt(o.xz,L.z); float sk=U.sk*(L.w+1.1); w.y-=sk; o.y-=sk; vec2 d=leanOf(o.xz,L,U); float l=length(d), H=L.w+1.5; if(l<1e-4) return; vec2 u=d/l; float a=min(l*1.35/H,.95), c=cos(a), s=sin(a); vec3 k=vec3(u.y,0.,-u.x), v=w-o; v=v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); n=n*c+cross(k,n)*s+k*dot(k,n)*(1.-c); w=o+v+vec3(d.x,-min(l*l*.5/H,L.w*.55),d.y); }
 void bendStem(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ Hull U=hullAt(o.xz,L.z); vec2 d=leanOf(o.xz,L,U); float H=L.w+1.5, f=bendT(w.y,L.w), q=clamp((w.y+1.5)/H,0.,1.), l=length(d); float ph=o.x*5.1+o.z*3.7; w.xz+=d*f+vec2(sin(ph),cos(ph))*.11*L.w*q*(1.-q); w.y-=min(l*l*.5/H,L.w*.55)*f*q+U.sk*(L.w+1.1)*f; n.y-=dot(n.xz,d)*1.2/H*q; n=normalize(n); }
-uniform sampler2D tCave; uniform vec4 uCv; uniform float uCvOn;
+uniform sampler2D tCave; uniform vec4 uCv; uniform float uCvOn; uniform vec4 uQtr;
 // 山腹水道里各处见得到多少天光（x）、是不是在洞里（y）、水有多碧（z）；外头一律 (1,0,0)
+/* 人挑的季节：草木按本来的颜色换装。绿的入秋转黄转红、入冬枯褐；红叶到了春夏是绿的；花夏天落成叶 */
+vec3 seaF(vec3 c,vec2 p){ float W=uQtr.x+uQtr.y+uQtr.z+uQtr.w; if(W<.003) return c; float mx=max(c.r,max(c.g,c.b))+1e-4; vec3 q=c/mx; float gr=smoothstep(.03,.18,q.g-max(q.r,q.b)), bg=smoothstep(0.,.05,q.b-q.g), rd=smoothstep(.35,.65,q.r-q.g)*(1.-bg), pk=bg*smoothstep(.1,.3,q.r-q.g), h=vn(p*.11)*.65+vn(p*.9+4.)*.35;
+  vec3 o=c*(1.-W); o+=uQtr.x*mix(mix(c,vec3(.66,1.,.26)*mx*1.12,gr*.5),vec3(.52,1.,.20)*mx*.52,rd); o+=uQtr.y*mix(mix(mix(c,c*vec3(.74,.98,.78),gr),vec3(.36,1.,.22)*mx*.34,rd),vec3(.38,1.,.22)*mx*.24,pk);
+  o+=uQtr.z*mix(mix(c,mix(vec3(1.,.66,.14),vec3(1.,.30,.05),smoothstep(.35,.7,h))*mx*1.45,gr*.88),vec3(1.,.52,.12)*mx*.42,pk); o+=uQtr.w*mix(mix(c,vec3(1.,.84,.56)*mx*.55,gr*.8),vec3(1.,.66,.42)*mx*.30,rd); return o; }
 vec3 caveT(vec3 w){ if(uCvOn<.5) return vec3(1.,0.,0.); vec2 q=(w.xz-uCv.xy)*uCv.zw; if(min(q.x,q.y)<0.||max(q.x,q.y)>1.) return vec3(1.,0.,0.); vec3 t=texture2D(tCave,q).rgb; float k=step(w.y,t.g*32.)*smoothstep(0.,.10,t.g); return vec3(mix(1.,t.r,k),k,t.b*k); }
 float caveL(vec3 w){ return caveT(w).x; }
 vec3 skyBase(vec3 d){
@@ -319,6 +323,9 @@ export function solidMaterial() {
       melt(vW);
       vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
       vec3 bc=vC;
+      #if defined(GROUND)||defined(FAR)
+      bc=mix(bc,seaF(bc,vW.xz),.8);
+      #endif
       #ifdef GROUND
       { float d=distance(vW,uCamPos), q=smoothstep(70.,15.,d), hh=vW.y; float m1=uClip>.5?vn(vW.xz*.7):fbm(vW.xz*.35), m2=d<140.?vn(vW.xz*2.3):.5;
         float gr=smoothstep(.35,1.1,hh+m1*.9-.3)*smoothstep(.55,.8,n.y); vec3 G1=mix(vec3(.13,.19,.07),vec3(.27,.31,.11),m1)*(.7+.6*m2); bc=mix(bc,mix(bc,G1,.62),gr);
@@ -398,6 +405,9 @@ export function leafMaterial(tex) {
       if(uClip>1.5){ if(t.a<.5) discard; gl_FragColor=vec4(1.); return; }
       vec3 n=normalize(vN);
       vec3 base=vC*t.rgb*mix(.45,1.,vB);
+      #ifndef EV
+      base=seaF(base,vW.xz);
+      #endif
       vec3 c=inkLight(base,n,vW,0.,vFx.w);
       // 透光
       float back=pow(max(dot(normalize(vW-uCamPos),uLightDir),0.),3.);

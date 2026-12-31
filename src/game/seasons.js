@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { V3, C, GeoBuilder, mat, stick, clamp, smooth, damp, noise2 } from '../core/util.js';
+import { SEA } from './weather.js';
 import { G, solidMaterial, variant } from '../core/glsl.js';
 import { person } from '../world/critters.js';
 import { cx, hw, height, sOf, L } from '../world/river.js';
@@ -15,7 +16,7 @@ export class Seasons {
   make() { const M = this.M = variant(solidMaterial(), 'DR'), one = new GeoBuilder(); stick(one, V3(0, 0, 0), V3(0, 0, -1), 0.007, 0.007, C('#f0ece0'), { n: 3, stroke: 0, snow: 0, emis: 0.1 }); const ln = one.build();
     return KITES.map(([s, sd, off, c1, robe, ph]) => { const add = geo => { const m = new THREE.Mesh(geo, M); m.visible = false; this.g.scene.add(m); return m; }, kid = add(person({ robe, hat: 'kid', hold: 'stick', tall: 0.7 })); kid.scale.setScalar(0.72); const k = add(swallow(c1)); k.scale.setScalar(1.5); return { s, sd, off, ph, kid, k, ln: add(ln), up: 0 }; }); }
   update(dt, t, s, c) {
-    const g = this.g, on = g.alm.q.kite && c.rain < 0.12 && c.night < 0.45 && c.snow < 0.2; if (!on && !this.K) return; this.K ??= this.make(); const bz = g.boat.pos.z;
+    const g = this.g, on = (SEA.k < 0 ? g.alm.q.kite : SEA.k === 0) && c.rain < 0.12 && c.night < 0.45 && c.snow < 0.2; if (!on && !this.K) return; this.K ??= this.make(); const bz = g.boat.pos.z;
     for (const q of this.K) { const d = ((q.s - s + L * 1.5) % L) - L / 2, near = d > -40 && d < 118; if (!near) { q.up = on ? 1 : 0; q.kid.visible = q.k.visible = q.ln.visible = false; continue; }
       q.up = damp(q.up, on ? 1 : 0, 0.35, dt); const vis = q.up > 0.03; q.kid.visible = q.k.visible = q.ln.visible = vis; if (!vis) continue; const z = bz - d, x = cx(z) + q.sd * (hw(z) + q.off), y = height(x, z), w = 0.75 + 0.6 * G.uGust.value.y;
       q.kid.position.set(x, y, z); q.kid.rotation.set(0.05 * Math.sin(t * 0.7 + q.ph), q.sd * 1.9 + 0.12 * Math.sin(t * 0.4 + q.ph), 0);

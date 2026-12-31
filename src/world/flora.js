@@ -102,7 +102,7 @@ export const swayer = new Swayer();
 
 /** 种下一段河岸的一种植物。返回的组可切换远近两档细节 */
 export function plant(kind, spots) {
-  const group = new THREE.Group(), handles = [], nv = VARS[kind], sets = [], mt = (_lm[kind] ??= (() => { const m = leafMaterial(tex[LEAFTEX[kind]]()); m.userData.shared = true; return m; })());
+  const group = new THREE.Group(), handles = [], nv = VARS[kind], sets = [], mt = (_lm[kind] ??= (() => { const m = leafMaterial(tex[LEAFTEX[kind]]()); if (/pine|bamboo|arch/.test(kind)) m.defines.EV = 1; m.userData.shared = true; return m; })());
   for (let v = 0; v < nv; v++) {
     const mine = spots.map((s, i) => [s, i]).filter(q => q[1] % nv === v).sort((p, q) => q[0].z - p[0].z), zs = mine.map(q => q[0].z), n = mine.length; if (!n) continue; const B = baseOf(kind, v), gl = iAttr(n), bl = iAttr(n), has = !NOWOOD.has(kind), hasL = kind !== 'bare';
     const wg = has && [share(B[0].wood, { iGlow: gl }), share(B[1].wood, { iGlow: gl })], lg = hasL && [share(B[0].leaf, { iBloom: bl }), share(B[1].leaf, { iBloom: bl })];
@@ -137,7 +137,7 @@ function padMaterial() {
       // 叶脉：二十一条主脉，近缘处分叉
       float k=a*21./6.2831; float f=abs(fract(k)-.5); float fk=abs(fract(k*2.+.5)-.5); float wd=.035/max(r,.12); float aa=fwidth(k)*.7+.002; float vein=1.-smoothstep(wd,wd+aa,.5-f); vein=max(vein,(1.-smoothstep(wd*2.2,wd*2.2+aa*2.,.5-fk))*smoothstep(.5,.66,r)*.7); vein*=smoothstep(1.,.86,r)*nr;
       float web=vn(vec2(a*34.,r*42.))*nr; float mott=fbm(vL.xz*3.+vC.xy*9.);
-      vec3 b=mix(vec3(.045,.16,.075),vec3(.16,.34,.13),r*.75+mott*.35-.12)*vC; b=mix(b,vec3(.34,.50,.24),vein*.42); b*=.88+.24*web; b=mix(b,vec3(.42,.27,.13),smoothstep(.90,1.,r+mott*.08-.03)*.6); b=mix(b,vec3(.48,.58,.36),smoothstep(.10,.03,r));
+      vec3 b=mix(vec3(.045,.16,.075),vec3(.16,.34,.13),r*.75+mott*.35-.12)*vC; b=mix(b,vec3(.34,.50,.24),vein*.42); b*=.88+.24*web; b=mix(b,vec3(.42,.27,.13),smoothstep(.90,1.,r+mott*.08-.03)*.6); b=mix(b,vec3(.48,.58,.36),smoothstep(.10,.03,r)); b=seaF(b,vW.xz);
       vec3 n=normalize(vN+vec3(cos(a),0.,sin(a))*(vein*.18)*nr); bool bk=!gl_FrontFacing; if(bk){ n=-n; b=b*1.15+vec3(.05,.07,.05); }
       vec3 V=normalize(uCamPos-vW); float sh=shadowAt(vW,vec3(0.,1.,0.)); float nl=dot(n,uLightDir);
       vec3 c=b*(mix(uGndCol,uAmbCol,n.y*.5+.5)*(.72+.28*sh)+uLightCol*(max(nl,0.)*.95*sh+.16)+uFlash*vec3(.5,.55,.7));
@@ -197,13 +197,13 @@ const lotusGeo = (lo = 0) => _lotusGeo[lo] ??= (() => { // lo：远处、倒影�
 export function lotusFlowers(spots) { spots = farFirst(spots);
   const n = spots.length, r = rng(31 + Math.round(Math.abs(spots[0].z)) % 997), LF = leans(spots, s => s.s * 0.8), B = new Float32Array(n), V = new Float32Array(n * 4), P = new Float32Array(n * 3);
   _lotusMat ??= new THREE.ShaderMaterial({ uniforms: { ...G }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean,iVar; attribute vec3 iPod; varying vec3 vW,vN,vC; varying float vB,vT,vX;
+    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean,iVar; attribute vec3 iPod; varying vec3 vW,vN,vC; varying float vB,vT,vX; float BL;
     void main(){ vX=position.x; vec3 p,n; vec3 body=iVar.rgb, tip=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
       tip=instanceColor;
       #endif
-      float kd=floor(iVar.a), wide=fract(iVar.a)*2.; vB=iBloom; vT=aPet.z;
-      if(aPet.w<8.){ float L=normal.z, t=aPet.z, u=position.x, b=smoothstep(aPet.w*.11,1.,iBloom);
+      float kd=floor(iVar.a), wide=fract(iVar.a)*2.; BL=iBloom*(1.-.8*uQtr.x-.3*uQtr.z); vB=BL; vT=aPet.z;
+      if(aPet.w<8.){ float L=normal.z, t=aPet.z, u=position.x, b=smoothstep(aPet.w*.11,1.,BL);
         if(wide<.02||(aPet.w>2.5&&kd<8.)) { gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; }
         float dw=mod(kd,8.); /* 尖色起处 */
         // 瓣形：基部收，过半最宽，梢头一点尖
@@ -215,8 +215,8 @@ export function lotusFlowers(spots) { spots = farFirst(spots);
         vec2 dir=vec2(cos(aPet.x),sin(aPet.x)); p=vec3(dir.x*r-dir.y*x,h,dir.y*r+dir.x*x);
         n=normalize(vec3(-dir.x*cos(a),sin(a),-dir.y*cos(a))+vec3(dir.y,0.,-dir.x)*u*.75);
         vC=mix(body,tip,clamp(pow(t,dw)*(.92+.2*u*u)+.12*u*u*t,0.,1.)); vC*=mix(vec3(.93,1.,.86),vec3(1.),smoothstep(0.,.22,t));
-      } else { float pod=step(wide,.02), k=max(smoothstep(.25,.8,iBloom),pod), big=1.+pod*.75; if(pod>.5&&aPet.w>9.5){ gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; } p=vec3(position.x*k*big,.06+(position.y-.02)*k*(1.+pod*.35),position.z*k*big); n=normal; vC=color*iPod; }
-      { float gw=smoothstep(0.,.72,iBloom); p*=mix(.54,1.,gw); p.xz*=mix(.86,1.,gw); } // 花苞小而瘦，随着绽开才长足
+      } else { float pod=step(wide,.02), k=max(smoothstep(.25,.8,BL),pod), big=1.+pod*.75; if(pod>.5&&aPet.w>9.5){ gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; } p=vec3(position.x*k*big,.06+(position.y-.02)*k*(1.+pod*.35),position.z*k*big); n=normal; vC=color*iPod; }
+      { float gw=smoothstep(0.,.72,BL); p*=mix(.54,1.,gw); p.xz*=mix(.86,1.,gw); } { float hs=fract(sin(dot(iVar.rgb+instanceMatrix[3].xyz,vec3(12.9,3.1,78.2)))*437.5); p*=1.-max(uQtr.w,step(hs,.6)*smoothstep(0.,1.,uQtr.z)); } // 花苞小而瘦，随着绽开才长足
       vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
       vN=nn; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace('void main', 'float p_s(float t,float L){ return t*L; }\n    void main'), fragmentShader: COMMON + FADE + /* glsl */`
     varying vec3 vW,vN,vC; varying float vB,vT,vX;

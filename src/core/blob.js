@@ -17,15 +17,17 @@ const dist = (o, x, y, z) => {
 export const field = (P, x, y, z) => { let d = 1e3; for (const o of P) { const e = dist(o, x, y, z), k = o.k; if (d > 900) { d = e; continue; } const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; } return d; };
 
 /** 表面网：cell 为网格边长；color(x,y,z,nx,ny,nz) → [r,g,b]（线性） */
-export function blob(P, cell, color, { snow = 2, stroke = 0.12, emis = 0 } = {}) {
+export function blob(...a) { const it = blobs(...a); let r; while (!(r = it.next()).done); return r.value; }
+/** 同上，一层一层地剥：大件用它，免得一帧里卡住 */
+export function* blobs(P, cell, color, { snow = 2, stroke = 0.12, emis = 0 } = {}) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const o of P) for (let i = 0; i < 3; i++) { if (o.c) { const r = o.m ? Math.max(...o.r) : o.r[i]; lo[i] = Math.min(lo[i], o.c[i] - r); hi[i] = Math.max(hi[i], o.c[i] + r); } else { lo[i] = Math.min(lo[i], o.a[i] - o.ra, o.b[i] - o.rb); hi[i] = Math.max(hi[i], o.a[i] + o.ra, o.b[i] + o.rb); } }
   const n = [0, 1, 2].map(i => { lo[i] -= cell * 2; return Math.ceil((hi[i] + cell * 2 - lo[i]) / cell) + 1; }), [nx, ny, nz] = n, V = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
   /* 先按 4×4×4 的方块探一下：离表面远的整块填同号；近的也只算够得着的那几团 */ const B = 4, bx = Math.ceil(nx / B), by = Math.ceil(ny / B), near = [], far = cell * 8.5, km = Math.max(...P.map(o => o.k)), es = new Float64Array(P.length);
-  for (let k0 = 0; k0 < nz; k0 += B) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B) { const X = lo[0] + (i0 + 1.5) * cell, Y = lo[1] + (j0 + 1.5) * cell, Z = lo[2] + (k0 + 1.5) * cell; let d = 1e3, m = 1e3; for (let q = 0; q < P.length; q++) { const e = es[q] = dist(P[q], X, Y, Z), k = P[q].k; if (e < m) m = e; if (d > 900) { d = e; continue; } const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; }
+  for (let k0 = 0; k0 < nz; k0 += B, yield) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B) { const X = lo[0] + (i0 + 1.5) * cell, Y = lo[1] + (j0 + 1.5) * cell, Z = lo[2] + (k0 + 1.5) * cell; let d = 1e3, m = 1e3; for (let q = 0; q < P.length; q++) { const e = es[q] = dist(P[q], X, Y, Z), k = P[q].k; if (e < m) m = e; if (d > 900) { d = e; continue; } const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; }
     const skip = Math.abs(d) > far, k1 = Math.min(nz, k0 + B), j1 = Math.min(ny, j0 + B), i1 = Math.min(nx, i0 + B), Q = skip ? null : P.filter((o, q) => es[q] < m + 2 * km + cell * 11); near.push(Q);
     for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) V[at(i, j, k)] = skip ? d : field(Q, lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell); }
   const id = new Int32Array(V.length).fill(-1), pos = [], nor = [], col = [], fx = [], idx = [], cen = [], uv = [], ED = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], c8 = new Float32Array(8);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+  for (let k = 0; k < nz - 1; k % 4 === 3 ? yield : 0, k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let m = 0; for (let q = 0; q < 8; q++) { const v = c8[q] = V[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; if (v < 0) m++; } if (!m || m === 8) continue;
     let x = 0, y = 0, z = 0, c = 0; for (let q = 0; q < 12; q++) { const a = ED[q][0], b = ED[q][1], va = c8[a], vb = c8[b]; if (va < 0 === vb < 0) continue; const t = va / (va - vb); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; c++; }
     x = lo[0] + (i + x / c) * cell; y = lo[1] + (j + y / c) * cell; z = lo[2] + (k + z / c) * cell; const h = cell * 0.6, Q = near[(i >> 2) + bx * ((j >> 2) + by * (k >> 2))] || P; let gx = field(Q, x + h, y, z) - field(Q, x - h, y, z), gy = field(Q, x, y + h, z) - field(Q, x, y - h, z), gz = field(Q, x, y, z + h) - field(Q, x, y, z - h); const L = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= L; gy /= L; gz /= L;

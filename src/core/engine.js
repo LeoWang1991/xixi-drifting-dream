@@ -103,13 +103,13 @@ export class Engine {
   resize() {
     const w = view.w, h = view.h;
     const dpr = Math.min(devicePixelRatio || 1, this.mobile ? 2 : 1.75);
-    let s = dpr * this.quality; const maxPx = this.mobile ? 1.35e6 : 1.85e6; const px = w * h * s * s; if (px > maxPx) s *= Math.sqrt(maxPx / px);
+    let s = dpr; const maxPx = this.mobile ? 1.3e6 : 1.72e6; const px = w * h * s * s; if (px > maxPx) s *= Math.sqrt(maxPx / px); s *= this.quality; /* 先定上限再降档：反过来，高分屏上降档就不起作用 */
     const W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s));
     this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false);
     this.W = W; this.H = H;
     this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.refl?.dispose(); this.ray?.dispose(); this.mips.forEach(m => m.dispose());
     /* 每像素 4 字节的浮点格式，比半精度四通道省一半带宽；接触影要的“是不是水面”改由深度推出 */ const o = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
-    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: W / w > 1.2 ? 2 : 4 /* 高分屏像素本来就密，边缘两次采样已经够平滑 */ });
+    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: (devicePixelRatio || 1) > 1.2 ? 2 : 4 /* 高分屏像素本来就密，边缘两次采样已经够平滑 */ });
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
     this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * LV[this.lv].refl), Math.round(H * this.reflScale * LV[this.lv].refl), o);
     this.mips = []; let mw = W, mh = H;
@@ -186,11 +186,11 @@ export class Engine {
   /** 自动流畅：掉出 60 帧就减一档，长久流畅再慢慢加回来；减了没用（系统自己限了帧）就退回 */
   adapt(dtms) {
     if (dtms > 120 || (this.hold = (this.hold || 0) - dtms) > 0) return;
-    this.ft = this.n0++ ? this.ft + (Math.min(dtms, this.ft * 1.5) - this.ft) * 0.04 /* 偶尔一顿不算慢 */ : dtms > 40 ? 20 : dtms; if (this.n0 < 50) return;
-    if (this.probe && this.n0 > 80) { const { ft, lv } = this.probe; this.probe = null; if (this.ft > ft * 0.96) { if (++this.vain >= 2) { this.capped = this.ft; return this.setLv(Math.max(0, lv - 1)); } } else this.vain = 0; }
+    this.ft = this.n0++ ? this.ft + (Math.min(dtms, this.ft * 1.5) - this.ft) * 0.04 /* 偶尔一顿不算慢 */ : dtms > 40 ? 20 : dtms; this.miss = (this.n0 < 2 ? 0 : this.miss || 0) * 0.985 + (dtms > 25 ? 0.015 : 0); if (this.n0 < 50) return; const ft = this.ft + 26 * this.miss / (1 - Math.pow(0.985, this.n0)); /* 平均还过得去、却隔三差五丢一帧，看着就是一顿一顿的：也算慢 */
+    if (this.probe && this.n0 > 80) { const { ft: f0 } = this.probe; this.probe = null; if (this.vain === 0) this.f0 = f0; if (ft > f0 * 0.96) this.vain++; else this.vain = 0; if (this.vain && this.lv >= LV.length - 1 && ft > this.f0 * 0.93) { /* 一路减到底都没见快：是系统自己限了帧，退回去 */ this.capped = ft; this.vain = 0; return this.setLv(0); } }
     const lim = this.capped ? this.capped * 1.12 : 17.7;
-    if (this.ft > lim) { this.slow++; this.fast = 0; } else { this.slow = Math.max(0, this.slow - 2); if (this.ft < lim - 0.6) this.fast++; }
-    if (this.slow > 45 && this.lv < LV.length - 1) { if (this.up && performance.now() - this.up < 25000) this.ups++; this.probe = { ft: this.ft, lv: this.lv }; this.setLv(this.lv + 1); }
+    if (ft > lim) { this.slow++; this.fast = 0; } else { this.slow = Math.max(0, this.slow - 2); if (ft < lim - 0.6) this.fast++; }
+    if (this.slow > 45 && this.lv < LV.length - 1) { if (this.up && performance.now() - this.up < 25000) this.ups++; this.probe = { ft, lv: this.lv }; this.setLv(this.lv + 1); }
     else if (this.fast > 900 * (1 + this.ups * 2) && this.lv > 0 && this.ups < 4) { this.up = performance.now(); this.probe = null; this.setLv(this.lv - 1); }
   }
   /** 换景时编译着色器会卡顿，这段时间不计入 */

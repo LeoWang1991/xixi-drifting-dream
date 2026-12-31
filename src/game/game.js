@@ -183,7 +183,7 @@ export class Game {
     this.updateCam(dt); this.audio.tick(dt); this.ui.tick(dt, t);
   }
   frame(now) {
-    if (this.manual) return; requestAnimationFrame(this.frame); const raw = now - (this.lastT || now); this.lastT = now; const r0 = Math.min(raw / 1000, 0.05); /* 步长抹平：偶尔晚到一帧，船也不会一顿一冲；差额慢慢还上，总时间不变 */ this.dtS = r0 >= 0.05 ? r0 : (this.dtS ?? r0) + (r0 - (this.dtS ?? r0)) * 0.12; this.debt = clamp((this.debt || 0) + r0 - this.dtS, -0.04, 0.04); const pay = this.debt * 0.08, dt = Math.max(0.001, this.dtS + pay); this.debt -= pay; this.step(dt); this.engine.render(); this.engine.adapt(raw);
+    if (this.manual) return; requestAnimationFrame(this.frame); const raw = now - (this.lastT || now); this.lastT = now; const r0 = Math.min(raw / 1000, 0.05); /* 步长对齐屏幕刷新：这一帧隔了几格就走几格的路，掉帧时船在屏上也还是匀速；零头记着，慢慢还 */ if (r0 > 0.0035 && r0 < 0.05) { const P = this.vs ??= r0; this.vs = r0 < P * 0.8 ? P + (r0 - P) * 0.2 : r0 < P * 1.3 ? P + (r0 - P) * 0.03 : P * 1.0004; } const P = this.vs || 1 / 60, sn = r0 >= 0.05 ? r0 : Math.max(1, Math.round(r0 / P)) * P; this.debt = clamp((this.debt || 0) + r0 - sn, -0.04, 0.04); const pay = this.debt * 0.06, dt = Math.max(0.001, sn + pay); this.debt -= pay; this.step(dt); this.engine.render(); this.engine.adapt(raw);
   }
   run() { requestAnimationFrame(this.frame); }
 }

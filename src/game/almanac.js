@@ -1,5 +1,5 @@
-import { clamp, smooth } from '../core/util.js';
-import { BIAS } from './weather.js';
+import { clamp, lerp, smooth } from '../core/util.js';
+import { BIAS, SEA } from './weather.js';
 import { term } from './terms.js';
 
 /** 现在几点。测试时可在网址后加 ?now=2026-12-31T23:59 */
@@ -31,8 +31,8 @@ export class Almanac {
   update(dt, g) { this.hour = g.env.hour; this.t -= dt; if (this.t > 0) return; this.t = 1; if (this.look() && !this.rung && g.mode === 'play') { this.rung = true; [0, 5, 10].forEach((t, i) => g.wait(t + 0.01).then(() => g.audio.bell(0.5 - i * 0.1)).catch(() => {})); } }
   /** 改一改当下的天色 */
   env(c) {
-    const q = this.q; if (q.fly != null) c.fly *= q.fly; if (q.frost) c.frost = Math.max(c.frost, q.frost * smooth(10, 7.5, this.hour ?? 12)); /* 霜降后，清早草上一层薄霜，日头高了就化 */
-    if (this.solstice) { c.snow = Math.max(c.snow, 0.5); c.flake = Math.max(c.flake, 0.7); c.rain = 0; c.petal *= 0.3; c.fly = 0; }
+    const q = this.q, own = 1 - SEA.sum; if (q.fly != null) c.fly *= lerp(1, q.fly, own); if (q.frost) c.frost = Math.max(c.frost, own * q.frost * smooth(10, 7.5, this.hour ?? 12)); /* 霜降后，清早草上一层薄霜，日头高了就化 */
+    if (this.solstice && own > 0.5) { c.snow = Math.max(c.snow, 0.5); c.flake = Math.max(c.flake, 0.7); c.rain = 0; c.petal *= 0.3; c.fly = 0; }
     if (this.moon) { c.moonSize *= 1 + 0.4 * clamp(c.night); c.stars *= 0.8; c.cloud *= 0.6; }
   }
 }

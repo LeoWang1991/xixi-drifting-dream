@@ -3,7 +3,7 @@ import { G } from '../core/glsl.js';
 import { skyU } from '../world/sky.js';
 import { lerp, clamp, smooth } from '../core/util.js';
 import { L, band } from '../world/river.js';
-import { Weather } from './weather.js';
+import { Weather, SEA } from './weather.js';
 
 const base = {
   top: '#141f3c', mid: '#3e5080', low: '#b89aa6', midH: 0.32, sunAz: 0, sunEl: 0.02, sun: '#ffb890', glow: 0.8,
@@ -77,10 +77,13 @@ const T = TIMES.map(([h, o]) => { const r = {}; for (const k in o) r[k] = COLS.h
 const mixTo = (c, a, b, q) => { const k = q * q * (3 - 2 * q); for (const n in c) { if (c[n].isColor) c[n].lerpColors(a[n], b[n], k); else c[n] = lerp(a[n], b[n], k); } };
 const tint = o => { for (const k in o) o[k] = new THREE.Color(o[k]); return o; }, ROSE = tint({ top: '#5468b4', mid: '#c090b4', low: '#f4b0a0', light: '#f0b0a4', amb: '#a49ac0', cloudCol: '#f0a4b4' }), PEARL = tint({ top: '#88a8cc', mid: '#d4d4dc', low: '#f4e4cc', light: '#f4e2c8', amb: '#aebace', cloudCol: '#f0e6e0' });
 const hump = (h, m, w) => { const d = Math.abs(h - m); return Math.exp(-(d * d) / (w * w)); }, SNOWAMB = [new THREE.Color('#aab6c8'), new THREE.Color('#5f74aa')];
+/** 清晨、正午、黄昏、夜 */
+const STOPS = [6.1, 12.2, 17.8, 22];
 /** 各处最好看的时辰 */
 const BEST = [[0, 5.8], [70, 7.6], [290, 10], [440, 13], [600, 15.6], [650, 17.5], [742, 17.9], [790, 15.5], [1000, 19], [1080, 20.2], [1200, 21.7], [1335, 22.6], [1500, 5.9], [1640, 8], [1740, 10], [1960, 17.9], [2050, 19.3], [2095, 2.4], [2330, 4.8]];
 const hourOf = s => { let r = 5.8; for (const [q, h] of BEST) if (s >= q) r = h; return r; };
 /** 调画面时用：网址后加 ?h=18.2&w=snow 把时辰、天气停住 */
+const DAY = 400;
 export const HOLD = { h: null, w: null };
 
 /** 环境：河段 × 时辰 × 天气，处处连续 */
@@ -93,11 +96,13 @@ export class Env {
     this.wx = new Weather(); this.hour = 6; this.rate = 1; this.tone = 0; const copy = () => Object.fromEntries(Object.entries(this.cur).map(([k, v]) => [k, v.isColor ? v.clone() : v])); this.pl = copy(); this.tg = copy(); this.at(0); this.apply();
   }
   /** 到了某处，先是那里最好看的时辰和天气，之后就各走各的 */
-  natural(s) { this.hour = hourOf(s) + (Math.random() - 0.5) * 0.5; this.rate = 0.88 + Math.random() * 0.3; this.tone = Math.random(); this.wx.natural(s); }
-  /** 一昼夜约十七分钟：晨昏走得慢些，正午快些 */
-  tick(dt, s) { if (HOLD.h != null) this.hour = HOLD.h; else { const h = this.hour, v = 1 - 0.32 * (hump(h, 6, 1.6) + hump(h, 18.2, 1.8)) + 0.75 * hump(h, 12, 3.6); this.hour = (h + dt * 24 / 1020 * v * this.rate) % 24; if (h < 12 && this.hour >= 12 || h > this.hour) this.tone = Math.random(); } this.wx.tick(dt, s, this); }
+  natural(s) { this.aim = null; this.hour = hourOf(s) + (Math.random() - 0.5) * 0.5; this.rate = 0.88 + Math.random() * 0.3; this.tone = Math.random(); this.wx.natural(s); }
+  /** 一昼夜约七分钟：晨昏走得慢些，正午快些 */
+  /** 拨到下一个时辰：天光像延时摄影一样流过去，十来秒走完 */
+  next() { const h = this.aim ? this.aim.to : this.hour, to = STOPS.find(q => q > h + 0.6) ?? STOPS[0], D = ((to - this.hour) % 24 + 24) % 24; this.aim = { from: this.hour, D, to, t: 0, T: 6 + 0.45 * D }; return to; }
+  tick(dt, s) { SEA.tick(dt); if (HOLD.h != null) this.hour = HOLD.h; else if (this.aim) { const a = this.aim, h0 = this.hour; a.t += dt; this.hour = (a.from + a.D * smooth(0, 1, a.t / a.T)) % 24; if (h0 > this.hour) this.tone = Math.random(); if (a.t >= a.T) this.aim = null; } else { const h = this.hour, v = 1 - 0.32 * (hump(h, 6, 1.6) + hump(h, 18.2, 1.8)) + 0.75 * hump(h, 12, 3.6); this.hour = (h + dt * 24 / DAY * v * this.rate) % 24; if (h < 12 && this.hour >= 12 || h > this.hour) this.tone = Math.random(); } this.wx.tick(dt, s, this); }
   at(s, k2 = 0) {
-    const c = this.cur, p = this.pl; this.time(this.hour, c); this.sample(s, p); const N = c.night, day = 1 - N;
+    const c = this.cur, p = this.pl; this.time(this.hour, c); this.sample(s, p); if (SEA.sum > 0) { p.snow = SEA.mix(p.snow, [0, 0, 0, 0.95]); p.frost = SEA.mix(p.frost, [0, 0, 0.06, 0.55]); p.petal = SEA.mix(p.petal, [Math.max(0.6, p.petal), 0, 0, 0]); p.leaf = SEA.mix(p.leaf, [0, 0, Math.max(0.75, p.leaf), 0]); } const w = SEA.w, us = G.uQtr.value; us.set(w[0], w[1], w[2], w[3]); const N = c.night, day = 1 - N;
     // 河段自己的：雪、花、叶、水的脾气；时辰相近时，也借它调好的水色和地色
     for (const k of ['snow', 'frost', 'petal', 'leaf', 'mirror', 'mistH', 'wave', 'alive', 'sea', 'galRot', 'wind']) c[k] = p[k];
     { /* 每天的霞色都不一样：有时金，有时粉紫 */ const h = this.hour, e = Math.exp(-((h - 18.1) ** 2) / 1.1) * this.tone, m = Math.exp(-((h - 5.8) ** 2) / 1.2) * (1 - this.tone); for (const k in ROSE) { c[k].lerp(ROSE[k], e * 0.6); c[k].lerp(PEARL[k], m * 0.6); } }
@@ -106,7 +111,7 @@ export class Env {
     if (p.snow > 0.05) { /* 雪地把天光托亮，夜里也是青白的 */ c.amb.lerp(SNOWAMB[N > 0.5 ? 1 : 0], 0.3 * p.snow); { const lowSun = hump(this.hour, 5.8, 1.6) * p.snow; c.exposure = lerp(c.exposure, Math.min(c.exposure, 1.08), p.snow * day) * (1 - 0.16 * lowSun); /* 正午的雪最亮：压一压直射的光，留住雪面的层次 */ const hi = p.snow * day * (1 - lowSun); c.light.multiplyScalar(1 - 0.3 * hi); c.bloom *= 1 - 0.45 * hi; c.exposure *= 1 - 0.1 * hi; c.bloom *= 1 - 0.5 * lowSun; c.glow *= 1 - 0.45 * lowSun; } c.sat = lerp(c.sat, 0.98, p.snow * 0.7); }
     c.fly = smooth(0.45, 0.9, N) * (1 - clamp(p.snow * 2)) * (0.25 + 0.75 * band(s, 60, 1290, 60));
     { const lo = band(s, 700, 1010, 40) * day; c.exposure *= 1 - 0.18 * lo; c.bloom *= 1 - 0.6 * lo; c.light.multiplyScalar(1 - 0.16 * lo); }
-    this.wx.paint(c, s);
+    c.fly = Math.max(c.fly, 0.9 * w[1] * smooth(0.45, 0.9, N)); this.wx.paint(c, s);
     if (k2 > 0.001) { /* 零点的夜色，盖过此处的天光；雨雪花叶还是这里的 */ const n = this.tg; this.time(23.6, n); for (const k in c) { if (/^(snow|frost|rain|wet|petal|leaf|flake|fly|dust|wind|mist|mistH|mirror|wave)$/.test(k)) continue; if (c[k].isColor) c[k].lerp(n[k], k2); else c[k] = lerp(c[k], n[k], k2); } }
   }
   time(h, c) { h = ((h % 24) + 24) % 24; let i = T.length - 1; while (i >= 0 && T[i][0] > h) i--; const a = T[(i + T.length) % T.length], b = T[(i + 1) % T.length], h0 = i < 0 ? a[0] - 24 : a[0], h1 = i + 1 >= T.length ? b[0] + 24 : b[0]; mixTo(c, a[1], b[1], clamp((h - h0) / (h1 - h0))); }

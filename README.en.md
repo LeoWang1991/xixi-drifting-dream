@@ -25,6 +25,10 @@ Works on desktop and mobile. Headphones recommended.
 
 **Passage inside the hill**: row in under the falls. Daylight slants through openings overhead, floating lamps mark the dark stretches, and the far end opens from a cliff onto the snowy temple.
 
+Deeper in come a hall draped in flowstone, an underground sky of glow-worms, and a sinkhole where a spring falls into green water.
+
+![Flowstone hall, underground stars, sinkhole spring](docs/cave-deep.jpg)
+
 
 ![Phone in landscape](docs/ui-phone.jpg)
 
@@ -54,7 +58,7 @@ You have company on the way: a tabby cat on the canopy, ducks that paddle out of
 
 Sunrise, day, sunset and night pass slowly on their own; clear skies, cloud, rain, snow and mist come and go, and any of them may meet any landscape, so no two loops are alike. Mist rises in the valleys after rain, thin cloud draws a halo around the moon, and snow glows blue on a clear night. Now and then there is a sun shower, or a curtain of rain seen from far away.
 
-On a computer, a faint line in the lower left names the solar term, the hour and the weather. The 24 solar terms change the river quietly: drizzle and swallow kites around Pure Brightness, thunder when Insects Awaken, mist at White Dew, frost on the morning grass at First Frost.
+A faint line in the lower left names the season, the hour and the weather (on a phone, open the menu to see it). Tap any of the three to change it, and the sky and the trees drift over slowly. Rain brings out the umbrella, snow settles on the boat's roof, and the cat curls up in its nest. The 24 solar terms change the river quietly: drizzle and swallow kites around Pure Brightness, thunder when Insects Awaken, mist at White Dew, frost on the morning grass at First Frost.
 
 The courtyards have their own days too: hens fed in the morning, tea at a stone table at dusk, drying trays hurried indoors when it rains.
 
@@ -72,7 +76,7 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 | | |
 |---|---|
-| ![Bamboo way](docs/bamboo-way.jpg)<br>Bamboo way: the canes meet overhead | ![Cliff Buddha](docs/cliff-buddha.jpg)<br>Cliff Buddha, in the slender Northern Wei manner |
+| ![Bamboo way](docs/bamboo-way.jpg)<br>Bamboo way: the canes meet overhead | ![Cliff Buddha](docs/cliff-buddha.jpg)<br>Cliff Buddha: Northern Wei style, slender and faintly smiling, cut from the same stone as the cliff |
 | ![Grottoes](docs/grottoes.jpg)<br>Grottoes: plank walks along the rock, small lamps in the niches | ![The weir](docs/weir.jpg)<br>The weir, after Dujiangyan: bamboo cages, timber tripods, a bamboo rope bridge |
 
 ## Controls
