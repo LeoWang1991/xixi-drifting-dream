@@ -78,7 +78,7 @@ export class Boat {
     this.lantern = new THREE.Group(); this.lantern.position.set(0, 2.24, -4.08); this.tilt.add(this.lantern); const lg = lanternGeo(); lg.translate(0, -0.42, 0); add(lg, this.lantern); this.lampPos = V3(); this.cabin = V3();
     this.small = [-0.7, 0.7].map(x => { const g = new THREE.Group(); g.position.set(x, 1.28, zB + 0.1); this.tilt.add(g); const q = lanternGeo('#ff9a4a', 0.5); q.translate(0, -0.2, 0); add(q, g); return g; });
     // 坛中的荷（夏天才有）放在船尾左侧，离猫远远的
-    // 狮子猫：睡在篷顶的蒲垫上
+    // 狸花猫：睡在篷顶的蒲垫上
     this.catSeat = new THREE.Group(); this.catSeat.position.set(0.04, 1.665, 0.95); this.tilt.add(this.catSeat); { const b = new GeoBuilder(); for (let k = 0; k < 8; k++) b.add(new THREE.TorusGeometry(0.045 + k * 0.047, 0.026, 5, 30), mat(0, 0.03 - k * k * 0.0007, 0, Math.PI / 2, 0, 0), C(k % 2 ? '#c8a868' : '#b8945a'), { ...soft, snow: 4.7 }); add(b.build(), this.catSeat); }
     this.pet = new Cat(); this.cat = this.pet.g; this.cat.scale.setScalar(1.3); this.tilt.add(this.cat);
     // 舱口的小猫窝：藤编的圈，里头一只软垫；入冬添一圈厚绒、一条小毯子
@@ -108,10 +108,10 @@ export class Boat {
   get fwd() { return V3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
   place(x, z, yaw = 0) { this.pos.set(x, 0, z); this.yaw = yaw; this.speed = 0; this.turn = 0; this.lift = 0; }
   /** steer: 目标航向(弧度)|null, thr: 0..1 */
-  update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false }) { // own：有人在掌舵，船头只听他的
+  update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false, helm = 0 }) { // own：有人在掌舵，船头只听他的
     const target = thr < 0 ? thr * 1.7 : Math.max(thr * this.maxSpeed, drift);
     this.speed = damp(this.speed, target, thr > 0 ? 0.55 : thr < 0 ? 0.9 : 0.4, dt);
-    if (steer != null) { const d = angDiff(this.yaw, steer); this.turn = damp(this.turn, clamp(d * 1.6, -1, 1) * 0.72 * (0.45 + 0.55 * Math.min(1, Math.abs(thr) * 1.6)), own ? 4.5 : 2.2, dt); } else this.turn = damp(this.turn, 0, 5, dt);
+    if (own && steer != null) { /* 掌舵：打多少舵就按多快匀速转。船身八米长，每秒至多十六度，拐的是大弯 */ const d = angDiff(this.yaw, steer), w = helm ? -helm : clamp(d * 3, -1, 1); this.turn = damp(this.turn, w * 0.28, helm ? 8 : 6, dt); } else if (steer != null) { const d = angDiff(this.yaw, steer); this.turn = damp(this.turn, clamp(d * 0.9, -0.28, 0.28), 2.2, dt); } else this.turn = damp(this.turn, 0, 5, dt);
     this.yaw += this.turn * dt; const f = this.fwd; const v = this.speed * dt; let nx = this.pos.x + f.x * v, nz = this.pos.z + f.z * v; this.hit = 0;
     if (terrain && this.lift < 0.5) {
       // 沿岸轻轻推开，绝不“撞停”

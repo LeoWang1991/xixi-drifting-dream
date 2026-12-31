@@ -12,7 +12,7 @@ Works on desktop and mobile. Headphones recommended.
 
 - **One endless river.** Ten landscapes joined into a loop of about fourteen minutes. Season, weather and time of day change as you travel, with no scene cuts.
 - **Everything is an instrument.** Lotus leaves, peach blossom, reeds, water lanterns and stars each have their own voice. Nearly all instruments and nature sounds are real recordings.
-- **You have company.** A long-haired white cat on the canopy, ducks that paddle out of your way and dive, turtles, frogs, deer, a snow leopard, and pandas asleep in the bamboo.
+- **You have company.** A tabby cat on the canopy, ducks that paddle out of your way and dive, turtles, frogs, deer, a snow leopard, and pandas asleep in the bamboo.
 - **Stop whenever you like.** Breathe along with a circle, play the zither, or keep the view as a picture.
 - **Generated in real time.** Three.js with hand-written shaders; models and textures are built in code. Phones get landscape mode, a joystick and tilt steering.
 

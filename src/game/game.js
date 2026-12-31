@@ -99,18 +99,18 @@ export class Game {
   // ————— 控制 —————
   ground(x, y) { this.ray.setFromCamera(new THREE.Vector2(x / view.w * 2 - 1, -(y / view.h) * 2 + 1), this.cam); const r = this.ray.ray; if (r.direction.y > -0.02) { const d = V3(r.direction.x, 0, r.direction.z).normalize(); return r.origin.clone().addScaledVector(d, 120).setY(0); } const p = V3(); r.intersectPlane(this.plane, p); return p; }
   steering(dt) {
-    let steer = null, thr = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt; 
+    let steer = null, thr = 0, helm = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt; 
     if (this.mode !== 'play' || this.ui.modal && this.away < 0) return { steer, thr }; const own = this.away === 0; if (!(I.hold && I.p.size === 1)) this.aim = null;
     let [h, v] = I.axis(); if (Math.abs(h) < 0.04) h = 0; if (Math.abs(v) < 0.04) v = 0;
-    if (h || v) { steer = h ? b.yaw - h * 0.9 : b.yaw; thr = v > 0 ? lerp(0.45, 1, v) : v < -0.15 ? v : h && I.tilt ? 0.42 : 0.6; }
-    else if (I.hold && I.p.size === 1 && !this.brush && this.heldT > 0.26 && !this.ui.modal) { /* 指哪往哪：方向在按下时定住，手指挪动才改，镜头转动不算 */ const A = this.aim; if (!A || Math.hypot(I.x - A.x, I.y - A.y) > 5) { const p = this.ground(I.x, I.y), dx = p.x - b.pos.x, dz = p.z - b.pos.z, d = Math.hypot(dx, dz); this.aim = { x: I.x, y: I.y, yaw: d > 3 ? Math.atan2(-dx, -dz) : null, thr: clamp((d - 3) / 16, 0.25, 1) }; } if (this.aim.yaw != null) { steer = this.aim.yaw; thr = this.aim.thr; } }
+    if (h || v) { helm = h; steer = b.yaw; /* 只打方向时保持原来的船速，弯才匀 */ thr = v > 0 ? lerp(0.45, 1, v) : v < -0.15 ? v : clamp(b.speed / b.maxSpeed, 0.42, 0.6); }
+    else if (I.hold && I.p.size === 1 && !this.brush && this.heldT > 0.2 && !this.ui.modal) { /* 指哪往哪：方向在按下时定住，手指挪动才改，镜头转动不算 */ const A = this.aim; if (!A || Math.hypot(I.x - A.x, I.y - A.y) > 5) { const p = this.ground(I.x, I.y), dx = p.x - b.pos.x, dz = p.z - b.pos.z, d = Math.hypot(dx, dz); this.aim = { x: I.x, y: I.y, yaw: d > 3 ? Math.atan2(-dx, -dz) : null, thr: clamp((d - 3) / 16, 0.25, 1) }; } if (this.aim.yaw != null) { steer = this.aim.yaw; thr = this.aim.thr; } }
     else if (this.hold || I.act) thr = 0;
     else if (this.away > 2.2 || b.speed < 2.6 && this.away > 0.7) { // 放手：随水走
       thr = 2.9 / b.maxSpeed; const dir = Math.atan2(way(b.pos.z - 6) - way(b.pos.z - 18), 12); if (Math.abs(angDiff(b.yaw, dir)) > 0.12) this.lane = b.pos.x - way(b.pos.z); /* 先把船头摆顺，摆顺时在哪就算哪，不往回拐 */
       const z = b.pos.z - 30, br = band(sOf(z), BRIDGE - 20, BRIDGE + 20, 50), m = Math.max(0, hw(z) * 0.5 - 2) * (1 - br), tx = way(z) + clamp(this.lane, -m, m);
       const df = angDiff(b.yaw, Math.atan2(b.pos.x - tx, 30)), mx = clamp(Math.abs(df) * 0.7, 0.3, 0.8); /* 偏得多就转快些，快顺了再慢下来 */ steer = this.dodge(b.yaw + clamp(df, -mx, mx)); return { steer, thr: I.act && I.space ? 0 : thr * this.ctl.thr }; } // 停在哪条水道上，就沿着它与河岸平行地往前走
     this.lane = b.pos.x - way(b.pos.z);
-    if (I.act && I.space) thr = 0; return { steer, thr: thr * this.ctl.thr, own };
+    if (I.act && I.space) thr = 0; return { steer, helm, thr: thr * this.ctl.thr, own };
   }
   dodge(steer) { const b = this.boat; for (const c of this.stream.near()) for (const q of c.block) { const ex = q.x - b.pos.x, ez = q.z - b.pos.z; if (ez < 0 && ez > -18 && Math.abs(ex) < q.r + 3.2) steer += (ex > 0 ? 0.45 : -0.45) * smooth(-18, -9, ez); } return steer; }
   cast(x, y) { this.ray.setFromCamera(new THREE.Vector2(x / view.w * 2 - 1, -(y / view.h) * 2 + 1), this.cam); return this.ray.ray; }
@@ -136,7 +136,7 @@ export class Game {
   // ————— 相机 —————
   camTarget(dt) {
     const b = this.boat, asp = this.cam.aspect, port = smooth(1.15, 0.6, asp); const S = this.camS; const I = this.input; S.ox = damp(S.ox, I.orbX, 6, dt); S.oy = damp(S.oy, I.orbY, 6, dt); if (b.speed > 2 && !I.p.size) { I.orbX = damp(I.orbX, 0, 0.35, dt); I.orbY = damp(I.orbY, 0, 0.35, dt); } if (Math.abs(I.orbX) > Math.PI) { const k = Math.sign(I.orbX) * TAU; I.orbX -= k; S.ox -= k; }
-    S.yaw += angDiff(S.yaw, b.yaw) * (1 - Math.exp(-2.3 * dt)); const y = S.yaw + S.ox, /* 正对船尾：船居中、不歪 */ el = clamp(0.235 + S.oy + port * 0.03, 0.03, 1.2), D = lerp(13.5, 16.5, port) * I.zoom * (1 + b.speed * 0.008); const p = V3(b.pos.x + Math.sin(y) * Math.cos(el) * D, 1.6 + Math.sin(el) * D + b.lift, b.pos.z + Math.cos(y) * Math.cos(el) * D); const T = terrain; { for (let i = 0; i < 6; i++) { let over = 0; for (const f of [1, 0.75, 0.5]) over = Math.max(over, T.height(lerp(b.pos.x, p.x, f), lerp(b.pos.z, p.z, f)) + 1.3 - lerp(2, p.y, f)); if (over <= 0) break; p.x = lerp(p.x, b.pos.x, 0.12); p.z = lerp(p.z, b.pos.z, 0.12); p.y += Math.min(over, 0.9); } }
+    S.yaw += b.turn * dt * 0.8; /* 船一转镜头同时转，不慢半拍 */ S.yaw += angDiff(S.yaw, b.yaw) * (1 - Math.exp(-2.3 * dt)); const y = S.yaw + S.ox, /* 正对船尾：船居中、不歪 */ el = clamp(0.235 + S.oy + port * 0.03, 0.03, 1.2), D = lerp(13.5, 16.5, port) * I.zoom * (1 + b.speed * 0.008); const p = V3(b.pos.x + Math.sin(y) * Math.cos(el) * D, 1.6 + Math.sin(el) * D + b.lift, b.pos.z + Math.cos(y) * Math.cos(el) * D); const T = terrain; { for (let i = 0; i < 6; i++) { let over = 0; for (const f of [1, 0.75, 0.5]) over = Math.max(over, T.height(lerp(b.pos.x, p.x, f), lerp(b.pos.z, p.z, f)) + 1.3 - lerp(2, p.y, f)); if (over <= 0) break; p.x = lerp(p.x, b.pos.x, 0.12); p.z = lerp(p.z, b.pos.z, 0.12); p.y += Math.min(over, 0.9); } }
     const l = V3(b.pos.x - Math.sin(y) * 7, 2.3 + port * 0.4 + b.lift, b.pos.z - Math.cos(y) * 7); /* 船始终在画面正中 */ return { p, l, fov: lerp(47, 63, port) };
   }
   snapCam() { this.camS.fp = null; this.updateCam(0.001); }
