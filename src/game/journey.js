@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, lerp, damp, smooth } from '../core/util.js';
+import { V3, C, TAU, clamp, lerp, damp, smooth, noise2 } from '../core/util.js';
 import { G } from '../core/glsl.js';
 import { Birds, Drift } from '../world/life.js';
 import { Floats, paperBoatGeo, lotusLampGeo, boxLampGeo } from '../world/things.js';
@@ -39,9 +39,9 @@ export class Journey {
   spawn(z) {
     this.g.mem.spawn(z, 3.4);
     const s = sOf(z), g = this.g, w = hw(z) * 0.72, put = (F, kind, o) => { const x = cx(z) + rr(-w, w); if (height(x, z) > -0.8) return; const b = F.add(x, z + rr(-2, 2), o); if (b) b.it = g.touch.add({ kind, o: b, x: b.x, y: 0.3, z: b.z, r: 0.75 * b.s, pri: 3, deg: clamp(Math.round(9 - Math.abs(x - cx(z)) / w * 6 + rr(-1, 1)), 0, 11) }); return b; };
-    const dusk = Math.max(G.uNight.value > 0.3 ? 1 : 0, g.env.hour > 16.5 ? 1 : 0), dl = (0.12 + 0.88 * dusk) * (0.95 * band(s, 1120, 1330, 50) + 0.75 * band(s, 1330, 1530, 30) + 0.25 * band(s, 2100, 2330, 40)) + dusk * (0.3 * band(s, 660, 790, 30) + 0.16 * band(s, 60, 420, 30) + 0.12 * band(s, 1540, 1700, 30)), dp = 0.95 * band(s, 2110, 2340, 40) + 0.28 * Math.max(band(s, 20, 330, 20), 0.6 * band(s, 440, 640, 30)) + 0.08 * band(s, 1330, 1500);
-    if (R() < dl) R() < 0.55 ? put(this.lotusL, 'float', { s: rr(0.8, 1.15), c: ['#ffffff', '#ffe8e0', '#fff0d0'][R() * 3 | 0] }) : put(this.boxL, 'float', { s: rr(0.75, 1), c: ['#ffffff', '#ffd8c8', '#fff4d8'][R() * 3 | 0] });
-    if (R() < dp) { const P = g.save.phrases; put(this.papers, 'paper', { s: rr(0.34, 0.56), c: PAPER[R() * PAPER.length | 0], phrase: s > 2000 && P.length && R() < 0.5 ? P[R() * P.length | 0] : null, cand: s > 1300 && R() < 0.6 }); }
+    const dusk = Math.max(G.uNight.value > 0.3 ? 1 : 0, g.env.hour > 16.5 ? 1 : 0), dl = (0.12 + 0.88 * dusk) * (0.95 * band(s, 1120, 1330, 50) + 0.75 * band(s, 1330, 1530, 30) + 0.25 * band(s, 2100, 2330, 40)) + dusk * (0.3 * band(s, 660, 790, 30) + 0.16 * band(s, 60, 420, 30) + 0.12 * band(s, 1540, 1700, 30)), dp = 0.6 * band(s, 2110, 2340, 40) + 0.28 * Math.max(band(s, 20, 330, 20), 0.6 * band(s, 440, 640, 30)) + 0.08 * band(s, 1330, 1500);
+    /* 灯与纸船都是三五成群，群与群之间留出空水 */ const gp = smooth(0.44, 0.6, noise2(z * 0.031 + 9, 4.2)); if (R() < dl * (0.12 + 0.75 * gp)) R() < 0.55 ? put(this.lotusL, 'float', { s: rr(0.8, 1.15), c: ['#ffffff', '#ffe8e0', '#fff0d0'][R() * 3 | 0] }) : put(this.boxL, 'float', { s: rr(0.75, 1), c: ['#ffffff', '#ffd8c8', '#fff4d8'][R() * 3 | 0] });
+    if (R() < dp * 0.62 * smooth(0.46, 0.62, noise2(z * 0.027 + 3, 17.7))) { const P = g.save.phrases; put(this.papers, 'paper', { s: rr(0.34, 0.56), c: PAPER[R() * PAPER.length | 0], phrase: s > 2000 && P.length && R() < 0.5 ? P[R() * P.length | 0] : null, cand: s > 1300 && R() < 0.6 }); }
   }
   /** 你弹的那句，折成纸船放下去 */
   paper(phrase) { this.answer(phrase); this.g.mem.paper(phrase); const g = this.g, b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 1 - f.z * 2.3 * sd, z = b.pos.z + f.z * 1 + f.x * 2.3 * sd; const p = this.papers.add(x, z, { s: 0.42, c: PAPER[R() * PAPER.length | 0], phrase, cand: G.uNight.value > 0.5, yaw: b.yaw + rr(-0.6, 0.6), gl: 1, vx: -f.z * 0.8 * sd, vz: f.x * 0.8 * sd + f.z * b.speed * 0.7, sp: 0.5 }); if (!p) return; p.it = g.touch.add({ kind: 'paper', o: p, x, y: 0.3, z, r: 0.6, pri: 3 }); g.water.drop(x, z, 0.6, 0.5); g.audio.drop(0.12, sd * 0.2, 0, 0.5); }
@@ -53,7 +53,7 @@ export class Journey {
   update(dt, t, s) {
     const g = this.g, a = g.audio, b = g.boat, bz = b.pos.z, c = g.env.cur, play = g.mode === 'play', near = (x, r = 60) => band(s, x - r, x + r, 20), cur = b.pos;
     while (this.spz > bz - 135) { this.spz -= 3.4; for (let i = 0, n = Math.max(1, Math.round(hw(this.spz) / 11)); i < n; i++) this.spawn(this.spz); }
-    for (const f of [this.lotusL, this.boxL, this.papers]) { const n0 = f.b.length; for (const p of f.b) if (p.z > bz + 58 && p.it) p.it.dead = true; f.update(dt, t, b, terrain); if (f.b.length !== n0) g.touch.sweep(); }
+    for (const f of [this.lotusL, this.boxL, this.papers]) { const n0 = f.b.length; for (const p of f.b) if (p.z > bz + 58 && p.it) p.it.dead = true; f.update(dt, t, b, terrain, g.blk); if (f.b.length !== n0) g.touch.sweep(); }
     for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; d.speed = 0.75 + 0.35 * c.wind + 1.1 * (this.gA || 0); d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
 
     // 声景：每一层随位置起落
@@ -65,7 +65,7 @@ export class Journey {
     if (this.gt != null) { this.gt += dt; this.gz -= dt * 13; this.gA = smooth(0, 1.5, this.gt) * smooth(12, 8, this.gt) * (1 - 0.6 * c.snow); G.uGust.value.set(this.gz, this.gA * 1.5); if (this.gt > 12) { this.gt = null; this.gA = 0; } }
 
     // 花随舟开
-    for (const k of g.stream.near()) for (let i = k.fresh.length - 1; i >= 0; i--) { const h = k.fresh[i], d = bz - h.z; if (d > 62) continue; k.fresh.splice(i, 1); if (h.bloom < 0.9 && (h.key ?? R()) < 0.92) { const b0 = h.bloom; g.wait(R() * 5).then(() => g.tween(rr(3, 6), q => { h.bloom = Math.max(h.bloom, lerp(b0, 1, q)); })).catch(() => {}); } }
+    for (const k of g.stream.near()) for (let i = k.fresh.length - 1; i >= 0; i--) { const h = k.fresh[i], d = bz - h.z; if (d > (h.to ? 62 : 135)) continue; k.fresh.splice(i, 1); const to = h.to ?? 1; if (h.bloom < to - 0.05 && (h.key ?? R()) < 0.92) { const b0 = h.bloom; g.wait(R() * 9).then(() => g.tween(h.to ? rr(20, 36) : rr(7, 14), q => { h.bloom = Math.max(h.bloom, lerp(b0, to, q)); })).catch(() => {}); } }
 
     // 鱼
     this.fishT -= dt; if (this.fishT < 0) { this.fishT = rr(5, 13) * (1 + 3 * c.snow); const d = rr(9, 24), x = way(bz - d) + rr(-0.6, 0.6) * hw(bz - d); if (play && c.snow < 0.3) { g.fish(x, bz - d, 0); if (R() < 0.3) g.wait(rr(0.3, 0.9)).then(() => g.fish(x + rr(-2, 2), bz - d + rr(-2, 2), 0)).catch(() => {}); } }
@@ -83,7 +83,7 @@ export class Journey {
 
     // 雨、雷
     // 船穿过荷丛：叶子擦着船舷让开，沙沙地响，花苞一路跟着开
-    if (play && B(820, 935, 10) > 0.02 && b.lift < 0.5) { this.brT = (this.brT || 0) - dt; this.brN = (this.brN || 0) - dt; const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), act = clamp(Math.abs(b.speed) / 2.5); for (const k of g.stream.near()) if (Math.abs(k.z0 - 30 - bz) < 50) for (const v of k.veg) { const kd = v.userData.kind; if (kd !== 'pad' && kd !== 'lotus') continue; for (const h of v.userData.handles) { const dx = h.x - cur.x, dz = h.z - bz; if (dx * dx + dz * dz > 80) continue; const lz = -dx * sy - dz * cy, lx = dx * cy - dz * sy, al = Math.abs(lx); if (kd === 'lotus' && h.bloom < 0.7 && !h.op && lz < 7 && al < 6) { h.op = 1; const b0 = h.bloom; g.tween(rr(3, 5), q => { h.bloom = Math.max(h.bloom, b0 + (1 - b0) * q); }).catch(() => {}); }
+    if (play && B(820, 935, 10) > 0.02 && b.lift < 0.5) { this.brT = (this.brT || 0) - dt; this.brN = (this.brN || 0) - dt; const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), act = clamp(Math.abs(b.speed) / 2.5); for (const k of g.stream.near()) if (Math.abs(k.z0 - 30 - bz) < 50) for (const v of k.veg) { const kd = v.userData.kind; if (kd !== 'pad' && kd !== 'lotus') continue; for (const h of v.userData.handles) { const dx = h.x - cur.x, dz = h.z - bz; if (dx * dx + dz * dz > 80) continue; const lz = -dx * sy - dz * cy, lx = dx * cy - dz * sy, al = Math.abs(lx); 
       if (h.br || lz > 4.2 || lz < 0 || al > 1.3 + (h.s || 0.6) * 0.75) continue; h.br = 1; const pn = clamp(lx * 0.3, -0.6, 0.6), sz = clamp(h.s || 0.6); swayer.kick(h, 0.3 * act); if (this.brT < 0) { this.brT = rr(0.16, 0.42); a.rustle(0.05 + 0.07 * sz * act, pn, 0.6); if (h.y > 0.3 && R() < 0.5) a.leafDrop(sz, 0.06, pn, 0); } if (this.brN < 0 && (kd === 'lotus' || sz > 0.7)) { this.brN = rr(0.9, 1.9); a.inst(kd === 'lotus' ? 'zheng' : 'harp', a.deg(clamp(Math.round(9.5 - sz * 6), 0, 10)), { v: 0.13, pan: pn }); } } } }
     if (rain > 0.12) { this.dripT -= dt; if (this.dripT < 0) { this.dripT = 0.05 + (1 - rain) * 0.2; const P = g.touch.items.filter(i => i.kind === 'pad' && Math.abs(i.z - bz) < 26); if (P.length) { const p = P[R() * P.length | 0]; swayer.kick(p.h, 0.12); const pn = clamp((p.x - cur.x) / 24, -0.8, 0.8); if (R() < 0.6) a.leafDrop(p.r, rr(0.05, 0.13), pn); if (play && R() < 0.045) a.inst('harp', a.deg(p.deg), { v: 0.13, pan: pn }); } } }
     this.boltT -= dt; if (this.boltT < 0) { this.boltT = rr(13, 26); if (rain > 0.6) { const k = R(); g.flash(0.25 + 0.5 * (1 - k)); g.wait(0.6 + k * 2.2).then(() => a.thunder(0.5 - 0.25 * k, k, rr(-0.5, 0.5))).catch(() => {}); } }

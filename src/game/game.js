@@ -42,7 +42,7 @@ export class Game {
     this.touch = new Touch(this); this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true));
     this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.mobile ? 262 : 318; e.onPass = k => this.stream.pass(k); this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); };
     this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 };
-    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); this.life = new Journey(this); this.wild = new Wild(this); this.post = new Post(this); this.post.came('open'); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this);
+    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); this.life = new Journey(this); this.wild = new Wild(this); this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this);
     this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix);
     addEventListener('visibilitychange', () => { this.audio.suspend(document.hidden); this.keep(); });
     this.frame = this.frame.bind(this);
@@ -71,7 +71,7 @@ export class Game {
     s = +s || 0; this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hideTitle(); this.mode = 'load';
     try { VC(v, '#c9cfd2'); if (!instant) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); v.uVeil.value = 1; await this.wait(0.05); this.place(s); await this.wait(0.05); this.play(); await this.tween(2.8, k => v.uVeil.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
   }
-  play() { this.mode = 'play'; this.post.came('play'); this.hold = false; this.away = 9; this.ui.hud(true); this.input.taps.length = 0; }
+  play() { this.mode = 'play'; this.hold = false; this.away = 9; this.ui.hud(true); this.input.taps.length = 0; }
   /** 题名就写在晨雾里的河上；入梦，舟便从这里动身 */
   async title() {
     this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hud(false);

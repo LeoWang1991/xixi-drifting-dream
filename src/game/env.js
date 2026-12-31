@@ -87,7 +87,7 @@ export const HOLD = { h: null, w: null };
 export class Env {
   constructor(engine, water) { this.engine = engine; const w = water.u, p = engine.post; this.cur = {}; for (const k in P[0][1]) { const v = P[0][1][k]; this.cur[k] = v.isColor ? v.clone() : v; }
     this.map = { top: G.uSkyTop, mid: G.uSkyMid, low: G.uSkyLow, midH: G.uMidH, sun: G.uSunCol, glow: G.uGlow, light: G.uLightCol, amb: G.uAmbCol, gnd: G.uGndCol, fog: G.uFogD, mistH: G.uMistH, mist: G.uMistA, snow: G.uSnow, frost: G.uFrost, wind: G.uWind, rain: G.uRain, wet: G.uWet, ink: G.uInkCol, pulse: G.uPulseCol, night: G.uNight,
-      moonSize: skyU.uMoonSize, moonCol: skyU.uMoonCol, moonA: skyU.uMoonA, cloud: skyU.uCloud, cloudCol: skyU.uCloudCol, stars: skyU.uStars, galaxy: skyU.uGalaxy, galRot: skyU.uGalRot, halo: skyU.uHalo, aurora: skyU.uAurora, rainbow: skyU.uRainbow,
+      moonSize: skyU.uMoonSize, moonCol: skyU.uMoonCol, moonA: skyU.uMoonA, cloud: skyU.uCloud, cloudCol: skyU.uCloudCol, stars: skyU.uStars, galaxy: skyU.uGalaxy, halo: skyU.uHalo, aurora: skyU.uAurora, rainbow: skyU.uRainbow,
       deep: w.uDeep, shallow: w.uShallow, wave: w.uWave, glit: w.uGlit, glitCol: w.uGlitCol, reflK: w.uReflK, mirror: w.uMirror, foam: w.uFoamCol, trail: w.uTrail, trailCol: w.uTrailCol, alive: w.uAlive, sea: w.uSea,
       exposure: p.uExposure, bloom: p.uBloom, sat: p.uSat, tint: p.uTint, paper: p.uPaper, edge: p.uEdge, vig: p.uVig };
     this.wx = new Weather(); this.hour = 6; this.rate = 1; this.tone = 0; const copy = () => Object.fromEntries(Object.entries(this.cur).map(([k, v]) => [k, v.isColor ? v.clone() : v])); this.pl = copy(); this.tg = copy(); this.at(0); this.apply();

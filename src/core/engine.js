@@ -34,7 +34,7 @@ export class Engine {
       uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
       uVeil: { value: 1 }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
-      uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
+      uCam: { value: new THREE.Vector4() }, uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
     };
     this.mDown = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, vertexShader: FS,
       fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst;
@@ -47,7 +47,7 @@ export class Engine {
     this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
       precision highp float; varying vec2 vUv;
       uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
-      uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
+      uniform vec4 uCam; uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
       ${NOISE}
       float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
       void main(){
@@ -56,8 +56,8 @@ export class Engine {
         // 接触阴影：物与物、物与地相接处自然变深
         if(uAO>.01){ float d0=lin(uv); if(d0<110.){ float R=clamp(.55/d0,.002,.07), a0=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))), oc=0.;
           // 成对取样：平面（水面、地面）两侧相消，只有真正凹进去的地方才变深
-          for(int i=0;i<6;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/6.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float df=d0-2./(1./lin(u1)+1./lin(u2)); oc+=smoothstep(.02,.22,df)*smoothstep(2.,.5,df)*.85; }
-          c*=1.-min(oc/9.*1.25,.72)*uAO*mix(.25,1.,clamp(texture2D(tScene,uv).a,0.,1.))*smoothstep(110.,45.,d0); /* 水面少用颗粒状的接触影 */ } }
+          for(int i=0;i<6;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/6.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float l1=lin(u1), l2=lin(u2), df=d0-2./(1./l1+1./l2); /* 前头不相干的东西（隔得远）不算，免得轮廓外多一圈黑影 */ oc+=smoothstep(.02,.22,df)*smoothstep(1.3,.6,d0-min(l1,l2))*.85; }
+          c*=1.-min(oc/9.*1.25,.72)*uAO*mix(.25,1.,smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)))*smoothstep(110.,45.,d0); /* 水面少用颗粒状的接触影 */ } }
         // 墨线：深度不连续处勾勒，飞白由噪声控制
         if(uEdge>.01){
           vec2 px=1.15/uRes; float d=lin(uv);
@@ -68,7 +68,7 @@ export class Engine {
         }
         c+=texture2D(tBloom,uv).rgb*uBloom;
         // 光柱：由日月处向外拖出的柔光（在四分之一大小的画面里算好）
-        if(uSunUV.z>.01) c+=texture2D(tRay,uv).rgb*uSunUV.z;
+        if(uSunUV.z>.01){ vec2 e=5./uRes; c+=(texture2D(tRay,uv+e*vec2(.4,1.)).rgb+texture2D(tRay,uv+e*vec2(-1.,.4)).rgb+texture2D(tRay,uv+e*vec2(-.4,-1.)).rgb+texture2D(tRay,uv+e*vec2(1.,-.4)).rgb)*.25*uSunUV.z; }
         c*=uExposure*uTint;
         float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSat);
         // 柔和的胶片曲线，保留高光层次
@@ -90,7 +90,7 @@ export class Engine {
         }
         gl_FragColor=vec4(c,1.);
       }` });
-    this.mRay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: this.post.uSunUV }, vertexShader: FS, fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec3 s; void main(){ vec2 st=(s.xy-vUv)/18.; vec2 p=vUv+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec3 g=vec3(0.); float w=1.; for(int i=0;i<18;i++){ g+=min(max(texture2D(t,p).rgb-.55,0.),vec3(.9))*w; w*=.945; p+=st; } gl_FragColor=vec4(g/18.,1.); }` });
+    this.mRay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: this.post.uSunUV }, vertexShader: FS, fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec3 s; void main(){ vec2 st=(s.xy-vUv)/18.; vec2 p=vUv+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec3 g=vec3(0.); float w=1.; for(int i=0;i<18;i++){ vec2 q=p-s.xy; g+=min(max(texture2D(t,p).rgb-.55,0.),vec3(.9))*w*smoothstep(.09,.015,dot(q,q)); /* 只认日月近旁的光，船灯不拖尾 */ w*=.945; p+=st; } gl_FragColor=vec4(g/18.,1.); }` });
     this.mips = [];
     this.resize();
     addEventListener('resize', () => { this.dirty = true; });
@@ -105,7 +105,7 @@ export class Engine {
     this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false);
     this.W = W; this.H = H;
     this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.refl?.dispose(); this.ray?.dispose(); this.mips.forEach(m => m.dispose());
-    const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
+    /* 每像素 4 字节的浮点格式，比半精度四通道省一半带宽；接触影要的“是不是水面”改由深度推出 */ const o = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
     this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.tier > 1 ? 2 : 4 });
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
     this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * (this.tier ? 0.75 : 1)), Math.round(H * this.reflScale * (this.tier ? 0.75 : 1)), o);
@@ -131,6 +131,7 @@ export class Engine {
     /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06, under = G.uUnder.value > 0.5; if (doRefl && !under) q.set(E);
     if (this.wantShadow > 0.01 && (n === 0 || (n & 1) && (n >> 1) % (this.tier ? this.shadowEvery : this.shadowEvery - 1) === 0)) this.renderShadow(); G.uShB.value.z = (this.shYaw ?? G.uHull.value.z) - G.uHull.value.z; G.uShA.value = this.wantShadow; G.tShadow.value = this.wantShadow > 0.01 ? this.shRT.depthTexture : this.blank;
     { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); G.uFwd = f.z; const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
+    { /* 由屏幕位置和深度直接得出那一点有多高 */ const M = cam.matrixWorld.elements, pr = cam.projectionMatrix.elements; this.post.uCam.value.set(M[1] / pr[0], M[5] / pr[5], -M[9] + M[1] * pr[8] / pr[0] + M[5] * pr[9] / pr[5], M[13]); }
     // —— 倒影 ——
     if (doRefl && !under) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
     const R = new THREE.Matrix4().makeScale(1, -1, 1);

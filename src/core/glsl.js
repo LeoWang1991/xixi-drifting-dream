@@ -37,6 +37,8 @@ float h21(vec2 p){ p=mod(p,512.); p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.
 float h31(vec3 p){ p=mod(p,1024.); p=fract(p*.1031); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   vec4 h=texture2D(tNz,(i+.5)/512.); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }
+/* 值与坡度一次取齐：省得为了求起伏再多取几回 */
+vec3 vnd(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f); vec4 h=texture2D(tNz,(i+.5)/512.); float a=mix(h.x,h.y,u.x),b=mix(h.z,h.w,u.x); return vec3(mix(a,b,u.y),d.x*mix(h.y-h.x,h.w-h.z,u.y),d.y*(b-a)); }
 float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -145,21 +147,23 @@ vec3 pointLights(vec3 wp,vec3 n){
 }
 // snowA≥2 表示哑光（竹篾、布、草），不带任何镜面
 // lp、ln：物体自己的坐标。纹理与积雪跟着物体走，船动时花纹不会在船上滑
+float gSh=1.; /* 刚算过的投影，后头要用时不必再查一遍 */
 vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA){
   float matte=step(1.5,snowA); snowA-=2.*matte; float deep=step(1.5,snowA); snowA-=2.*deep; /* ≥4：篾与旧布，吸光，雪天也不映天色 */ float gloss=(1.-matte)*(1.-uSnow*.92);
   float dc=distance(wp,uCamPos), nr=smoothstep(55.,12.,dc);
   // 近处细节：沿法线主轴投影的细纹，给木、石、土以颗粒和起伏
-  if(nr>.01&&uClip<.5){ vec3 an=abs(ln); vec2 tp=an.y>.6?lp.xz:(an.x>an.z?lp.zy:lp.xy); float e=.03;
-    float h0=vn(tp*7.)+.5*vn(tp*19.), hx=vn((tp+vec2(e,0.))*7.)+.5*vn((tp+vec2(e,0.))*19.), hy=vn((tp+vec2(0.,e))*7.)+.5*vn((tp+vec2(0.,e))*19.);
-    vec2 g=vec2(h0-hx,h0-hy)*(.5+1.3*stroke)*nr; n=normalize(n+(an.y>.6?vec3(g.x,0.,g.y):(an.x>an.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.)))); base*=1.+(h0-.75)*.34*nr*(.4+stroke); }
+#ifndef LEAF
+  if(nr>.01&&uClip<.5){ vec3 an=abs(ln); vec2 tp=an.y>.6?lp.xz:(an.x>an.z?lp.zy:lp.xy); 
+    vec3 h1=vnd(tp*7.), h2=vnd(tp*19.); float h0=h1.x+.5*h2.x; vec2 g=-(h1.yz*.205+h2.yz*.19)*(.5+1.3*stroke)*nr; n=normalize(n+(an.y>.6?vec3(g.x,0.,g.y):(an.x>an.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.)))); base*=1.+(h0-.75)*.34*nr*(.4+stroke); }
+#endif
   // 皴法：沿坡面拉伸的噪声 → 墨线
   vec2 sp=vec2(dot(lp,vec3(.8,.0,.6)),lp.y*.35);
   stroke*=smoothstep(260.,40.,dc)*.8+.2; if(stroke>.02&&uClip<.5){ float st=vn(sp*1.7+vn(sp*.6)*3.); st=smoothstep(.35,.75,st); base*=mix(1.,.62+.5*st,stroke); }
-  float up=smoothstep(.25,.75,n.y+(vn(lp.xz*.7)-.5)*.5);
+  float up=uSnow+uFrost>.005?smoothstep(.25,.75,n.y+(vn(lp.xz*.7)-.5)*.5):0.;
   float fl=0.; if(deep*snowA*uSnow>.01){ float q=vn(lp.xz*2.3)*.6+vn(lp.xz*7.)*.28+vn(lp.xz*24.)*.12; fl=smoothstep(.0,.3,ln.y-1.12+q*.62+uSnow*.32)*snowA*smoothstep(.15,.8,uSnow); } // 篷上的薄雪：顶上厚、两侧稀，露出篾纹；没有高光也不映天
   base=mix(base,mix(vec3(.93,.95,.98),vec3(.9,.9,.885)*(.9+.14*vn(lp.xz*40.)),deep),mix(up*uSnow*snowA,fl,deep));
-  base=mix(base,vec3(.72,.8,.9),up*uFrost*snowA*(.4+.6*vn(lp.xz*3.)));
-  float sh=shadowAt(wp,n); float l=dot(n,uLightDir)*.5+.5; l=l*l; float dl=max(dot(n,uLightDir),0.);
+  if(uFrost>.005) base=mix(base,vec3(.72,.8,.9),up*uFrost*snowA*(.4+.6*vn(lp.xz*3.)));
+  float sh=shadowAt(wp,n); gSh=sh; float l=dot(n,uLightDir)*.5+.5; l=l*l; float dl=max(dot(n,uLightDir),0.);
   l=mix(l,mix(l*.16,.30*l+dl*.98,sh),step(.01,uShA));
   base*=1.-uWet*.28*(1.-uSnow);
   vec3 ab=mix(uGndCol,uAmbCol,n.y*.5+.5); ab=mix(ab,vec3(1.04,1.,.93)*dot(ab,vec3(.3,.6,.1))*mix(.9,.55,uSnow),deep); l*=1.-deep*.45*uSnow;
@@ -307,6 +311,16 @@ export function solidMaterial() {
         bc*=mix(.5,1.,smoothstep(.02,.42,hh+m2*.14));                                                       // 水线湿痕
       }
       #endif
+      #ifdef ROCK
+      if(uClip<.5){ // 红砂岩：水平的岩层、竖向的裂隙、雨水冲出的深痕、石缝里的青苔
+        float a=vW.z*.92+vW.x*.4, y=vW.y, k=smoothstep(.3,.75,vFx.z), nr=smoothstep(120.,30.,distance(vW,uCamPos)); float w1=vn(vec2(a,y)*.8), g1=vn(vec2(a*1.3,y)*9.);
+        float b1=vn(vec2(a*.05+w1*.22,y*2.3+w1*.5)), b2=vn(vec2(a*.35+3.,y*8.5+w1*1.2)), st=vn(vec2(a*1.5+w1*.35,y*.07+5.)), s2=vn(vec2(a*4.6,y*.16));
+        bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k)*mix(1.,.80+.40*g1,k*nr);
+        bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.5,.8,vn(vec2(a*.11+8.,y*.3))));                 // 有的层偏黄
+        bc=mix(bc,bc*vec3(.40,.39,.40),k*.8*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
+        float cr=abs(vn(vec2(a*.36+w1*.45,y*.13+2.))-.5), c2=abs(vn(vec2(a*.9+7.,y*.9+w1*.6))-.5); bc*=1.-k*(.62*smoothstep(.030,.004,cr)+.40*smoothstep(.022,.003,c2)*nr);
+        float ms=smoothstep(.42,.80,n.y+(w1-.5)*.7)+.7*smoothstep(.66,.80,w1*.6+st*.5)*smoothstep(16.,3.,y); bc=mix(bc,mix(vec3(.10,.125,.05),vec3(.22,.25,.10),g1),clamp(ms,0.,1.)*k*.75); }
+      #endif
       vec3 c=inkLightL(bc,n,vW,vL,normalize(vLN),vFx.z,vFx.w);
       float g=1.;
       #ifdef USE_INSTANCING
@@ -328,7 +342,7 @@ export function solidMaterial() {
 /** 叶/花材质：贴图镂空 + iBloom 控制开放程度 */
 export function leafMaterial(tex) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...G, uMap: { value: tex } }, vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true,
+    uniforms: { ...G, uMap: { value: tex } }, defines: { LEAF: 1 }, vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true,
     vertexShader: COMMON + VERT_HEAD + /* glsl */`
     attribute float iBloom; varying float vB;
     void main(){
@@ -366,7 +380,7 @@ export function leafMaterial(tex) {
       vec3 c=inkLight(base,n,vW,0.,vFx.w);
       // 透光
       float back=pow(max(dot(normalize(vW-uCamPos),uLightDir),0.),3.);
-      c+=base*uLightCol*back*1.1*(uShA>.01?.35+.65*shadowAt(vW,n*2.):1.);
+      c+=base*uLightCol*back*1.1*(uShA>.01?.35+.65*gSh:1.);
       c+=base*vFx.z*vB*mix(.14,.5,smoothstep(.1,.8,uNight));
       gl_FragColor=vec4(applyFog(c,vW),al);
     }`,

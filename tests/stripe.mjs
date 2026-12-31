@@ -1,0 +1,9 @@
+// 夜里船边水面有没有细条纹：逐项关掉看是谁画的。node tests/stripe.mjs [网页] [s] [时辰]
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await br.newPage({ viewport: { width: 1400, height: 800 } }); p.on('pageerror', e => console.log(e.message));
+await p.goto(`file://${process.argv[2] || process.cwd() + '/dist/index.html'}?dbg&manual&s=${process.argv[3] || 150}&h=${process.argv[4] || 20.5}&w=clear`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length); await p.addStyleTag({ content: '#ui,#boot{display:none}' });
+await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } for (let i = 0; i < 150; i++) { g.step(1 / 30); if (i % 12 === 0) { g.engine.render(); await new Promise(r => setTimeout(r)); } } });
+const V = { base: '', glit: 'U.uGlit.value=0', refl: 'U.uReflK.value=0', trail: 'U.uTrail.value=0;U.uFoamCol.value.set(0,0,0)', lamps: 'for(const c of U.uPC.value)c.setRGB(0,0,0)', rip: 'U.uHull.value.w=0;U.uRC&&U.uRC.value.set(1e4,1e4)', shadow: 'U.uShA&&(U.uShA.value=0)' };
+console.log(await p.evaluate(() => { let w; __g.scene.traverse(o => { if (o.material?.uniforms?.tRip) w = o; }); window.WU = w.material.uniforms; return Object.keys(WU).join(' '); }));
+for (const [k, c] of Object.entries(V)) { await p.evaluate(c => { const U = WU, s = {}; for (const k in U) { const v = U[k].value; s[k] = v?.clone ? v.clone() : Array.isArray(v) ? v.map(q => q.clone()) : v; } new Function('U', c)(U); __g.engine.render(); window.SV = s; }, c); await p.screenshot({ path: `tests/out/st_${k}.png` }); await p.evaluate(() => { for (const k in SV) { const v = WU[k].value; if (v?.isTexture) continue; if (v?.copy) v.copy(SV[k]); else if (Array.isArray(v)) v.forEach((q, i) => q.copy(SV[k][i])); else WU[k].value = SV[k]; } }); }
+await br.close();

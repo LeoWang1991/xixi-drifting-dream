@@ -2,9 +2,7 @@
 const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ok = t => typeof t === 'string' && /^[0-9A-HJKMNP-TV-Z]{20}$/.test(t);
 export const online = /^https?:$/.test(location.protocol);
 export class Post {
-  constructor(g) { this.g = g; this.afloat = null; this.went = false; const S = g.save; if (!ok(S.me)) S.me = [...crypto.getRandomValues(new Uint8Array(20))].map(b => ABC[b & 31]).join(''); }
-  /** 每天来了多少人：打开记一次，开船记一次，不带别的 */
-  came(k) { if (!online || k === 'play' && this.went) return; if (k === 'play') this.went = true; this.ask('visit', { k }); }
+  constructor(g) { this.g = g; this.afloat = null; const S = g.save; if (!ok(S.me)) S.me = [...crypto.getRandomValues(new Uint8Array(20))].map(b => ABC[b & 31]).join(''); }
   /** 写出来四个一组，好抄 */
   get ticket() { return this.g.save.me.match(/.{4}/g).join('-'); }
   /** 换成从前的那张 */

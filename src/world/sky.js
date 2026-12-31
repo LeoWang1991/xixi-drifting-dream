@@ -29,19 +29,18 @@ export class Sky {
         float q=fbm(cp*vec2(.9,2.1)+fbm(cp*1.3+uTime*.01)*1.4);
         float cl=smoothstep(.48,.86,q)*uCloud*smoothstep(.0,.1,d.y)*smoothstep(1.05,.25,d.y);
         // 星
-        float cr=cos(uGalRot),sr=sin(uGalRot); vec3 g=vec3(d.x,cr*d.y-sr*d.z,sr*d.y+cr*d.z);
+        float ga=uTime*.0004, cr=cos(ga), sr=sin(ga); /* 只随时间极慢地转，和船走多快无关 */ vec3 g=vec3(d.x,cr*d.y-sr*d.z,sr*d.y+cr*d.z);
         vec3 st=vec3(0.);
         if(uStars>.01){ st=starLayer(g,70.,.955)+starLayer(g,150.,.965)*.6; st*=uStars*hz*(1.-cl); }
-        if(uGalaxy>.01){
-          vec3 ax=normalize(vec3(.62,.42,.25)); float b=dot(g,ax); vec3 t1=normalize(cross(ax,vec3(0.,1.,0.))),t2=cross(ax,t1);
-          vec2 gp=vec2(abs(atan(dot(g,t1),dot(g,t2)))*4.2,b*8.);
-          float w=fbm(gp*1.7+3.),w2=fbm(gp*4.5+w*2.);
-          float band=exp(-pow(b*3.6+(w-.5)*.55,2.)*2.6);
-          float dust=smoothstep(.40,.66,fbm(gp*vec2(1.5,2.6)+11.+w2*.8))*exp(-b*b*22.);
-          vec3 gc=mix(vec3(.10,.16,.42),vec3(.46,.42,.78),w2); gc=mix(gc,vec3(1.,.72,.62),pow(band,3.)*.62); gc+=vec3(.05,.32,.36)*smoothstep(.5,.8,fbm(gp*1.1+20.));
-          c+=gc*band*(1.-dust*.82)*(.12+w2*w2*1.5)*uGalaxy*(.06+.94*smoothstep(-.02,.3,d.y));
-          st+=(starLayer(g,230.,.9)*.55+starLayer(g,110.,.93)*.8)*(.25+band*1.6)*uGalaxy*(1.-dust*.6);
-        }
+        // 银河：一道极细的星尘，越近天顶越清楚；当中裂着暗带，靠下的一头略暖略亮。不成云，不抢天色
+        if(uGalaxy>.01&&d.y>.0){
+          vec3 ax=normalize(vec3(.715,.667,.208)); float b=dot(g,ax); vec3 t1=normalize(cross(ax,vec3(0.,1.,0.))),t2=cross(ax,t1); float lo=abs(atan(dot(g,t1),dot(g,t2)));
+          float w=fbm(vec2(lo*3.1,b*5.)+3.), w2=fbm(vec2(lo*9.,b*15.)+w*.8), bb=b+(w-.47)*.10;
+          float core=exp(-(lo-1.9)*(lo-1.9)*1.6), wide=exp(-bb*bb*11.), thin=exp(-bb*bb*(62.-26.*core));
+          float ln=b-(vn(vec2(lo*2.3,4.))-.5)*.16-.012, rift=exp(-ln*ln*(420.-190.*core))*smoothstep(.30,.62,fbm(vec2(lo*4.2+8.,b*9.)))+.55*exp(-(ln+.075)*(ln+.075)*900.)*smoothstep(.45,.7,vn(vec2(lo*6.,9.)));
+          float ext=smoothstep(.02,.26,d.y), m=(wide*.20+thin*(.42+.5*core))*(.62+.76*w2)*(1.-min(rift,1.)*.74);
+          vec3 gc=mix(vec3(.40,.47,.66),vec3(.72,.61,.54),core*(.35+.65*thin)); c+=gc*m*.40*uGalaxy*ext*(1.-cl);
+          st+=(starLayer(g,310.,.80)*.62+starLayer(g,190.,.86)*.62)*(.08+2.1*m)*uGalaxy*ext*(1.-cl); }
         if(uAurora>.01){ float a=fbm(vec2(d.x*3.+uTime*.03,uTime*.05)); float y=d.y*3.2-.55-a*.7; float s=exp(-y*y*9.)*vn(vec2(d.x*26.+a*8.,uTime*.3)); c+=vec3(.2,.75,.6)*s*uAurora; }
         if(uRainbow>.01){ float ra=acos(clamp(dot(d,normalize(vec3(-.42,-.30,-1.))),-1.,1.)); float x=(ra-.66)/.05; vec3 rb=vec3(exp(-pow((x-.78)*3.4,2.)),exp(-pow((x-.48)*3.6,2.)),exp(-pow((x-.16)*3.6,2.))); rb.r+=.35*exp(-pow((x-.02)*6.,2.)); c+=rb*uRainbow*.26*smoothstep(0.,.10,d.y)*(1.-cl*.5); c+=vec3(.03)*uRainbow*smoothstep(.66,.5,ra); }
         c+=st; c+=uFlash*(vec3(.22,.25,.36)+vec3(.5,.55,.75)*cl);

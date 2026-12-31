@@ -70,9 +70,8 @@ export class Moments {
   }
   /** 让手机把它当成正在放的音乐：锁屏后尽量不停 */
   hold(on) {
-    const n = navigator; try { if (n.audioSession) n.audioSession.type = on ? 'playback' : 'auto'; } catch { /* 旧系统没有 */ } this.g.audio.keep('listen', on);
-    if (on && !this.au) { const N = 8000, b = new DataView(new ArrayBuffer(44 + N)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + N, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, N, true); for (let i = 0; i < N; i++) b.setUint8(44 + i, 128); this.au = new window.Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); this.au.loop = true; }
-    if (on) this.au.play().catch(() => {}); else this.au?.pause(); const m = n.mediaSession; if (!m) return; try { m.metadata = on ? new MediaMetadata({ title: '游船清梦', artist: 'Drifting Dream' }) : null; m.playbackState = on ? 'playing' : 'none'; m.setActionHandler('pause', on ? () => this.wake() : null); } catch { /* 不支持也无妨 */ }
+    const n = navigator; this.g.audio.keep('listen', on);
+    this.g.audio.session(); const m = n.mediaSession; if (!m) return; try { m.metadata = on ? new MediaMetadata({ title: '游船清梦', artist: 'Drifting Dream' }) : null; m.playbackState = on ? 'playing' : 'none'; m.setActionHandler('pause', on ? () => this.wake() : null); } catch { /* 不支持也无妨 */ }
   }
   dark() { if (this.sl) this.dk = this.sl.k; else this.dk = damp(this.dk || 0, 0, 1.4, 0.016); return this.dk; }
 

@@ -8,8 +8,6 @@ POST …/api/pick   {"i":编号}  捞起来了，放的人空出一个名额
 POST …/api/reply  {"i":编号,"t":信,"n":署名}  捞到的人回一封，每只一次
 GET  …/api/mail → {"m":[回信…],"f":还在漂的}   POST …/api/mail {"r":[编号…]}  看过了
 POST …/api/river  {"i":随机号,"g":0|1} → {"w":有没有人作伴,"y":对方为你亮过几次灯,"c":另外还有几只船}，只在内存里
-POST …/api/visit  {"k":"open"|"play"} 每天的访问次数、人数、真正开船的次数；人数靠船票当天的散列去重，隔两天就删
-看每天的数字：python3 bottles.py stats [天数]
 在服务器上看信、撤信（要带上 STATE_DIRECTORY）：python3 bottles.py list [词]；python3 bottles.py drop 编号"""
 import hashlib, json, os, random, re, secrets, sqlite3, sys, threading, time, unicodedata
 from collections import defaultdict, deque
@@ -109,8 +107,7 @@ def opendb():
     CREATE TABLE IF NOT EXISTS picks(i TEXT NOT NULL, u TEXT NOT NULL, a INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(i, u)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS replies(r TEXT PRIMARY KEY, i TEXT NOT NULL, u TEXT NOT NULL, t TEXT NOT NULL, n TEXT NOT NULL, d TEXT NOT NULL, s INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0);
     CREATE INDEX IF NOT EXISTS replies_u ON replies(u, h);
-    CREATE TABLE IF NOT EXISTS days(d TEXT PRIMARY KEY, pv INTEGER NOT NULL DEFAULT 0, uv INTEGER NOT NULL DEFAULT 0, play INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS came(d TEXT NOT NULL, u TEXT NOT NULL, PRIMARY KEY(d, u)) WITHOUT ROWID;""")
+    DROP TABLE IF EXISTS came;""")
     if not d.execute("SELECT 1 FROM items WHERE k='b' LIMIT 1").fetchone():  # 从前放的瓶子搬进来
         try:
             with open(FILE, encoding='utf-8') as f: L = [json.loads(l) for l in f if l.strip()]
@@ -187,15 +184,6 @@ def mail(me):
     Q = db.execute('SELECT r.r,r.t,r.n,r.d,r.s,o.k,o.t FROM replies r LEFT JOIN items o ON o.i=r.i WHERE r.u=? AND r.h=0 ORDER BY r.rowid DESC LIMIT 40', (me,)).fetchall()
     return {'m': [{'r': r, 't': t, 'n': n, 'd': d, 's': s, 'k': k or 'l', 'o': (o or '')[:60] if k == 'l' else ''} for r, t, n, d, s, k, o in Q], 'f': adrift(me)}
 
-def visit(q, me, who, now):
-    if q.get('k') not in ('open', 'play') or not me: return 400, {}
-    if not allow('visit', who, 240, 40000, now): return 429, {}
-    d = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 28800)); db.execute('INSERT OR IGNORE INTO days(d) VALUES(?)', (d,))
-    if q['k'] == 'play': db.execute('UPDATE days SET play=play+1 WHERE d=?', (d,)); return 200, {}
-    db.execute('DELETE FROM came WHERE d < ?', (time.strftime('%Y-%m-%d', time.gmtime(time.time() + 28800 - 172800)),))
-    new = db.execute('INSERT OR IGNORE INTO came(d,u) VALUES(?,?)', (d, hashlib.sha256((d + me).encode()).hexdigest()[:24])).rowcount
-    db.execute('UPDATE days SET pv=pv+1, uv=uv+? WHERE d=?', (new, d)); return 200, {}
-
 class H(BaseHTTPRequestHandler):
     server_version = 'boat'; sys_version = ''; timeout = 10
     def log_message(self, *a): pass
@@ -213,7 +201,7 @@ class H(BaseHTTPRequestHandler):
         self.out(200, r) if r is not None else self.out(404, {})
     def do_POST(self):
         self.close_connection = True; w = self.where()
-        if w not in ('bottle', 'letter', 'pick', 'reply', 'mail', 'river', 'visit'): return self.out(404, {})
+        if w not in ('bottle', 'letter', 'pick', 'reply', 'mail', 'river'): return self.out(404, {})
         if ORIGIN and self.headers.get('Origin') not in ORIGIN: return self.out(403, {})
         try: size = int(self.headers.get('Content-Length', ''))
         except ValueError: return self.out(411, {})
@@ -232,7 +220,7 @@ class H(BaseHTTPRequestHandler):
                 if w == 'mail':
                     L = [x for x in (q.get('r') if isinstance(q.get('r'), list) else [])[:40] if isinstance(x, str)]
                     db.executemany('UPDATE replies SET s=1 WHERE r=? AND u=?', [(x, me or '-') for x in L]); r = 200, {}
-                else: r = visit(q, me, who, now) if w == 'visit' else pick(q, me, who, now) if w == 'pick' else reply(q, me, who, now) if w == 'reply' else put('b' if w == 'bottle' else 'l', q, me, who, now)
+                else: r = pick(q, me, who, now) if w == 'pick' else reply(q, me, who, now) if w == 'reply' else put('b' if w == 'bottle' else 'l', q, me, who, now)
         except (sqlite3.Error, UnicodeError) as e: print('存不下:', type(e).__name__, file=sys.stderr, flush=True); return self.out(507, {})
         self.out(*r)
 
@@ -241,12 +229,6 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['list']:
         w = f"%{' '.join(sys.argv[2:])}%"
         for x in db.execute("SELECT i,d,n,t,'信' FROM items WHERE k='l' AND h=0 AND t||n LIKE ? UNION ALL SELECT r,d,n,t,'回信' FROM replies WHERE h=0 AND t||n LIKE ? LIMIT 400", (w, w)): print(x[0], x[1], x[4], x[2] or '（没署名）', '｜', x[3].replace('\n', ' / '))
-        sys.exit()
-    if sys.argv[1:2] == ['stats']:
-        n = int(sys.argv[2]) if sys.argv[2:] else 14; print('日期        访问PV  人数UV  开船  信  瓶  回信')
-        for d, pv, uv, pl in db.execute('SELECT d,pv,uv,play FROM days ORDER BY d DESC LIMIT ?', (n,)).fetchall():
-            t0 = int(time.mktime(time.strptime(d, '%Y-%m-%d'))) - time.timezone - 28800; c = [db.execute('SELECT COUNT(*) FROM items WHERE k=? AND at>=? AND at<?', (k, t0, t0 + 86400)).fetchone()[0] for k in 'lb']
-            print(f'{d}  {pv:6}  {uv:6}  {pl:4}  {c[0]:2}  {c[1]:2}  {db.execute("SELECT COUNT(*) FROM replies WHERE d=?", (d[5:],)).fetchone()[0]:4}')
         sys.exit()
     if sys.argv[1:2] == ['drop']: print('撤下', db.execute('UPDATE items SET h=1 WHERE i=?', (sys.argv[2],)).rowcount + db.execute('UPDATE replies SET h=1 WHERE r=?', (sys.argv[2],)).rowcount, '封'); sys.exit()
     ThreadingHTTPServer.daemon_threads = True; ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

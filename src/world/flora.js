@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GeoBuilder, prim, mat, stick, rng, V3, C, TAU, clamp, lerp } from '../core/util.js';
+import { GeoBuilder, prim, mat, stick, rng, V3, C, TAU, clamp, lerp, noise2 } from '../core/util.js';
 import { solidMaterial, leafMaterial, FADE, variant } from '../core/glsl.js';
 import { tex } from './textures.js';
 
@@ -68,6 +68,11 @@ const SPECIES = {
   willow: s => { const T = branchTree({ seed: s, height: 4.3, rad: 0.4, twist: 0.24, levels: 1, perTip: 0, spread: 0.6, size: 1, leafCols: ['#fff'], up: 1.1, wood: '#3a3026' }), r = rng(s + 5), cols = ['#86a653', '#9cb95e', '#6f9049', '#aec566'].map(C);
     for (let i = 0; i < 120; i++) { const an = r() * TAU, R = Math.sqrt(r()) * 4, h = 7.4 - R * R * 0.12 + r.range(-0.5, 0.5), Ln = r.range(2.8, 5.6), p = V3(Math.cos(an) * R, h - Ln / 2, Math.sin(an) * R); T.leaf(p, eq(r.range(-0.05, 0.05), r() * TAU, r.range(-0.07, 0.07)), 0.85, Ln, r.pick(cols).clone().multiplyScalar(0.72 + 0.09 * R), { sway: v => clamp((h - v.y) * 0.5, 0.1, 2.4), emis: 1, stroke: 0.06, snow: 2.3, keepNormal: V3(Math.cos(an) * 0.7, 0.6, Math.sin(an) * 0.7).normalize() }); }
     return T; },
+  /** 弯竹：长竿齐朝 +x 弯过去，梢头垂在水面上空 */
+  arch: s => { const r = rng(s + 3), T = new Tree(); for (let k = 0; k < 6; k++) { const x = r.range(-0.9, 0.7), z = r.range(-1.2, 1.2), H = r.range(11.5, 15), bend = r.range(4.6, 8.4), sw = r.range(-0.9, 0.9), rad = r.range(0.06, 0.095), col = C(r.pick(['#5c8a4a', '#6d9852', '#4e7a48', '#93a45a'])), at = f => V3(x + bend * Math.pow(f, 2.3), H * (f - 0.2 * Math.pow(f, 3.4)), z + sw * f * f), N = 10;
+      for (let i = 0; i < N; i++) { const f0 = i / N, f1 = (i + 1) / N, a = at(f0), b = at(f1); if (!i) a.y = -0.5; T.limb(a, b, rad * (1.05 - f0 * 0.72), rad * (1.05 - f1 * 0.72), col, { n: 6, stroke: 0.08, snow: 2.4, sway: v => v.y * v.y * 0.008, shade: (v, ly) => (ly > 0 ? 0.62 : 1.12) }, true);
+        if (i > 3) for (let q = 0; q < (i > 6 ? 5 : 2); q++) { const ya = r() * TAU, sz = r.range(1.15, 1.85), p = b.clone().add(V3(Math.cos(ya) * sz * 0.42, -sz * 0.24 + r.range(-0.3, 0.3), Math.sin(ya) * sz * 0.5)); T.leaf(p, eq(r.range(-0.5, 0.1), -ya + Math.PI / 2 * r.sign(), r.range(-0.3, 0.3)), sz, sz, C(r.pick(['#5a8a44', '#6f9c4c', '#48743c', '#96b45c'])).multiplyScalar(0.72 + 0.35 * f1), { sway: p.y * p.y * 0.009 + 0.12, emis: 1, stroke: 0.02, snow: 2.7, keepNormal: V3(Math.cos(ya) * 0.4, 1, Math.sin(ya) * 0.4).normalize() }); } } }
+    return T; },
   /** 竹：一节一节的竿，梢头弯下，叶成串垂着 */
   bamboo: s => { const r = rng(s), T = new Tree(); for (let k = 0; k < 7; k++) { const x = r.range(-1.7, 1.7), z = r.range(-1.7, 1.7), H = r.range(8, 13.5), an = r() * TAU, bend = r.range(0.8, 2.6), rad = r.range(0.055, 0.085), col = C(r.pick(['#5c8a4a', '#6d9852', '#4e7a48', '#8a9e54'])); const at = f => V3(x + Math.cos(an) * bend * f * f * f, H * (f - 0.06 * f * f * f * f), z + Math.sin(an) * bend * f * f * f), N = 9;
       for (let i = 0; i < N; i++) { const f0 = i / N, f1 = (i + 1) / N, a = at(f0), b = at(f1); if (!i) a.y = -0.4; T.limb(a, b, rad * (1.05 - f0 * 0.7), rad * (1.05 - f1 * 0.7), col, { n: 6, stroke: 0.08, snow: 2.4, sway: v => v.y * v.y * 0.011, shade: (v, ly) => (ly > 0 ? 0.62 : 1.12) }, true);
@@ -82,11 +87,11 @@ const reedGeo = (s, lo) => { const r = rng(s), W = new GeoBuilder(), L = new Geo
     if (cat) { W.add(prim.cyl(lo ? 4 : 7), mat(tx, ty - 0.1, tz, 0, 0, 0, 0.045 * k, 0.34, 0.045 * k), C('#5a3a22'), { sway: sw, stroke: 0.2, snow: 2.3 }); } else { const h = 0.62 + sp * 0.35, w = 0.34 * (lo ? 1.5 : 1), ctr = V3(tx + Math.cos(ya) * 0.1, ty + h * 0.2, tz + Math.sin(ya) * 0.1); for (let q = 0; q < (lo ? 1 : 2); q++) L.add(prim.quad(), new THREE.Matrix4().compose(ctr, eq(0, -ya + q * 1.57, -0.22), V3(w, h, w)), C(r.pick(['#d8c8a4', '#cbb58c', '#e4d8bc'])), { sway: sw, emis: 1, stroke: 0.05, snow: 2.4, center: ctr, keepNormal: V3(0, 0.85, 0.5) }); } }
   if (!L.v) L.add(prim.quad(), mat(0, -4, 0, 0, 0, 0, 0.01), C('#000'), { center: V3(0, -4, 0) }); return { wood: W.build(), leaf: L.build() }; };
 const grassGeo = (s, lo) => { const r = rng(s), W = new GeoBuilder(), L = new GeoBuilder(); W.add(prim.box(), mat(0, -3, 0, 0, 0, 0, 0.01), C('#000')); for (let i = 0; i < 5; i++) { const p = V3(r.range(-0.55, 0.55), 0.34, r.range(-0.55, 0.55)), q = eq(r.range(-0.25, 0.25), r() * TAU, 0), h = r.range(0.7, 1.05), c = C(r.pick(['#6f8a48', '#5d7a40', '#86985a'])); if (lo && i % 2) continue; L.add(prim.quad(), new THREE.Matrix4().compose(p, q, V3(1.15, h, 1)), c, { sway: v => clamp(v.y, 0, 1) * 0.5, emis: 1, stroke: 0.02, snow: 2.8, center: p, keepNormal: V3(0, 1, 0.15).normalize() }); } return { wood: W.build(), leaf: L.build() }; };
-const LEAFTEX = { grass: 'grass', peach: 'blossom', plum: 'blossom', maple: 'maple', green: 'leaves', bamboo: 'bamboo', pine: 'pine', willow: 'willow', reed: 'plume', bare: 'leaves' };
+const LEAFTEX = { grass: 'grass', peach: 'blossom', plum: 'blossom', maple: 'maple', green: 'leaves', bamboo: 'bamboo', arch: 'bamboo', pine: 'pine', willow: 'willow', reed: 'plume', bare: 'leaves' };
 const NOWOOD = new Set(['grass']), _base = {}, _lm = {};
 /** 每个品种、每个变体只造一次：[近景, 远景] */
 export function baseOf(kind, v) { return _base[kind + v] ??= (() => { const s = 16 + v * 31; if (kind === 'reed') return [reedGeo(s, 0), reedGeo(s, 1)]; if (kind === 'grass') return [grassGeo(s, 0), grassGeo(s, 1)]; const T = SPECIES[kind](s); return [T.make(false), T.make(true, 3, kind === 'willow' ? 2 : 1.72)]; })(); }
-export const VARS = { peach: 4, maple: 3, green: 2, bare: 2, plum: 3, pine: 3, willow: 2, bamboo: 3, reed: 3, grass: 3 };
+export const VARS = { peach: 4, maple: 3, green: 2, bare: 2, plum: 3, pine: 3, willow: 2, bamboo: 3, arch: 3, reed: 3, grass: 3 };
 
 const _w = new THREE.Color(1, 1, 1), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _M = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 /** 被碰到时的弹性摆动：只更新正在动的实例 */
@@ -149,52 +154,85 @@ let _pad, _stem; const stemGeo = () => _stem ??= new GeoBuilder().add(new THREE.
 /* 每一株的歪斜：杆与梢上的花叶各有一份，数值相同 */
 const leans = (S, rad) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(S.length * 4), 4); S.forEach((s, i) => a.setXYZW(i, 0, 0, s.pot ? -1 - i * 0.37 : rad(s), s.h > 0.3 ? s.h : 0)); return a; };
 /* 沿河由远到近排好；过了镜头的不必再画 */
-const farFirst = S => [...S].sort((a, b) => a.z - b.z), behind = (m, S) => z => { let c = S.length; while (c > 0 && S[c - 1].z > z) c--; m.count = c; };
+const farFirst = S => [...S].sort((a, b) => a.z - b.z);
+/** 同一片花叶分两份画：镜头前三十来米内用细的，再远用粗的（各画各的，不重叠）；身后的、倒影和影子里的细档都省掉。
+ *  G=[细,粗]，at={每株属性:[数组,几个数]}（按由远到近排），put(i)=>矩阵，tint(i)=>颜色 */
+const NEARD = 34;
+function twoTier(S, G, mat, at) {
+  const n = S.length, rev = {}, fa = {}; for (const k in at) { const [a, w] = at[k]; fa[k] = new THREE.InstancedBufferAttribute(a, w); rev[k] = new THREE.InstancedBufferAttribute(new Float32Array(a.length), w); }
+  const F = new THREE.InstancedMesh(share(G[1], fa), mat, n), N = new THREE.InstancedMesh(share(G[0], rev), mat, n); let c = n, q = n, lv = 0;
+  const flip = (a, b, w, i) => { const o = (n - 1 - i) * w; for (let k = 0; k < w; k++) b[o + k] = a[i * w + k]; };
+  const o = { F, N, /** 改了第 i 株的某个属性 */ set(k, i, ...v) { const w = at[k][1], a = fa[k].array; for (let e = 0; e < v.length; e++) a[i * w + e] = v[e]; flip(a, rev[k].array, w, i); fa[k].needsUpdate = rev[k].needsUpdate = true; }, get: (k, i) => fa[k].array[i * at[k][1]],
+    mat(i, M) { F.setMatrixAt(i, M); N.setMatrixAt(n - 1 - i, M); F.instanceMatrix.needsUpdate = N.instanceMatrix.needsUpdate = true; }, tint(i, C) { F.setColorAt(i, C); N.setColorAt(n - 1 - i, C); },
+    ready() { for (const k in at) for (let i = 0; i < n; i++) flip(fa[k].array, rev[k].array, at[k][1], i); F.computeBoundingSphere(); F.boundingSphere.radius += 1; N.boundingSphere = F.boundingSphere; },
+    past(z) { c = n; while (c > 0 && S[c - 1].z > z) c--; q = 0; const e = Math.min(z, G_CAM()) - NEARD; while (q < c && S[q].z < e) q++; o.lod(lv); }, lod(k) { lv = k; F.count = k ? c : q; F.visible = F.count > 0; /* 细档由近到远排，截掉远处那头 */ N.count = n - q; N.visible = !k && N.count > 0 && q < c; }, free() { unshare(F.geometry); unshare(N.geometry); F.dispose(); N.dispose(); } }; return o;
+}
+const G_CAM = () => G.uCamPos.value.z;
 export function lotusPads(spots) { spots = farFirst(spots); // 带缺口、边缘起伏的叶盘；远处换少面的
-  _pad ??= [disc(6, 36), disc(3, 16)]; const grp = new THREE.Group(), handles = [], r = rng(77), n = spots.length, tall = spots.filter(s => s.h > 0.3), LP = leans(spots, s => s.s), LT = leans(tall, s => s.s), g = _pad.map(b => share(b, { iLean: LP })), m = new THREE.InstancedMesh(g[0], padMaterial(), n), sg = tall.length && share(stemGeo(), { iGlow: iAttr(tall.length), iLean: LT }), sm = tall.length && new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), tall.length); let ti = 0;
-  spots.forEach((s, i) => { const k = s.h > 0.3 ? 2 : 0.2, rx = r.range(-0.14, 0.14) * k, ry = r() * TAU, rz = r.range(-0.14, 0.14) * k; const put = (a, b, dy) => { _q.setFromEuler(_e.set(rx, ry, rz)); if (a || b) _q.premultiply(_q2.setFromEuler(_e.set(a * 0.5, 0, b * 0.5))); _M.compose(_p.set(s.x, s.h + dy * 0.12, s.z), _q, _s.setScalar(s.s)); m.setMatrixAt(i, _M); }; put(0, 0, 0); const v = r.range(0.75, 1.2); m.setColorAt(i, new THREE.Color(v * r.range(0.85, 1.2), v, v * r.range(0.8, 1.1)));
-    if (s.h > 0.3) { _M.compose(_p.set(s.x, s.h, s.z), _q.identity(), _s.set(1, s.h + 0.6, 1)); sm.setMatrixAt(ti, _M); sm.setColorAt(ti, _w); ti++; } const q = ti - 1, up = s.h > 0.3; handles[i] = { x: s.x, y: s.h, z: s.z, s: s.s, freq: s.h > 0.3 ? 9 : 12, damp: 2.6, set: (a, b, d) => { if (up) { LP.setXY(i, -b * 0.5, a * 0.5); LT.setXY(q, -b * 0.5, a * 0.5); LP.needsUpdate = LT.needsUpdate = true; } else { put(a, b, d); m.instanceMatrix.needsUpdate = true; } } }; });
-  m.computeBoundingSphere(); grp.add(m); if (sm) { sm.computeBoundingSphere(); grp.add(sm); }
-  grp.userData = { handles, kind: 'pad', past: behind(m, spots), lod: k => { m.geometry = g[k]; if (sm) sm.visible = !k; }, free: () => { g.forEach(unshare); m.dispose(); if (sm) { unshare(sg); sm.dispose(); } } }; return grp;
+  _pad ??= [disc(6, 36), disc(3, 16)]; const grp = new THREE.Group(), handles = [], r = rng(77), n = spots.length, tall = spots.filter(s => s.h > 0.3), LP = leans(spots, s => s.s), LT = leans(tall, s => s.s), T = twoTier(spots, _pad, padMaterial(), { iLean: [LP.array, 4] }), sg = tall.length && share(stemGeo(), { iGlow: iAttr(tall.length), iLean: LT }), sm = tall.length && new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), tall.length); let ti = 0;
+  spots.forEach((s, i) => { const k = s.h > 0.3 ? 2 : 0.2, rx = r.range(-0.14, 0.14) * k, ry = r() * TAU, rz = r.range(-0.14, 0.14) * k; const put = (a, b, dy) => { _q.setFromEuler(_e.set(rx, ry, rz)); if (a || b) _q.premultiply(_q2.setFromEuler(_e.set(a * 0.5, 0, b * 0.5))); _M.compose(_p.set(s.x, s.h + dy * 0.12, s.z), _q, _s.setScalar(s.s)); T.mat(i, _M); }; put(0, 0, 0); const v = r.range(0.75, 1.2), old = !s.pot && r() < 0.035; /* 偶尔一片开始发黄 */ T.tint(i, old ? new THREE.Color(v * 1.45, v * 1.02, v * 0.8) : new THREE.Color(v * r.range(0.85, 1.2), v, v * r.range(0.8, 1.1)));
+    if (s.h > 0.3) { _M.compose(_p.set(s.x, s.h, s.z), _q.identity(), _s.set(1, s.h + 0.6, 1)); sm.setMatrixAt(ti, _M); sm.setColorAt(ti, _w); ti++; } const q = ti - 1, up = s.h > 0.3; handles[i] = { x: s.x, y: s.h, z: s.z, s: s.s, freq: s.h > 0.3 ? 9 : 12, damp: 2.6, set: (a, b, d) => { if (up) { T.set('iLean', i, -b * 0.5, a * 0.5); LT.setXY(q, -b * 0.5, a * 0.5); LT.needsUpdate = true; } else put(a, b, d); } }; });
+  T.ready(); grp.add(T.F, T.N); if (sm) { sm.computeBoundingSphere(); grp.add(sm); }
+  grp.userData = { handles, kind: 'pad', past: T.past, lod: k => { T.lod(k); if (sm) sm.visible = !k; }, free: () => { T.free(); if (sm) { unshare(sg); sm.dispose(); } } }; return grp;
 }
 
 /** 荷花：花瓣在着色器中绽放。iB=0 含苞，1 盛开 */
 import { G, COMMON, VERT_HEAD } from '../core/glsl.js';
 let _lotusMat;
 const _lotusGeo = [];
-const lotusGeo = (lo = 0) => _lotusGeo[lo] ??= (() => { // lo：远处、倒影与影子里用的少面花
-  const pos = [], nor = [], col = [], pa = [], idx = []; let v = 0;
-  const cIn = C('#ffe6ea'), cOut = C('#f0648c');
-  const layers = [[9, 1.0, 1.0], [8, 0.9, 0.78], [6, 0.74, 0.52]];
-  layers.forEach(([n, L, open], li) => { for (let i = 0; i < n; i++) { const az = (i + li * 0.5) / n * TAU; const U = lo ? 4 : 7, W = lo ? 2 : 4; const s0 = v; for (let a = 0; a <= U; a++) for (let b = 0; b <= W; b++) { const t = a / U, w = (b / W * 2 - 1); const wid = Math.sin(Math.pow(t, 0.72) * Math.PI * 0.94 + 0.12) * 0.27 * L; pos.push(w * wid, t * L, 0.11 * w * w * wid * 3); nor.push(0, 0, 1); const c = cIn.clone().lerp(cOut, Math.pow(t, 2.1) * 0.9); const st = 1 - 0.1 * Math.abs(Math.sin(w * 7)); col.push(c.r * st, c.g * st, c.b * st); pa.push(az, open, t, li); v++; } for (let a = 0; a < U; a++) for (let b = 0; b < W; b++) { const q = s0 + a * (W + 1) + b; idx.push(q, q + 1, q + W + 1, q + 1, q + W + 2, q + W + 1); } } });
+/** 花的品种：[瓣身, 瓣尖, 尖色从多高处起（越大越只染尖）, 瓣宽, 重瓣, 莲蓬色] */
+const LOTUS = {
+  pink: ['#fbe8e9', '#ee8aa4', 2.3, 1, 0, '#d9b645'], white: ['#f6f5ea', '#fffdf6', 1.5, 1.05, 0, '#dcc04c'], blush: ['#fcf6f1', '#ec809c', 5, 1.02, 0, '#d9b645'], jade: ['#f3f6e4', '#d3e3b4', 2.6, 1.04, 0, '#c6c060'], double: ['#fce9ec', '#f08aa8', 1.7, 0.92, 1, '#d9b645'], seed: ['#8f9c56', '#8f9c56', 1, 0, 0, '#8a9a4c'],
+  lilyW: ['#fbfaf2', '#f6f2ec', 2, 0.62, 0, '#f0c83c'], lilyV: ['#eae6f4', '#b9aedd', 1.6, 0.6, 0, '#f0c83c'], lilyP: ['#f8dfe4', '#e59ab4', 1.6, 0.62, 0, '#f0c83c'] };
+/* 只用粉与白，一片水面一个调子：先是粉荷，往里渐渐换成白荷，交界处才是白瓣红尖；重瓣与淡绿只偶尔一朵 */
+const kindAt = (s, r) => { if (s.v) return s.v; if (s.pot) return 'pink'; if (r() < 0.06) return 'seed'; const n = noise2(s.z * 0.022 + 31, 7.3) + (noise2(s.x * 0.09, s.z * 0.09 + 5) - 0.5) * 0.12, u = r(); return n < 0.5 ? (u < 0.04 ? 'double' : u < 0.12 ? 'blush' : 'pink') : n < 0.56 ? 'blush' : u < 0.05 ? 'jade' : u < 0.12 ? 'blush' : 'white'; };
+const lotusGeo = (lo = 0) => _lotusGeo[lo] ??= (() => { // lo：远处、倒影与影子里用的少面花。position.x 是横向 -1..1，形状都在着色器里定
+  const pos = [], nor = [], col = [], pa = [], idx = [], jr = rng(5); let v = 0;
+  const layers = [[8, 1.0, 1.0], [7, 0.93, 0.66], [6, 0.8, 0.36], [lo ? 0 : 7, 0.6, 0.16]]; // 最后一圈只有重瓣的才有
+  layers.forEach(([n, L, open], li) => { for (let i = 0; i < n; i++) { const az = (i + li * 0.5 + jr.range(-0.13, 0.13)) / n * TAU, op = open + jr.range(-0.07, 0.07), ln = L * jr.range(0.93, 1.05), U = lo ? 4 : li > 2 ? 4 : 7, W = lo || li > 2 ? 2 : 4; const s0 = v; for (let a = 0; a <= U; a++) for (let b = 0; b <= W; b++) { const t = Math.pow(a / U, 0.92), w = b / W * 2 - 1; pos.push(w, t * ln, 0); nor.push(0, 0, ln); col.push(1, 1, 1); pa.push(az, op, t, li); v++; } for (let a = 0; a < U; a++) for (let b = 0; b < W; b++) { const q = s0 + a * (W + 1) + b; idx.push(q, q + 1, q + W + 1, q + 1, q + W + 2, q + W + 1); } } });
   // 莲蓬
-  const N = 10; const c0 = v; pos.push(0, 0.3, 0); nor.push(0, 1, 0); col.push(0.9, 0.75, 0.25); pa.push(0, 0, 0, 9); v++; for (let i = 0; i <= N; i++) { const a = i / N * TAU; pos.push(Math.cos(a) * 0.17, 0.3, Math.sin(a) * 0.17); nor.push(0, 1, 0); col.push(0.8, 0.7, 0.25); pa.push(0, 0, 0, 9); v++; pos.push(Math.cos(a) * 0.08, 0.02, Math.sin(a) * 0.08); nor.push(Math.cos(a), 0.3, Math.sin(a)); col.push(0.6, 0.6, 0.25); pa.push(0, 0, 0, 9); v++; } for (let i = 0; i < (lo ? 0 : 26); i++) { const a = i / 26 * TAU, R = 0.2 + (i % 3) * 0.035, w = 0.008, hh = 0.36 + (i % 4) * 0.025, q = v; for (const [rr, y, sd] of [[0.09, 0.08, -1], [0.09, 0.08, 1], [R, hh, -1.6], [R, hh, 1.6]]) { pos.push(Math.cos(a) * rr - Math.sin(a) * w * sd, y, Math.sin(a) * rr + Math.cos(a) * w * sd); nor.push(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4); const t = y > 0.2; col.push(t ? 1 : 0.95, t ? 0.72 : 0.82, t ? 0.16 : 0.4); pa.push(0, 0, 0, 9); v++; } idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } for (let i = 0; i < N; i++) { const a = c0 + 1 + i * 2; idx.push(c0, a + 2, a, a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const N = 10; const c0 = v; pos.push(0, 0.3, 0); nor.push(0, 1, 0); col.push(1, 1, 1); pa.push(0, 0, 0, 9); v++; for (let i = 0; i <= N; i++) { const a = i / N * TAU; pos.push(Math.cos(a) * 0.17, 0.3, Math.sin(a) * 0.17); nor.push(0, 1, 0); col.push(0.88, 0.9, 0.9); pa.push(0, 0, 0, 9); v++; pos.push(Math.cos(a) * 0.08, 0.02, Math.sin(a) * 0.08); nor.push(Math.cos(a), 0.3, Math.sin(a)); col.push(0.66, 0.75, 0.8); pa.push(0, 0, 0, 9); v++; } for (let i = 0; i < (lo ? 0 : 26); i++) { const a = i / 26 * TAU, R = 0.2 + (i % 3) * 0.035, w = 0.008, hh = 0.36 + (i % 4) * 0.025, q = v; for (const [rr, y, sd] of [[0.09, 0.08, -1], [0.09, 0.08, 1], [R, hh, -1.6], [R, hh, 1.6]]) { pos.push(Math.cos(a) * rr - Math.sin(a) * w * sd, y, Math.sin(a) * rr + Math.cos(a) * w * sd); nor.push(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4); const t = y > 0.2; col.push(t ? 1.12 : 1.1, t ? 0.95 : 1.05, t ? 0.4 : 0.9); pa.push(0, 0, 0, 10); v++; } idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } for (let i = 0; i < N; i++) { const a = c0 + 1 + i * 2; idx.push(c0, a + 2, a, a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pa, 4)); g.setIndex(idx); g.computeBoundingSphere(); g.boundingSphere.radius = 1.6; return g; })();
-/** 荷花：花瓣在着色器里绽放。bloom=0 含苞，1 盛开 */
+/** 荷花：花瓣在着色器里绽放。bloom=0 含苞，1 盛开；每朵另有自己肯开到的程度 to */
 export function lotusFlowers(spots) { spots = farFirst(spots);
-  const B = iAttr(spots.length, 0), LF = leans(spots, s => s.s * 0.7), g = share(lotusGeo(), { iBloom: B, iLean: LF }), gl = share(lotusGeo(1), { iBloom: B, iLean: LF });
+  const n = spots.length, r = rng(31 + Math.round(Math.abs(spots[0].z)) % 997), LF = leans(spots, s => s.s * 0.8), B = new Float32Array(n), V = new Float32Array(n * 4), P = new Float32Array(n * 3);
   _lotusMat ??= new THREE.ShaderMaterial({ uniforms: { ...G }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean; varying vec3 vW,vN,vC; varying float vB,vT,vX;
-    void main(){ vX=position.x*3.; vec3 p=position,n=normal; vC=color; vB=iBloom; vT=aPet.z;
-      if(aPet.w<8.){ float b=smoothstep(aPet.w*.12,1.,iBloom);
-        float th=mix(.10,1.18*aPet.y,b); float cv=mix(-.55,.35,b); // 弯曲：苞时内扣，开时外展
-        float a=th+cv*p.y; float s=p.y; float r=.09+s*sin(a)+(p.z)*cos(a)*.6; float h=.06+s*cos(a)-(p.z)*sin(a)*.6;
-        float ru=.25*sin(3.1416*pow(aPet.z,.72))*(1.-aPet.w*.12)+.055*(1.-aPet.z)+p.z*.5; r=mix(ru,r,b); h=mix(.04+s*1.02,h,b); float wd=p.x*mix(.86-.35*aPet.z,1.,b); /* 含苞：腹鼓尖收 */ vec2 dir=vec2(cos(aPet.x),sin(aPet.x)); p=vec3(dir.x*r-dir.y*wd,h,dir.y*r+dir.x*wd);
-        n=normalize(vec3(-dir.x*cos(a),sin(a),-dir.y*cos(a))); } else { float k=smoothstep(.25,.8,iBloom); p=vec3(p.x*k,.08+(p.y-.02)*k,p.z*k); }
-      vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
-      vN=nn; vW=w.xyz;
+    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean,iVar; attribute vec3 iPod; varying vec3 vW,vN,vC; varying float vB,vT,vX;
+    void main(){ vX=position.x; vec3 p,n; vec3 body=iVar.rgb, tip=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
-      vC*=instanceColor;
+      tip=instanceColor;
       #endif
-      gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: COMMON + FADE + /* glsl */`
+      float kd=floor(iVar.a), wide=fract(iVar.a)*2.; vB=iBloom; vT=aPet.z;
+      if(aPet.w<8.){ float L=normal.z, t=aPet.z, u=position.x, b=smoothstep(aPet.w*.11,1.,iBloom);
+        if(wide<.02||(aPet.w>2.5&&kd<8.)) { gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; }
+        float dw=mod(kd,8.); /* 尖色起处 */
+        // 瓣形：基部收，过半最宽，梢头一点尖
+        float hw=.315*L*wide*(.30+.70*smoothstep(0.,.52,t))*(1.-pow(t,3.4)); float x=u*hw, cup=u*u*hw*.62;
+        // 弧度：外层铺开、内层半拢，都像一只浅碗；最梢头再轻轻往外一翻
+        float th=mix(.10,1.46*pow(aPet.y,.62),pow(b,.72)), cv=mix(-.55,-.44+.10*aPet.y,b); float s=p_s(t,L), a=th+cv*s+.26*b*smoothstep(.76,1.,t);
+        float r=.08+s*sin(a)-cup*cos(a)*.8, h=.05+s*cos(a)+cup*sin(a)*.8;
+        float ru=.25*sin(3.1416*pow(t,.72))*(1.-aPet.w*.12)+.055*(1.-t)-cup*.35; r=mix(ru,r,b); h=mix(.04+s*1.02,h,b); x*=mix(.80-.30*t,1.,b);
+        vec2 dir=vec2(cos(aPet.x),sin(aPet.x)); p=vec3(dir.x*r-dir.y*x,h,dir.y*r+dir.x*x);
+        n=normalize(vec3(-dir.x*cos(a),sin(a),-dir.y*cos(a))+vec3(dir.y,0.,-dir.x)*u*.75);
+        vC=mix(body,tip,clamp(pow(t,dw)*(.92+.2*u*u)+.12*u*u*t,0.,1.)); vC*=mix(vec3(.93,1.,.86),vec3(1.),smoothstep(0.,.22,t));
+      } else { float pod=step(wide,.02), k=max(smoothstep(.25,.8,iBloom),pod), big=1.+pod*.75; if(pod>.5&&aPet.w>9.5){ gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; } p=vec3(position.x*k*big,.06+(position.y-.02)*k*(1.+pod*.35),position.z*k*big); n=normal; vC=color*iPod; }
+      vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
+      vN=nn; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace('void main', 'float p_s(float t,float L){ return t*L; }\n    void main'), fragmentShader: COMMON + FADE + /* glsl */`
     varying vec3 vW,vN,vC; varying float vB,vT,vX;
-    void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; float ve=.5+.5*sin(vX*44.); vec3 vc=vC*(1.-.13*ve*smoothstep(.05,.5,vT)*(1.-smoothstep(.75,1.,vT))); vec3 c=inkLight(vc,n,vW,0.,.3); float tb=pow(max(dot(normalize(vW-uCamPos),uLightDir),0.),2.); c+=vc*uLightCol*(.16+.75*tb*shadowAt(vW,n)); c+=vC*vec3(1.,.72,.62)*vB*(1.-vT)*.32; c+=vC*.06*vB; gl_FragColor=vec4(applyFog(c,vW),1.); }` });
+    void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
+      // 瓣上的细脉：从基部散开、到梢头又收拢
+      float ve=.5+.5*cos(vX*30.), aa=fwidth(vX*30.); vec3 vc=vC*(1.-.10*ve*smoothstep(2.2,.6,aa)*smoothstep(.05,.4,vT)*(1.-smoothstep(.8,1.,vT)));
+      vec3 c=inkLight(vc,n,vW,0.,.3); float tb=pow(max(dot(normalize(vW-uCamPos),uLightDir),0.),2.); c+=vc*uLightCol*(.16+.75*tb*gSh); c+=vC*vec3(1.,.80,.70)*vB*(1.-vT)*.26; c+=vC*.05*vB; gl_FragColor=vec4(applyFog(c,vW),1.); }` });
   _lotusMat.userData.shared = true;
-  const m = new THREE.InstancedMesh(g, _lotusMat, spots.length); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), r = rng(31);
-  const handles = spots.map((s, i) => { q.setFromEuler(e.set(r.range(-0.12, 0.12), r() * TAU, r.range(-0.12, 0.12))); M.compose(V3(s.x, s.h, s.z), q, V3(s.s, s.s, s.s)); m.setMatrixAt(i, M); m.setColorAt(i, C(s.tint || '#ffffff')); B.setX(i, s.bloom ?? 0); return { x: s.x, y: s.h, z: s.z, freq: 7, damp: 1.5, set(a, b) { LF.setXY(i, -b * 0.5, a * 0.5); LF.needsUpdate = true; }, get bloom() { return B.getX(i); }, set bloom(b) { B.setX(i, b); B.needsUpdate = true; } }; });
-  m.computeBoundingSphere(); const grp = new THREE.Group(); grp.add(m); grp.userData.handles = handles;
-  const sg = share(stemGeo(), { iGlow: iAttr(spots.length), iLean: LF }), sm = new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), spots.length); spots.forEach((s, i) => { M.compose(V3(s.x, s.h + 0.05, s.z), q.identity(), V3(1.2, s.h + 0.7, 1.2)); sm.setMatrixAt(i, M); sm.setColorAt(i, _w); }); sm.computeBoundingSphere(); grp.add(sm);
-  grp.userData.kind = 'lotus'; grp.userData.past = behind(m, spots); grp.userData.lod = k => { sm.visible = !k; m.geometry = k ? gl : g; }; grp.userData.free = () => { unshare(g); unshare(gl); unshare(sg); m.dispose(); sm.dispose(); }; return grp;
+  const T = twoTier(spots, [lotusGeo(), lotusGeo(1)], _lotusMat, { iBloom: [B, 1], iLean: [LF.array, 4], iVar: [V, 4], iPod: [P, 3] }), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const handles = spots.map((s, i) => { const lily = s.h < 0.3, k = kindAt(s, r), K = LOTUS[k], body = C(K[0]), pod = C(K[5]), ti = lily ? 0.05 : 0.16; q.setFromEuler(e.set(r.range(-ti, ti), r() * TAU, r.range(-ti, ti))); M.compose(V3(s.x, s.h, s.z), q, V3(s.s, s.s, s.s)); T.mat(i, M); T.tint(i, C(K[1]));
+    V.set([body.r, body.g, body.b, Math.min(6, Math.round(K[2])) + (K[4] ? 8 : 0) + Math.min(0.99, K[3] / 2)], i * 4); P.set([pod.r, pod.g, pod.b], i * 3);
+    // 有的只肯含着，有的半开，也有开透了的：各是各的样子
+    const u = r(), to = k === 'seed' ? 1 : s.bloom === 0.9 && s.pot ? 0.9 : u < 0.2 ? r.range(0.02, 0.2) : u < 0.42 ? r.range(0.36, 0.55) : u < 0.78 ? r.range(0.6, 0.84) : r.range(0.88, 1); B[i] = k === 'seed' ? 1 : s.pot ? to : to * (r() < 0.6 ? 1 : r.range(0.25, 0.7));
+    return { x: s.x, y: s.h, z: s.z, s: s.s, to, freq: 7, damp: 1.5, set(a, b) { T.set('iLean', i, -b * 0.5, a * 0.5); LF.setXY(i, -b * 0.5, a * 0.5); LF.needsUpdate = true; }, get bloom() { return T.get('iBloom', i); }, set bloom(b) { T.set('iBloom', i, b); } }; });
+  T.ready(); const grp = new THREE.Group(); grp.add(T.F, T.N); grp.userData.handles = handles;
+  const sg = share(stemGeo(), { iGlow: iAttr(n), iLean: LF }), sm = new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), n); spots.forEach((s, i) => { M.compose(V3(s.x, s.h + 0.05, s.z), q.identity(), V3(1.2, s.h + 0.7, 1.2)); sm.setMatrixAt(i, M); sm.setColorAt(i, _w); }); sm.computeBoundingSphere(); grp.add(sm);
+  grp.userData.kind = 'lotus'; grp.userData.past = T.past; grp.userData.lod = k => { sm.visible = !k; T.lod(k); }; grp.userData.free = () => { T.free(); unshare(sg); sm.dispose(); }; return grp;
 }
 
 /** 乱石 */

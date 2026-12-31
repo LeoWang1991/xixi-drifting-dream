@@ -31,14 +31,21 @@ export class Audio {
 
   async start(Ctx = window.AudioContext || window.webkitAudioContext, ctx) {
     if (this.on) { this.wake(); return; }
-    const c = this.ctx = ctx || new Ctx({ latencyHint: 'playback' }); this.on = true; this.build();
+    if (!ctx) this.session(); const c = this.ctx = ctx || new Ctx({ latencyHint: 'playback' }); this.on = true; this.build();
     this.master.gain.setValueAtTime(0, c.currentTime); this.master.gain.linearRampToValueAtTime(this.vol, c.currentTime + 1);
-    if (!ctx) { c.resume?.(); c.onstatechange = () => { if (c.state !== 'running') setTimeout(() => this.wake(), 300); }; for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'focus', 'pageshow']) addEventListener(e, () => this.wake(), { passive: true }); }
+    if (!ctx) { c.resume?.(); { /* iPhone 要在点按的当下真的出一声（哪怕是静音）才肯放开 */ const q = c.createBufferSource(); q.buffer = c.createBuffer(1, 1, 22050); q.connect(c.destination); q.start(0); } c.onstatechange = () => { if (c.state !== 'running') setTimeout(() => this.wake(), 300); }; for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'focus', 'pageshow']) addEventListener(e, () => this.wake(), { passive: true }); }
     this.ready = this.load(); if (ctx) await this.ready;
   }
+  /** 告诉手机这是在放音乐：iPhone 侧边拨到静音时，网页声音默认也会一起没了。新系统直接声明；老系统靠一段循环的无声小录音带着 */
+  session() {
+    const n = navigator; try { if (n.audioSession) { n.audioSession.type = 'playback'; return; } } catch { /* 旧系统没有 */ }
+    if (!/iP(hone|ad|od)/.test(n.userAgent) && !(n.platform === 'MacIntel' && n.maxTouchPoints > 1)) return;
+    if (!this.au) { const N = 8000, b = new DataView(new ArrayBuffer(44 + N)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + N, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, N, true); for (let i = 0; i < N; i++) b.setUint8(44 + i, 128); this.au = new window.Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); this.au.loop = true; this.au.setAttribute('playsinline', ''); }
+    this.au.play().catch(() => {});
+  }
   /** 系统来电、切后台、蓝牙断开都会让浏览器悄悄停掉声音：只要页面还在前台，就把它叫醒 */
-  wake() { if (this.on && !this.hidden && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume?.().catch(() => {}); }
-  suspend(hidden) { if (this.keepOn || this.kp?.size) return; /* 伴睡时切到后台也不停 */ this.hidden = hidden; if (!this.on) return; if (hidden) this.ctx.suspend?.(); else this.wake(); }
+  wake() { if (this.on && !this.hidden && this.ctx.state !== 'running' && this.ctx.state !== 'closed') { if (this.au?.paused) this.au.play().catch(() => {}); this.ctx.resume?.().catch(() => {}); } }
+  suspend(hidden) { if (this.keepOn || this.kp?.size) return; /* 伴睡时切到后台也不停 */ this.hidden = hidden; if (!this.on) return; if (hidden) { this.au?.pause(); this.ctx.suspend?.(); } else this.wake(); }
 
   build() {
     const c = this.ctx; this.out?.disconnect(); const G = v => { const g = c.createGain(); g.gain.value = v; return g; };
