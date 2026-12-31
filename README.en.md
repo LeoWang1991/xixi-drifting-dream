@@ -22,6 +22,8 @@ Works on desktop and mobile. Headphones recommended.
 | ![Drift bottle](docs/ui-bottle.jpg)<br>**Drift bottles**<br>Play something on the zither and set it adrift; someone else will find it. Only the notes travel: no names, no text. | ![Letter](docs/ui-letter.jpg)<br>**信 · Letters**<br>Write a few lines and set them afloat. Paper boats tied with red thread carry letters from other people; you can write back, and they get it on their next visit. Names come from classical Chinese poetry; change yours or leave it out. Up to three letters and bottles can be adrift at once, until someone finds one. |
 | ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. | ![Waterfall](docs/waterfall.jpg)<br>**Waterfall**<br>In the maple hills. You hear it before you see it. There seems to be a light behind it: row through, follow the water inside the hill, and you come out of a cliff downstream, facing the old temple. |
 
+**When you let go**, the camera slowly follows the scenery: it looks up in the bamboo, drops to the water under the bridge and pulls far back on the star lake. After a dozen seconds the interface fades too, and returns at a touch. Between the busy places lie stretches of empty water, with only mist and distant hills, where the music falls silent.
+
 One lap, gathered into a scroll:
 
 ![Scroll](docs/scroll.jpg)
@@ -109,6 +111,14 @@ npm run build    # one offline file: dist/index.html
 ```
 
 `npm run build:web` makes a version for hosting, with the audio in separate files. The [Chinese README](README.md) has notes on the source layout, tests and deployment.
+
+## License
+
+Code, visuals and documentation are released under [CC BY 4.0](LICENSE): share, adapt and use them commercially, as long as you credit the source and say what you changed. For example:
+
+> "Drifting Dream / 游船清梦" by caozenx, https://github.com/caozenx/drifting-dream , CC BY 4.0
+
+Recordings, fonts and three.js keep their own licences, listed in [NOTICE.md](NOTICE.md).
 
 ## Credits
 

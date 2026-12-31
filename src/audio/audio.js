@@ -181,11 +181,13 @@ export class Audio {
     this.next ??= now + 2; if (this.next < now - 2) this.next = now + 0.4;
     while (this.next < now + (document.hidden ? 4 : 1)) {
       this.key !== this.want && KEYS[this.want] && (this.S = KEYS[this.want], this.key = this.want);
-      const t0 = this.next, L = this.S.bar, b = this.bar = (this.bar ?? -1) + 1, ch = CHORDS[(b >> 1) % CHORDS.length], h = () => r() * 0.05, busy = this.energy > 0.5;
+      const t0 = this.next, L = this.S.bar, b = this.bar = (this.bar ?? -1) + 1, ch = CHORDS[(b >> 1) % CHORDS.length], h = () => r() * 0.05, busy = this.energy > 0.5, dn = this.dens ?? 0.6, aw = this.away || 0;
       // 低处两三个琴音托底；玩的人在弹时，伴奏让开
-      this.inst('harp', this.deg(ch[0]) - 12, { t: t0 + h(), v: 0.3, pan: -0.15, out: this.music }); if (r() < 0.75) this.inst('harp', this.deg(ch[1]), { t: t0 + L * 0.25 + h(), v: 0.17, pan: 0.2, out: this.music }); if (r() < 0.6) this.inst('harp', this.deg(ch[2]), { t: t0 + L * 0.5 + h(), v: 0.15, pan: -0.3, out: this.music });
-      if (!busy && r() < 0.62) { let i = r() * PHRASES.length | 0; if (i === this.lastPhrase) i = (i + 1) % PHRASES.length; this.lastPhrase = i; const kind = r() < 0.7 ? 'zheng' : 'harp', off = L * (0.12 + r() * 0.3), u = L / 7; for (const [d, q] of PHRASES[i]) this.inst(d <= 6 && kind === 'zheng' && r() < 0.3 ? 'yin' : kind, this.deg(d), { t: t0 + off + q * u + h(), v: 0.15 + r() * 0.1, pan: 0.1 + r() * 0.2, out: this.music, bend: r() < 0.12 ? -1 : 0 }); }
-      if (!busy && b % 6 === 4 && r() < 0.7) { let q = L * 0.15, d = 5 + (r() * 3 | 0); for (let i = 0; i < 4; i++) { const n = [1.5, 1, 2.2, 1.6][(i + b) % 4]; this.inst('xiao', this.deg(d), { t: t0 + q, v: 0.075, atk: 0.16, dur: n + 0.45, bend: i && r() < 0.35 ? -0.8 : 0, out: this.music, pan: 0.5 }); d += r() < 0.5 ? -1 : r() < 0.6 ? 1 : 2; q += n; } }
+      if (r() < 0.12 + dn * 1.5) this.inst('harp', this.deg(ch[0]) - 12, { t: t0 + h(), v: 0.16 + 0.14 * Math.min(1, dn * 1.4), pan: -0.15, out: this.music }); if (r() < 1.05 * dn) this.inst('harp', this.deg(ch[1]), { t: t0 + L * 0.25 + h(), v: 0.17, pan: 0.2, out: this.music }); if (r() < 0.85 * dn) this.inst('harp', this.deg(ch[2]), { t: t0 + L * 0.5 + h(), v: 0.15, pan: -0.3, out: this.music });
+      if (!busy && r() < 0.06 + 0.8 * dn) { let i = r() * PHRASES.length | 0; if (i === this.lastPhrase) i = (i + 1) % PHRASES.length; this.lastPhrase = i; const kind = r() < 0.7 ? 'zheng' : 'harp', off = L * (0.12 + r() * 0.3), u = L / 7; for (const [d, q] of PHRASES[i]) this.inst(d <= 6 && kind === 'zheng' && r() < 0.3 ? 'yin' : kind, this.deg(d), { t: t0 + off + q * u + h(), v: 0.15 + r() * 0.1, pan: 0.1 + r() * 0.2, out: this.music, bend: r() < 0.12 ? -1 : 0 }); }
+      /* 水镇里再添一声相和 */ if (!busy && dn > 0.85 && b % 2 && r() < 0.6) this.inst('zheng', this.deg(ch[1] + 5), { t: t0 + L * 0.72 + h(), v: 0.1, pan: 0.35, out: this.music });
+      if (!busy && aw > 0.5 && b % 3 === 1) { /* 空水与雪里：极远的一两声箫 */ let q = L * 0.2, d = 5 + (r() * 3 | 0); for (let i = 0; i < 2; i++) { this.inst('xiao', this.deg(d), { t: t0 + q, v: 0.034, atk: 0.4, dur: 2.6, out: this.music, pan: -0.45 }); d -= 1 + (r() * 2 | 0); q += 2.4; } }
+      if (!busy && aw < 0.5 && b % 6 === 4 && r() < 0.35 + 0.45 * dn) { let q = L * 0.15, d = 5 + (r() * 3 | 0); for (let i = 0; i < 4; i++) { const n = [1.5, 1, 2.2, 1.6][(i + b) % 4]; this.inst('xiao', this.deg(d), { t: t0 + q, v: 0.075, atk: 0.16, dur: n + 0.45, bend: i && r() < 0.35 ? -0.8 : 0, out: this.music, pan: 0.5 }); d += r() < 0.5 ? -1 : r() < 0.6 ? 1 : 2; q += n; } }
       this.next += L;
     }
   }

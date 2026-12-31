@@ -34,7 +34,7 @@ export class Engine {
       tNz: G.tNz,
       tScene: { value: null }, tBloom: { value: null }, tDepth: { value: null }, tRay: { value: null },
       uRes: { value: new THREE.Vector2() }, uTime: G.uTime, uAspect: { value: 1 },
-      uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uKeepA: { value: new THREE.Vector3(1, 0, 0) }, uKeepB: { value: new THREE.Vector3(1, 0, 0) }, uMute: { value: 1 },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
       uVeil: { value: 1 }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
       uCam: { value: new THREE.Vector4() }, uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
@@ -49,7 +49,7 @@ export class Engine {
       void main(){ vec3 c=s(0.,0.)*4.+2.*(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.); gl_FragColor=vec4(c/16.*w,1.); }` });
     this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
       precision highp float; varying vec2 vUv;
-      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
+      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform float uMute; uniform vec3 uKeepA,uKeepB; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
       uniform vec4 uCam; uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
       ${NOISE}
       float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
@@ -73,7 +73,7 @@ export class Engine {
         // 光柱：由日月处向外拖出的柔光（在四分之一大小的画面里算好）
         if(uSunUV.z>.01){ vec2 e=5./uRes; c+=(texture2D(tRay,uv+e*vec2(.4,1.)).rgb+texture2D(tRay,uv+e*vec2(-1.,.4)).rgb+texture2D(tRay,uv+e*vec2(-.4,-1.)).rgb+texture2D(tRay,uv+e*vec2(1.,-.4)).rgb)*.25*uSunUV.z; }
         c*=uExposure*uTint;
-        float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSat);
+        float l=dot(c,vec3(.2126,.7152,.0722)); { /* 每一处只留一两个主色，别的颜色往灰里收 */ vec3 h=c-l; float m=length(h)+1e-4; h/=m; float kp=max(smoothstep(.35,.92,dot(h,uKeepA)),smoothstep(.35,.92,dot(h,uKeepB))); c=mix(vec3(l),c,uSat*mix(uMute,1.,kp)); }
         // 柔和的胶片曲线，保留高光层次
         c=max(c,0.); c=c*(1.+c*.16)/(1.+c*.62)*1.12;
         c=pow(clamp(c,0.,1.),vec3(1./2.2));

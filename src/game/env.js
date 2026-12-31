@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G } from '../core/glsl.js';
 import { skyU } from '../world/sky.js';
 import { lerp, clamp, smooth } from '../core/util.js';
-import { L, band } from '../world/river.js';
+import { L, band, still } from '../world/river.js';
 import { Weather, SEA } from './weather.js';
 
 const base = {
@@ -86,6 +86,11 @@ const hourOf = s => { let r = 5.8; for (const [q, h] of BEST) if (s >= q) r = h;
 const DAY = 400;
 export const HOLD = { h: null, w: null };
 
+/** 每一处的主色与点缀：[位置, 主色, 点缀, 其余颜色留几成] */
+const chroma = h => { const c = new THREE.Color(h), l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; return new THREE.Vector3(c.r - l, c.g - l, c.b - l).normalize(); };
+const BLUE = new THREE.Color('#3f62a4'), BLUEL = BLUE.r * 0.2126 + BLUE.g * 0.7152 + BLUE.b * 0.0722, TMP = new THREE.Color();
+const HUES = [[0, '#f0b880', '#f08aa8', 0.8], [90, '#f07a9c', '#5c86a8', 0.6], [400, '#f07a9c', '#6c98a0', 0.62], [470, '#5c9a58', '#5c9a80', 0.7], [610, '#5c9a58', '#5c9a80', 0.7], [670, '#d0a060', '#7a9a60', 0.7], [750, '#f08a50', '#f07a90', 0.62], [850, '#f0708c', '#5a9a70', 0.6], [990, '#f0708c', '#d09050', 0.66], [1080, '#4a6cb0', '#ff9440', 0.5], [1310, '#4a6cb0', '#ff9440', 0.5], [1420, '#ff8038', '#3c5ca4', 0.66], [1510, '#f07c38', '#5c78a0', 0.6], [1680, '#f07c38', '#c8a470', 0.55], [1760, '#d03038', '#8098c8', 0.45], [2030, '#d03038', '#8098c8', 0.5], [2130, '#3c58a8', '#ffa050', 0.62], [2330, '#4c60b0', '#a888d8', 0.8]].map(([s, a, b, m]) => [s, chroma(a), chroma(b), m]);
+
 /** 环境：河段 × 时辰 × 天气，处处连续 */
 export class Env {
   constructor(engine, water) { this.engine = engine; const w = water.u, p = engine.post; this.cur = {}; for (const k in P[0][1]) { const v = P[0][1][k]; this.cur[k] = v.isColor ? v.clone() : v; }
@@ -111,11 +116,13 @@ export class Env {
     if (p.snow > 0.05) { /* 雪地把天光托亮，夜里也是青白的 */ c.amb.lerp(SNOWAMB[N > 0.5 ? 1 : 0], 0.3 * p.snow); { const lowSun = hump(this.hour, 5.8, 1.6) * p.snow; c.exposure = lerp(c.exposure, Math.min(c.exposure, 1.08), p.snow * day) * (1 - 0.16 * lowSun); /* 正午的雪最亮：压一压直射的光，留住雪面的层次 */ const hi = p.snow * day * (1 - lowSun); c.light.multiplyScalar(1 - 0.3 * hi); c.bloom *= 1 - 0.45 * hi; c.exposure *= 1 - 0.1 * hi; c.bloom *= 1 - 0.5 * lowSun; c.glow *= 1 - 0.45 * lowSun; } c.sat = lerp(c.sat, 0.98, p.snow * 0.7); }
     c.fly = smooth(0.45, 0.9, N) * (1 - clamp(p.snow * 2)) * (0.25 + 0.75 * band(s, 60, 1290, 60));
     { const lo = band(s, 700, 1010, 40) * day; c.exposure *= 1 - 0.18 * lo; c.bloom *= 1 - 0.6 * lo; c.light.multiplyScalar(1 - 0.16 * lo); }
-    c.fly = Math.max(c.fly, 0.9 * w[1] * smooth(0.45, 0.9, N)); this.wx.paint(c, s);
+    c.fly = Math.max(c.fly, 0.9 * w[1] * smooth(0.45, 0.9, N)); this.hue(s); { /* 芦苇月夜只要蓝和一点橙：把暮色里的紫收一收，明暗不变 */ const k = 0.85 * band(s, 1070, 1300, 50) * smooth(0.3, 0.8, N); if (k > 0.01) for (const q of ['top', 'mid', 'low', 'deep', 'shallow', 'amb', 'light']) { const o = c[q], l = o.r * 0.2126 + o.g * 0.7152 + o.b * 0.0722; TMP.copy(BLUE).multiplyScalar(l / BLUEL); o.lerp(TMP, k * (q === 'light' ? 0.4 : q === 'low' ? 0.45 : 1)); } } this.wx.paint(c, s); { /* 空水处多一层薄雾，远处退得更淡 */ const e = still(s); c.mist += 0.22 * e; c.hill += 0.12 * e; }
     if (k2 > 0.001) { /* 零点的夜色，盖过此处的天光；雨雪花叶还是这里的 */ const n = this.tg; this.time(23.6, n); for (const k in c) { if (/^(snow|frost|rain|wet|petal|leaf|flake|fly|dust|wind|mist|mistH|mirror|wave)$/.test(k)) continue; if (c[k].isColor) c[k].lerp(n[k], k2); else c[k] = lerp(c[k], n[k], k2); } }
   }
   time(h, c) { h = ((h % 24) + 24) % 24; let i = T.length - 1; while (i >= 0 && T[i][0] > h) i--; const a = T[(i + T.length) % T.length], b = T[(i + 1) % T.length], h0 = i < 0 ? a[0] - 24 : a[0], h1 = i + 1 >= T.length ? b[0] + 24 : b[0]; mixTo(c, a[1], b[1], clamp((h - h0) / (h1 - h0))); }
   sample(s, c) { let i = P.length - 1; while (i > 0 && P[i][0] > s) i--; const [s0, a] = P[i], [s1, b] = i + 1 < P.length ? P[i + 1] : [P[0][0] + L, P[0][1]]; mixTo(c, a, b, clamp((s - s0) / (s1 - s0))); }
+  /** 此处的主色交给调色那一步：不多画任何东西 */
+  hue(s) { let i = HUES.length - 1; while (i > 0 && HUES[i][0] > s) i--; const a = HUES[i], b = HUES[(i + 1) % HUES.length], s1 = i + 1 < HUES.length ? b[0] : L, k = smooth(0, 1, (s - a[0]) / (s1 - a[0])), p = this.engine.post; p.uKeepA.value.lerpVectors(a[1], b[1], k).normalize(); p.uKeepB.value.lerpVectors(a[2], b[2], k).normalize(); p.uMute.value = lerp(a[3], b[3], k); }
   /** 雨要来了：好让天色先暗下来、雨点先落几颗 */
   rainAt() { return Math.max(this.cur.rain, 0.9 * this.wx.pre * (1 - clamp(this.pl.snow * 3))); }
   apply() { const c = this.cur, en = this.engine; en.wantShadow = c.shadow; en.rayK = c.ray; en.post.uAO.value = en.noAO ? 0 : c.ao; en.rayDir = c.moonEl > 0.02 && c.moonA > 0.5 && c.sunEl < 0.05 ? skyU.uMoonDir.value : null; for (const k in this.map) { const u = this.map[k]; if (c[k].isColor) u.value.copy(c[k]); else u.value = c[k]; } G.uFogC.value.set(c.fogP, c.fogN, c.hill, c.steam); G.uCurt.value.set(c.curt, c.curtAz, c.curtW); G.uSunDir.value.copy(dir(c.sunAz, c.sunEl)); G.uLightDir.value.copy(dir(c.lightAz, c.lightEl)); skyU.uMoonDir.value.copy(dir(c.moonAz, c.moonEl)); }

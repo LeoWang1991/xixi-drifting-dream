@@ -77,7 +77,7 @@ export class Floats {
       { /* 船身是实的：灯和纸船贴着船舷滑开，不会穿进船里 */ const ex = b.x - boat.pos.x, ez = b.z - boat.pos.z, f = boat.fwd, u = ex * f.x + ez * f.z, v = -ex * f.z + ez * f.x, m = 0.42 * b.s, H = 4.15 + m; if (Math.abs(u) < H && !(boat.lift > 0.5)) { const w = (0.98 * Math.sqrt(Math.max(0, 1 - (u / H) ** 2 * 0.92)) + m) , q = Math.abs(v); if (q < w) { const g = Math.sign(v || Math.sin(p)) * (w - q); b.x += -f.z * g; b.z += f.x * g; } } for (const o of blk) { const qx = b.x - o.x, qz = b.z - o.z, d = Math.hypot(qx, qz), R = o.r - 0.6 + m; if (d < R && d > 0.01) { b.x = o.x + qx / d * R; b.z = o.z + qz / d * R; } } }
       b.w = damp(b.w, Math.sin(t * 0.13 + p) * 0.12 + Math.sin(t * 0.31 + p * 2.1) * 0.09, 0.5, dt); b.yaw += b.w * dt; }
     this.b = this.b.filter(b => !(b.dead && b.k < 0.03) && b.z < boat.pos.z + 60);
-    const L = this.l; L.set(this.b.map(b => ({ x: b.x, y: 0.015 + Math.sin(t * 1.25 + b.ph) * 0.03 + b.gl * 0.05, z: b.z, s: b.s * b.k, ry: b.yaw, rx: Math.sin(t * 0.83 + b.ph * 1.3) * 0.06, rz: Math.sin(t * 1.07 + b.ph) * 0.08, g: b.g + b.gl * 1.6 }))); const cc = this._c ??= new THREE.Color(); for (let i = 0; i < this.b.length; i++) L.m.setColorAt(i, cc.set(this.b[i].c)); L.m.instanceColor.needsUpdate = true;
+    const L = this.l; L.set(this.b.map(b => ({ x: b.x, y: 0.015 + Math.sin(t * 1.25 + b.ph) * 0.03 + b.gl * 0.05, z: b.z, s: b.s * b.k, ry: b.yaw, rx: Math.sin(t * 0.83 + b.ph * 1.3) * 0.06, rz: Math.sin(t * 1.07 + b.ph) * 0.08, g: b.g * (0.45 + 0.55 * smooth(-62, -16, b.z - boat.pos.z)) + b.gl * 1.6 }))); const cc = this._c ??= new THREE.Color(); for (let i = 0; i < this.b.length; i++) L.m.setColorAt(i, cc.set(this.b[i].c)); L.m.instanceColor.needsUpdate = true;
   }
 }
 

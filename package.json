@@ -1,7 +1,9 @@
 {
   "name": "manchuan-qingmeng",
-  "version": "5.8.0",
+  "version": "5.9.0",
   "private": true,
+  "license": "CC-BY-4.0",
+  "author": "caozenx",
   "type": "module",
   "description": "游船清梦 — 一叶小舟，碰到什么，什么就响",
   "scripts": {

@@ -291,3 +291,6 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 /* 同游 */
 .tog .sheet{width:min(560px,calc(100*var(--vw) - 28px))}.tog p{margin:6px 0 12px;font-size:16px;line-height:1.75}.tog .t1 .en,.tog .t2 .en{display:block;white-space:normal;margin-top:4px;font-size:12.5px;line-height:1.5;opacity:.7}.tog .t2{font-size:13px;opacity:.72;margin:10px 0 0}.tog .ln{font:13px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;user-select:text;-webkit-user-select:text;padding:9px 12px;background:rgba(60,40,20,.07);border-radius:6px}.tog .ln:empty{display:none}.tog .q{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center}.tog .lnk{color:#2a2622!important;text-shadow:none!important;white-space:nowrap}.narrow .tog .lnk{font-size:22px!important;padding:14px 12px!important}
 #ui:has(.roll.on) :is(.moor,.hour,.crew,.hint){opacity:0!important;pointer-events:none!important}
+
+/* 久不动：界面退到景后面 */
+.bar,.moor,.crew,.stick{will-change:auto}#ui.faint .bar.on,#ui.faint .moor.on,#ui.faint .crew.on{opacity:0;transition:opacity 3.2s}

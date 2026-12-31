@@ -366,6 +366,10 @@ export function solidMaterial() {
       #endif
       float ey=vFx.y, bed=0.; if(ey<-9.){ bed=floor(-ey*.1); ey+=bed*10.; } /* 十位是几更熄灯 */ float em=ey<0.?-ey*(.06+.94*uNight)*(bed<.5?1.:1.-.94*smoothstep(bed*.1-.012,bed*.1+.012,uLate)):ey; vec3 e=vC*em*g*fl;
       c=mix(c,c*.4+e,step(.001,em)*min(1.,em*3.));
+      #ifdef FAR
+      /* 远山是墨：越远越不见草木石纹，只剩一层比一层浅的淡墨，山脚化进雾里 */
+      { float fd=distance(vW,uCamPos), ik=smoothstep(150.,520.,fd), ly=dot(c,vec3(.3,.6,.1)); vec3 pale=mix(uSkyLow,uSkyMid,.55), ink=mix(uInkCol,pale,.34+.44*smoothstep(260.,1000.,fd)); c=mix(c,ink*(.8+.5*ly),ik*.85); c=mix(c,pale,.62*exp(-max(vW.y,0.)/(10.+fd*.035))*smoothstep(110.,360.,fd)); }
+      #endif
       vec3 f=applyFog(c,vW);
       f=mix(f,max(f,e*.75),step(.001,em)*g*(1.-smoothstep(uFar*.5,uFar*.8,distance(vW,uCamPos))));
       gl_FragColor=vec4(f,1.);
