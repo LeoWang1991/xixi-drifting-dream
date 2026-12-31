@@ -55,14 +55,14 @@ ${NOISE}
    船尾过去以后沿着真正走过的路（uTrk：x,z,何时）慢慢回来，快慢各不相同 */
 struct Hull { vec2 pu; float sk; float age; float lx; vec2 rt; vec2 fw; float lz; };
 Hull hullAt(vec2 o,float r){
-  vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); Hull H=Hull(vec2(0.),0.,99.,99.,vec2(-fw.y,fw.x),fw,dot(d,fw)); if(uHull.w<.5||dot(d,d)>2300.) return H;
+  vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); Hull H=Hull(vec2(0.),0.,99.,99.,vec2(-fw.y,fw.x),fw,dot(d,fw)); if(r<0.||uHull.w<.5||dot(d,d)>2300.) return H; /* r<0：盆里的，不归河管 */
   H.lx=dot(d,H.rt); float e=0.;
   if(H.lz>-3.4){ H.age=0.; e=smoothstep(5.2+r*1.1,3.2+r*.6,H.lz); }
   else { float best=36.; for(int i=0;i<13;i++){ vec2 a=uTrk[i].xy, ab=uTrk[i+1].xy-a; float L2=dot(ab,ab); if(L2<.01) continue; float t=clamp(dot(o-a,ab)/L2,0.,1.); vec2 q=o-a-ab*t; float dd=dot(q,q); if(dd<best){ best=dd; vec2 f=-ab/sqrt(L2); H.fw=f; H.rt=vec2(-f.y,f.x); H.lx=dot(q,H.rt); H.age=uTime-mix(uTrk[i].z,uTrk[i+1].z,t); } }
     if(best>=36.) return H; float T=4.6+3.4*fract(sin(dot(o,vec2(12.9,78.2)))*437.5), k=clamp((H.age-.25)/T,0.,1.); e=1.-k*k*(3.-2.*k); }
   float c=clamp(H.lx/.3,-1.,1.); H.pu=H.rt*c*max((1.24+r*1.1)*e-abs(H.lx),0.); H.sk=(1.-c*c)*e; return H; }
 // 荷的杆：根在泥里不动，风和船推着上头走。L=(晃动x,z, 离船多近要让, 高)
-vec2 leanOf(vec2 o,vec4 L,Hull H){ float h=L.w, ph=o.x*1.7+o.y*2.3; vec2 g=vec2(sin(uTime*.8+o.y*.4)+.45*sin(uTime*1.7+ph),.7*sin(uTime*1.05+o.x*.5)+.35*cos(uTime*1.9+ph))*.055*uWind*(.5+h*.6); g+=L.xy*(.3+.25*h);
+vec2 leanOf(vec2 o,vec4 L,Hull H){ if(L.z<0.) o=vec2(L.z*3.,0.); /* 盆栽跟着船走，摇摆的节拍不能跟着位置变 */ float h=L.w, ph=o.x*1.7+o.y*2.3; vec2 g=vec2(sin(uTime*.8+o.y*.4)+.45*sin(uTime*1.7+ph),.7*sin(uTime*1.05+o.x*.5)+.35*cos(uTime*1.9+ph))*.055*uWind*(.5+h*.6); g+=L.xy*(.3+.25*h);
   if(H.age>30.) return g; float near=smoothstep(3.4,.6,abs(H.lx)), fr=fract(ph*.37); /* 立起来以后再悠悠晃两三下 */ float w=smoothstep(1.2,4.2,H.age)*exp(-max(H.age-4.,0.)*.26)*near, a=H.age*(1.15+.45*fr)+ph;
   g+=H.pu+H.rt*(.17*sin(a)*w)+H.fw*(.08*cos(a*.83)*w+.18*(H.age>0.?exp(-H.age*.8):smoothstep(4.,0.,abs(H.lz-1.)))*near*clamp(uHull.w-1.,0.,1.)); return g; }
 float bendT(float y,float h){ float f=clamp((y+1.5)/(h+1.5),0.,1.); return f*mix(f,1.,.35); }

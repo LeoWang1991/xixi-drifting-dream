@@ -1,0 +1,4 @@
+// 开屏版本号看不看得见、在不在角落：node tests/ver.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+for (const [n, w, h] of [['desk', 1280, 720], ['phone', 390, 844]]) { const p = await br.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => console.log(e.message)); await p.goto(`file://${process.cwd()}/dist/index.html`); await p.waitForSelector('.title.on', { timeout: 40000 }); await p.waitForTimeout(5000); console.log(n, await p.evaluate(() => { const e = document.querySelector('.ver'), r = e.getBoundingClientRect(); return [e.textContent, r.x | 0, r.y | 0, r.width | 0].join(' '); })); await p.screenshot({ path: `tests/out/ver_${n}.png` }); await p.close(); } await br.close();
