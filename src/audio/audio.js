@@ -118,7 +118,8 @@ export class Audio {
   setKey(k) { this.want = k; }
   deg(d, oct = 0) { const S = this.S, m = MODES[S.mode], o = Math.floor(d / 5); return S.root + m[((d % 5) + 5) % 5] + 12 * (o + oct); }
   gliss(up = true, n = 9, v = 0.14, kind = 'harp', gap = 0.075) { if (!this.on) return; const t = this.ctx.currentTime; for (let i = 0; i < n; i++) this.inst(kind, this.deg(up ? i + 3 : n + 2 - i), { t: t + i * gap + i * i * 0.002, v: v * (0.55 + 0.45 * i / n), pan: -0.5 + i / n }); }
-  string(i, v = 0.6) { this.inst('zheng', this.deg(i), { v: v * 0.7, pan: -0.4 + i * 0.09 }); }
+  /** 第 i 根弦，按在第 k 个徽位：每往右一格高一个音，都落在五声里 */
+  string(i, v = 0.6, k = 0) { this.inst('zheng', this.deg(i + k), { v: v * 0.7, pan: -0.4 + i * 0.09 }); }
 
   tick(dt = 0.016) {
     this.energy *= Math.exp(-dt * 1.4); if (!this.on) return; const c = this.ctx, now = c.currentTime, r = this.seed; if (c.state !== 'running') { this.wakeT = (this.wakeT || 0) + dt; if (this.wakeT > 1.5) { this.wakeT = 0; this.wake(); } return; }

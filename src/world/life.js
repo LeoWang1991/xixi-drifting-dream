@@ -88,7 +88,7 @@ export class Birds {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uE: { value: emis } }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`attribute vec4 iA,iD; attribute float aW; varying vec3 vW,vC; varying float vS,vQ;
       void main(){ vC=color; float f=iD.w; vQ=f; vec3 p=position*iA.w; float open=clamp(f*3.,0.,1.); float a=sin(iD.w>.0?uTime*7.*(.8+f*.4)+iA.x:0.)*.75*open; float ww=abs(aW); p.y+=sin(a)*ww*iA.w+max(ww-.6,0.)*cos(uTime*7.+iA.x)*.3*open*iA.w; p.x=mix(sign(aW)*.09*iA.w*step(.01,ww)+position.x*iA.w*(1.-step(.01,ww)),p.x*cos(a),open); if(open<.5&&ww>.01) p.z+=ww*.35*iA.w;
         vec3 F=normalize(iD.xyz+vec3(0.,0.,1e-4)); vec3 R=normalize(cross(vec3(0.,1.,0.),F)); vec3 U=cross(F,R); vec3 w=iA.xyz+R*p.x+U*p.y-F*p.z; vW=w; vS=.75+.25*cos(a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: COMMON + FADE + `uniform float uE; varying vec3 vW,vC; varying float vS,vQ; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard; vec3 c=vC*(uAmbCol*.8+uLightCol*.7)*vS+vC*uE+vC*pointLights(vW,vec3(0.,1.,0.)); gl_FragColor=vec4(applyFog(c,vW),1.); }` }));
+      fragmentShader: COMMON + FADE + `uniform float uE; varying vec3 vW,vC; varying float vS,vQ; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=smoothstep(1.5,4.5,distance(vW,uCamPos))) discard; if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard; vec3 c=vC*(uAmbCol*.8+uLightCol*.7)*vS+vC*uE+vC*pointLights(vW,vec3(0.,1.,0.)); gl_FragColor=vec4(applyFog(c,vW),1.); }` }));
     this.mesh.frustumCulled = false; this.n = n; this.size = size; this.b = Array.from({ length: n }, () => ({ p: V3(0, -50, 0), v: V3(0, 0, 1), f: 0, mode: 'off', t: 0, s: size, ph: Math.random() * TAU }));
   }
   /** 栖息在水面/滩上 */
@@ -102,7 +102,8 @@ export class Birds {
     if (b.mode === 'circle') { const a = b.sp * t + b.ph; const x = b.c.x + Math.cos(a) * b.R, z = b.c.z + Math.sin(a) * b.R, y = b.h + Math.sin(a * 2 + b.ph) * 3; b.v.set(-Math.sin(a) * Math.sign(b.sp), 0, Math.cos(a) * Math.sign(b.sp)); b.p.set(x, y, z); }
     if (b.mode === 'line') { b.p.addScaledVector(b.v, dt); b.f = 0.18; if ((b.life -= dt) < 0) { b.mode = 'off'; b.p.y = -50; } }
     if (b.mode === 'flit') { const k = t * 0.9 + b.ph * 7, x = b.o.x + Math.sin(k * 0.7) * 1.6 + Math.sin(k * 2.3) * 0.5, z = b.o.z + Math.cos(k * 0.6) * 1.6 + Math.cos(k * 1.9) * 0.5, y = b.o.y + Math.sin(k * 1.7) * 0.45 + Math.sin(k * 6) * 0.08; b.v.set(x - b.p.x, 0, z - b.p.z).multiplyScalar(30); b.p.set(x, y, z); b.f = 1.25; }
-    this.A.setXYZW(i, b.p.x, b.p.y, b.p.z, b.s); const L = b.v.length() || 1; this.D.setXYZW(i, b.v.x / L, b.v.y / L, b.v.z / L, b.mode === 'perch' || b.mode === 'wait' || b.mode === 'off' ? 0 : b.f); }); this.A.needsUpdate = this.D.needsUpdate = true; }
+    /* 离镜头近了就往旁边和高处让，不贴着脸飞过去；绕过之后慢慢回到原路 */ let ox = 0, oy = 0, oz = 0; if (b.mode !== 'perch' && b.mode !== 'off' && b.s > 0.2) { const e = G.uCamPos.value, dx = b.p.x - e.x, dy = b.p.y - e.y, dz = b.p.z - e.z, d = Math.hypot(dx, dy, dz), w = clamp(1 - d / 11); if (w > 0) { const h = Math.hypot(dx, dz) || 1; ox = dx / h * w * 7; oz = dz / h * w * 7; oy = w * 4; } }
+    this.A.setXYZW(i, b.p.x + ox, b.p.y + oy, b.p.z + oz, b.s); const L = b.v.length() || 1; this.D.setXYZW(i, b.v.x / L, b.v.y / L, b.v.z / L, b.mode === 'perch' || b.mode === 'wait' || b.mode === 'off' ? 0 : b.f); }); this.A.needsUpdate = this.D.needsUpdate = true; }
 }
 
 export class Lamps {

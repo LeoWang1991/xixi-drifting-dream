@@ -1,0 +1,4 @@
+// 过寺时钟声：河上哪里响、隔几秒、多响：node tests/bell.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+await Promise.all([1490, 1800].map(async s => { const p = await br.newPage({ viewport: { width: 320, height: 200 } }); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=${s}`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length); console.log(s, await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } const O = []; let T = 0; g.audio.bell = v => O.push(`${T.toFixed(0)}s@${g.s | 0}m:${v.toFixed(2)}`); const s1 = g.s + 200; for (; g.s < s1 && T < 120; T += 1 / 30) { g.step(1 / 30); if ((T * 30 | 0) % 60 === 0) await new Promise(r => setTimeout(r)); } return O.join('  '); })); await p.close(); })); await br.close();

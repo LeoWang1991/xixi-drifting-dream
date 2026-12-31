@@ -10,11 +10,19 @@ Works on desktop and mobile. Headphones recommended.
 
 [![Star Lake](docs/star-lake.jpg)](https://hk-l.7760442.xyz/boat/)
 
-- **One endless river.** Ten landscapes joined into a loop of about fourteen minutes. Season, weather and time of day change as you travel, with no scene cuts.
-- **Everything is an instrument.** Lotus leaves, peach blossom, reeds, water lanterns and stars each have their own voice. Nearly all instruments and nature sounds are real recordings.
-- **You have company.** A tabby cat on the canopy, ducks that paddle out of your way and dive, turtles, frogs, deer, a snow leopard, and pandas asleep in the bamboo.
-- **Stop whenever you like.** Breathe along with a circle, play the zither, or keep the view as a picture.
-- **Generated in real time.** Three.js with hand-written shaders; models and textures are built in code. Phones get landscape mode, a joystick and tilt steering.
+## What you can do
+
+| | |
+|---|---|
+| ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes, with season, weather and time of day changing as you go. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
+| ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Ten strings across the water. Tap or sweep them; further right along a string sounds higher. At night, a distant flute sometimes answers. |
+| ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Keep the view as a picture, with the date and a red seal. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes, set the volume, or read the controls. |
+
+![Phone in landscape](docs/ui-phone.jpg)
+
+**On a phone**, use the joystick at the lower left, tap Tilt and hold steady for three seconds to steer by leaning the phone, or switch to landscape even with rotation locked.
+
+You have company on the way: a tabby cat on the canopy, ducks that paddle out of your way and dive, turtles, frogs, deer, a snow leopard, and two pandas asleep in the bamboo.
 
 ## Places
 
@@ -35,7 +43,9 @@ Works on desktop and mobile. Headphones recommended.
 | Steer | Hold on the water, or arrow keys / WASD | Hold on the water, use the joystick, or turn on tilt |
 | Look around, zoom | Right-drag, wheel | Two-finger drag, pinch |
 
-Let go and the boat finds its own way down the river. Space stops it. Four or more notes in a row fold into a paper boat; when you reach Star Lake, those boats sing your phrases back to you.
+Let go and the boat finds its own way down the river. Space stops it. The menu at the upper left starts open; click the little boat to fold it away. 音 (Music) turns the music off and leaves only wind and water.
+
+Graphics are generated in real time with Three.js and hand-written shaders; models and textures are built in code.
 
 ## Run it yourself
 

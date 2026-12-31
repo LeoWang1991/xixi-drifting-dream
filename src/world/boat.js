@@ -38,6 +38,7 @@ function indigo(gb, { x0, x1, y0, y1, z, sway = 0.5, seed = 3 }) {
 }
 const rgb = h => { const c = C(h); return [c.r, c.g, c.b]; };
 
+const ARM = 0.3, UP = V3(0, 1, 0), VA = V3(), VB = V3(), VC = V3(), QT = new THREE.Quaternion();
 export class Boat {
   constructor(scene) {
     this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt); scene.add(this.root);
@@ -90,8 +91,14 @@ export class Boat {
       add(blob(P, 0.026, (x, y, z) => { if (y > 1.36) { if (z < -0.055 && y < 1.44) return hair; return y > 1.56 || z > 0.03 ? hair : skin; } if (z < -0.095 && y > 1.27 && Math.abs(x) < 0.05) return hair; if (y < 0.1) return rgb('#3a2c22'); if (y > 0.87 && y < 0.97) return sash; const lap = z < 0 && Math.abs(x + (y - 1.15) * 0.45) < 0.028 && y > 0.95; return lap ? white : y < 0.16 ? dark : robe; }, { snow: 4, stroke: 0.15 }), this.man);
       const h = new GeoBuilder(); h.add(lathe([[0.5, 0], [0.47, 0.02], [0.24, 0.17], [0.08, 0.3], [0, 0.34]], 30), mat(0, 1.56, 0), C('#c09a5c'), { stroke: 0.5, snow: 4.9, shade: v => 0.86 + 0.2 * Math.abs(Math.sin(Math.atan2(v.z, v.x) * 15)) }); for (const q of [0.5, 0.33, 0.16]) h.add(new THREE.TorusGeometry(q, 0.011, 4, 30), mat(0, 1.56 + (0.5 - q) * 0.66, 0, Math.PI / 2), C('#8a6a38'), { snow: 4.6 }); this.hat = add(h.build(), this.man);
       const c = new GeoBuilder(); const r = rng(6); for (let l = 0; l < 3; l++) for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + l; const y = 1.34 - l * 0.36, R = 0.17 + l * 0.08; stick(c, V3(Math.cos(a) * R, y, Math.sin(a) * R * 0.85), V3(Math.cos(a) * (R + 0.16), y - 0.5, Math.sin(a) * (R + 0.16) * 0.85), 0.03, 0.045, C(r.pick(['#8a7040', '#a08448', '#786038'])), { n: 3, stroke: 0.4, snow: 4 }); } this.cape = add(c.build(), this.man); this.cape.visible = false;
-      this.arms = new THREE.Group(); this.man.add(this.arms); const A = []; for (const s of [-1, 1]) A.push(limb([s * 0.2, 1.22, 0], [s * 0.25, 1.0, 0.24], 0.075, 0.07, 0.04), limb([s * 0.25, 1.0, 0.24], [0.17 + s * 0.06, 0.97, 0.45], 0.075, 0.065, 0.04), el(0.17 + s * 0.06, 0.96, 0.52, 0.04, 0.04, 0.05, 0.02)); add(blob(A, 0.026, (x, y, z) => z > 0.485 ? skin : z > 0.43 ? white : robe, { snow: 4 }), this.arms); }
-    this.oar = new THREE.Group(); this.oar.position.set(0.12, 1.4, 3.47); this.tilt.add(this.oar); { const b = new GeoBuilder(); stick(b, V3(0, 0.35, -0.35), V3(0, -1.5, 1.75), 0.03, 0.035, C('#8a6238'), dry); const m = new THREE.Matrix4().compose(V3(0, -1.75, 2.03), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(0, -1.5, 1.75).normalize()), V3(0.17, 1.0, 0.035)); b.add(prim.box(), m, C('#8a6238'), dry); add(b.build(), this.oar); }
+      // 臂：上臂、前臂各一段，每帧由肩弯到手；手固定在橹柄上，永远握得住
+      const part = (r0, r1, L, cuff) => blob([limb([0, 0, 0], [0, L, 0], r0, r1, 0.03)], 0.022, (x, y) => cuff && y > L - 0.035 ? white : robe, { snow: 4 }), U = part(0.078, 0.066, ARM), F = part(0.066, 0.056, ARM - 0.02, 1);
+      this.arms = [-1, 1].map(sd => ({ sd, u: add(U), f: add(F), el: V3(), at: V3() }));
+      const fist = blob([el(0, 0, 0, 0.046, 0.046, 0.046, 0.02), ...[-0.033, -0.011, 0.011, 0.033].map(y => el(0.022, y, -0.03, 0.026, 0.0125, 0.024, 0.008)), limb([-0.03, 0.01, -0.02], [0.004, 0.045, -0.043], 0.014, 0.011, 0.01)], 0.0095, () => skin, { snow: 4 });
+    // 橹：支在船尾，柄伸到舟子身侧
+    this.oar = new THREE.Group(); this.oar.position.set(0.14, 1.02, 3.95); this.tilt.add(this.oar);
+      const top = V3(0.34, 0.6, -1.2), d = this.oarD = top.clone().normalize(), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d), b = new GeoBuilder(); stick(b, top.clone().addScaledVector(d, 0.05), d.clone().multiplyScalar(-2.85), 0.024, 0.036, C('#8a6238'), dry); b.add(prim.box(), new THREE.Matrix4().compose(d.clone().multiplyScalar(-3), q, V3(0.17, 1.05, 0.035)), C('#8a6238'), dry); b.add(new THREE.TorusGeometry(0.045, 0.013, 5, 12), new THREE.Matrix4().compose(V3(), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2)), V3(1, 1, 1)), C('#c8a868'), dry); add(b.build(), this.oar);
+      for (const a of this.arms) { a.grip = top.clone().addScaledVector(d, a.sd < 0 ? -0.07 : -0.3); const m = add(fist, this.oar); m.position.copy(a.grip); m.quaternion.copy(q); if (a.sd < 0) m.rotateY(2.6); } }
     this.initGuests(add);
     this.pos = this.root.position; this.yaw = 0; this.speed = 0; this.turn = 0; this.vel = V3(); this.phase = 0; this.rowing = 0; this.lift = 0; this.bank = 0; this.maxSpeed = 7;
   }
@@ -107,6 +114,14 @@ export class Boat {
   welcome(id, instant) { const q = this.guests[id]; if (!q || q.on) return false; q.on = true; q.k = instant ? 1 : 0; q.g.visible = true; return true; }
   get fwd() { return V3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
   place(x, z, yaw = 0) { this.pos.set(x, 0, z); this.yaw = yaw; this.speed = 0; this.turn = 0; this.lift = 0; }
+  /** 两臂：肩在身上，手在橹上，肘往外往下弯 */
+  reach() {
+    this.man.updateMatrix(); this.oar.updateMatrix(); for (const a of this.arms) {
+      const S = a.at.set(a.sd * 0.19, 1.2, 0).applyMatrix4(this.man.matrix), H = VA.copy(a.grip).applyMatrix4(this.oar.matrix), D = VB.subVectors(H, S), L = D.length(), k = Math.max(1, L / (ARM * 1.96)), l = ARM * k; D.divideScalar(L); H.addScaledVector(D, -0.02);
+      const P = VC.set(a.sd * 0.75, -1, 0.35).applyQuaternion(this.man.quaternion); P.addScaledVector(D, -P.dot(D)).normalize(); a.el.copy(S).addScaledVector(D, L / 2).addScaledVector(P, Math.sqrt(Math.max(0, l * l - L * L / 4)));
+      for (const [m, p, e] of [[a.u, S, a.el], [a.f, a.el, H]]) { m.position.copy(p); VB.subVectors(e, p); const n = VB.length(); m.quaternion.setFromUnitVectors(UP, VB.divideScalar(n)); m.scale.set(1, n / ARM, 1); }
+    }
+  }
   /** steer: 目标航向(弧度)|null, thr: 0..1 */
   update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false, helm = 0 }) { // own：有人在掌舵，船头只听他的
     const target = thr < 0 ? thr * 1.7 : Math.max(thr * this.maxSpeed, drift);
@@ -126,7 +141,7 @@ export class Boat {
     this.root.rotation.y = this.yaw; this.tilt.rotation.z = Math.sin(t * 0.8) * 0.018 + this.bank; this.tilt.rotation.x = Math.sin(t * 0.93 + 2) * 0.012 + this.speed * 0.0022 + (this.pitch || 0);
     // 摇橹
     this.rowing = damp(this.rowing, Math.abs(thr) > 0.05 ? 1 : 0, 1.6, dt); this.phase += dt * (1.3 + this.speed * 0.18) * (0.15 + this.rowing); const s = Math.sin(this.phase);
-    this.oar.rotation.set(0, s * 0.3 * (0.2 + this.rowing), s * 0.22 * this.rowing); this.arms.rotation.y = s * 0.2 * (0.2 + this.rowing); this.man.rotation.y = s * 0.09 * this.rowing; this.man.rotation.x = -0.03 - 0.05 * this.rowing * Math.cos(this.phase);
+    const go = 0.2 + this.rowing, sw = Math.cos(this.phase); this.oar.quaternion.setFromAxisAngle(UP, s * 0.085 * go).multiply(QT.setFromAxisAngle(this.oarD, sw * 0.3 * this.rowing)); this.man.rotation.set(-0.03 - 0.03 * this.rowing * sw, -0.75 + s * 0.13 * go, -s * 0.05 * go); this.reach();
     this.lantern.rotation.set(Math.sin(t * 1.3) * 0.08 - this.speed * 0.012, 0, Math.sin(t * 1.02 + 1) * 0.1 - this.turn * 0.25); this.pet.update(dt, t); this.plush.visible = this.pet.env.snow > 0.2; this.small.forEach((g, i) => g.rotation.set(Math.sin(t * 1.5 + i * 2) * 0.09, 0, Math.sin(t * 1.2 + i) * 0.1 - this.turn * 0.2));
     // 涟漪
     if (water && this.lift < 0.25) {

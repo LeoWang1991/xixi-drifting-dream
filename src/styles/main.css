@@ -114,7 +114,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .pan .body{overflow:auto;padding:8px 26px 24px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .chs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
 #ui .chs .ch{color:#fff8ea}#ui .chs .ch.wh{color:#23262c}
-.chs .ch{position:relative;height:min(calc(46*var(--vh)),340px);overflow:hidden;border-radius:2px;color:#fff;isolation:isolate;transition:transform .7s}
+.chs .ch{position:relative;height:min(calc(26*var(--vh)),220px);overflow:hidden;border-radius:2px;color:#fff;isolation:isolate;transition:transform .7s}
 .chs .ch:hover{transform:translateY(-5px)}
 .chs .ch::before{content:"";position:absolute;inset:0;background:var(--g);z-index:-1}
 .chs .ch .nm{position:absolute;top:16px;right:50%;transform:translateX(50%);writing-mode:vertical-rl;font:400 38px/1 var(--cao);text-shadow:0 2px 12px rgba(0,0,0,.35)}
@@ -214,3 +214,16 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 @media(prefers-reduced-motion:reduce){.title h1 .en{animation-duration:.01s}}
 .title h1 .en,.bar .x .en,.title .go .en,.title .tip .en{color:#fffaf0;opacity:.95;text-shadow:0 0 3px rgba(40,34,48,.75),0 1px 12px rgba(30,26,46,.7)}.title h1 .en{opacity:0}@keyframes enin{to{opacity:1;filter:blur(0)}}
 .narrow .pan h3 .en{display:block;margin:6px 0 0}
+
+.hint .en{display:block;margin-top:5px;font-size:13px;letter-spacing:.08em;opacity:.9;white-space:normal}
+.zen .o span{text-align:center}.zen .o span .en{display:block;margin-top:8px;font-size:13px;letter-spacing:.16em}
+.shot small .en{margin-left:.8em}
+/* —— 说明 —— */
+.guide{display:grid;grid-template-columns:1.25fr 1fr;gap:6px 40px;margin-top:22px;padding-top:4px;border-top:1px solid rgba(60,48,36,.16)}
+.guide h4{margin:16px 0 8px}.guide h4 .en{margin-left:10px;opacity:.6}
+.guide dl{margin:0}.guide dl>div{display:grid;grid-template-columns:5.2em 1fr;gap:10px;padding:5px 0;align-items:baseline}
+.guide dt{font-size:15px;color:#8a3a2c}.guide dd{margin:0;font-size:15px;line-height:1.5}.guide dd .en{display:block;margin-top:1px;opacity:.6;white-space:normal;letter-spacing:.03em}
+.guide .credits{grid-column:1/-1;margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(60,48,36,.12);font-size:12px;line-height:1.8}.guide .credits .en{margin-left:.8em}
+.guide section+section dl>div{grid-template-columns:2em 1fr}
+.touch .guide .pc,html:not(.touch) .guide .ph{display:none}
+.narrow .guide{grid-template-columns:1fr}
