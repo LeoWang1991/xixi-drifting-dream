@@ -67,7 +67,7 @@ export class Years {
   /** 每走满一圈问一次：这一圈有没有雾。隔得太久就一定来。雾只起一小段（一分钟出头），在哪儿起不一定 */
   lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fogIn = rr(120, 2100); s.noFog = 0; } }
   env(c) {
-    const k = this.k; if (k < 0.002) return; const e = smooth(0, 1, k); /* 夜雾灰蓝而暗，只剩灯；白天的雾是白的 */ c.low.lerp(this._fc ??= C('#2c3a4a'), 0.9 * e * clamp(c.night * 1.2)); c.amb.multiplyScalar(1 - 0.35 * e * clamp(c.night)); for (const n of ['top', 'mid']) c[n].lerp(c.low, 0.92 * e); c.sun.multiplyScalar(1 - 0.75 * e); c.fog = lerp(c.fog, 0.036, e); c.mist = lerp(c.mist, 1, e); c.cloud *= 1 - 0.8 * e; c.stars *= 1 - e; c.galaxy *= 1 - e; c.aurora *= 1 - e; c.rainbow *= 1 - e; c.moonA *= 1 - 0.95 * e; c.glow *= 1 - 0.8 * e; c.ray *= 1 - e; c.shadow *= 1 - 0.8 * e; c.glit *= 1 - 0.8 * e; c.night = Math.max(c.night, 0.5 * e); c.rain *= 1 - 0.6 * e; c.bloom = lerp(c.bloom, Math.max(c.bloom, 0.5), e); c.wind *= 1 - 0.5 * e; }
+    const k = this.k; if (k < 0.002) return; const e = smooth(0, 1, k); /* 夜雾灰蓝而暗，只剩灯；白天的雾是白的 */ c.low.lerp(this._fc ??= C('#2c3a4a'), 0.9 * e * clamp(c.night * 1.2)); c.amb.multiplyScalar(1 - 0.35 * e * clamp(c.night)); for (const n of ['top', 'mid']) c[n].lerp(c.low, 0.92 * e); c.sun.multiplyScalar(1 - 0.75 * e); c.fog = lerp(c.fog, 0.034, e); c.fogP = lerp(c.fogP, 1, e); c.fogN = lerp(c.fogN, 15, e); c.hill = lerp(c.hill, 0.85, e); c.mist = lerp(c.mist, 1, e); c.cloud *= 1 - 0.8 * e; c.stars *= 1 - e; c.galaxy *= 1 - e; c.aurora *= 1 - e; c.rainbow *= 1 - e; c.moonA *= 1 - 0.95 * e; c.glow *= 1 - 0.8 * e; c.ray *= 1 - e; c.shadow *= 1 - 0.8 * e; c.glit *= 1 - 0.8 * e; c.night = Math.max(c.night, 0.5 * e); c.rain *= 1 - 0.6 * e; c.bloom = lerp(c.bloom, Math.max(c.bloom, 0.5), e); c.wind *= 1 - 0.5 * e; }
   fog(dt, t, s) {
     const g = this.g, S = g.save, a = g.audio, b = g.boat; if (this.ps != null && g.mode === 'play') { let d = s - this.ps; if (d < -L / 2) d += L; if (S.fog > FOG) S.fog = FOG; if (d > 0 && d < 60) { if (S.fog > 0) S.fog = Math.max(0, S.fog - d); else if (S.fogIn > 0 && (S.fogIn -= d) <= 0) { S.fogIn = 0; S.fog = FOG; } } } this.ps = s;
     const on = S.fog > 0 && !g.alm.show ? 1 : 0; this.k += clamp(on - this.k, -dt / 20, dt / 20); g.stream.vis = this.k > 0.97 ? 165 : 1e9; if (this.k < 0.3) { if (a.B.b_frog && !on) delete a.B.b_frog; return; }
@@ -94,7 +94,7 @@ export class Years {
 
   update(dt, t, s) {
     const g = this.g; LIFE.laps = g.save.loops; this.fog(dt, t, s); this.echo(dt, s); this.bring(dt, s); this.smoke(dt);
-    /* 夜深了，水镇的窗一扇扇暗下去；过节的晚上不熄 */ const late = g.alm.year || g.alm.show ? 0 : s > 1340 && s < 1700 ? clamp((s - 1368) / 120) : 0; G.uLate.value = Math.abs(late - G.uLate.value) > 0.3 ? late : damp(G.uLate.value, late, 2, dt); if (late > 0.06 && late < 0.95 && g.mode === 'play' && (this.sh -= dt) < 0) { this.sh = rr(6, 13); g.audio.clack(rr(0.012, 0.03), rr(-0.7, 0.7)); }
+    /* 夜深了，水镇的窗一扇扇暗下去；过节的晚上不熄 */ const late = g.alm.year || g.alm.show ? 0 : (h => h > 21.5 ? clamp((h - 22.3) / 4.6) : h < 8 ? clamp((h + 1.7) / 4.6) : 0)(g.env.hour); G.uLate.value = Math.abs(late - G.uLate.value) > 0.3 ? late : damp(G.uLate.value, late, 2, dt); if (late > 0.06 && late < 0.95 && s > 1330 && s < 1560 && g.mode === 'play' && (this.sh -= dt) < 0) { this.sh = rr(6, 13); g.audio.clack(rr(0.012, 0.03), rr(-0.7, 0.7)); }
   }
 }
 void sOf;

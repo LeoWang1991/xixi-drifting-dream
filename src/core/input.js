@@ -12,8 +12,11 @@ export class Input {
     const up = e => { const m = view.xy(e); const q = this.p.get(e.pointerId); this.p.delete(e.pointerId); this.pd = 0; if (!this.p.size) this.hold = false; if (q && q.b === 0 && e.type === 'pointerup' && performance.now() - q.t < 320 && Math.hypot(q.x - q.sx, q.y - q.sy) < 12) this.taps.push({ x: m.x, y: m.y }); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom * (1 + Math.sign(e.deltaY) * 0.05), 0.6, 1.7); }, { passive: false });
-    addEventListener('keydown', e => { if (e.target.matches?.('input,textarea')) return; act(); const k = e.key.toLowerCase(); if ((k === ' ' || k === 'enter') && !e.target.matches?.('button')) { if (!this.space) this.presses++; this.space = true; e.preventDefault(); } if (k.startsWith('arrow')) e.preventDefault(); this.keys.add(k); this.onKey?.(k, e); });
-    addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === ' ' || k === 'enter') this.space = false; this.keys.delete(k); });
+    // 只有真在打字时才让开；拖过音量滑块后焦点还留在滑块上，方向键照样归船。按键看位置不看字符，中文输入法、大小写都不影响
+    const typing = e => { const t = e.target; return t.isContentEditable || t.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=button])'); };
+    const name = e => { const c = e.code || ''; return c.startsWith('Key') ? c.slice(3).toLowerCase() : c.startsWith('Arrow') ? c.toLowerCase() : e.key.toLowerCase(); };
+    addEventListener('keydown', e => { if (typing(e) || e.isComposing) return; if (e.metaKey || e.ctrlKey || e.altKey) { this.keys.clear(); return; } act(); const k = name(e); if ((k === ' ' || k === 'enter') && !e.target.matches?.('button')) { if (!this.space) this.presses++; this.space = true; e.preventDefault(); } if (k.startsWith('arrow')) { e.preventDefault(); if (e.target.matches?.('input')) e.target.blur(); } this.keys.delete(k); this.keys.add(k); this.onKey?.(k, e); });
+    addEventListener('keyup', e => { const k = name(e); if (k === ' ' || k === 'enter') this.space = false; this.keys.delete(k); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') this.keys.clear(); /* 按着 ⌘ 时系统不报别的键松开 */ });
     addEventListener('blur', () => { this.keys.clear(); this.space = false; this.hold = false; this.p.clear(); });
   }
   get idle() { return (performance.now() - this.last) / 1000; }
@@ -36,5 +39,6 @@ export class Input {
     addEventListener('deviceorientation', this.tf); this.tw = setTimeout(() => { if (ang == null) { this.tiltOff(); tell(-1); } }, 1800);
   }
   tiltOff() { clearTimeout(this.tw); if (this.tf) removeEventListener('deviceorientation', this.tf); this.tf = null; this.tilt = null; }
-  keyAxis() { const k = this.keys, h = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0), v = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0); return [h, v]; }
+  /** 相反的两个键都按着，听后按的那个 */
+  keyAxis() { let h = 0, v = 0; for (const k of this.keys) { if (k === 'd' || k === 'arrowright') h = 1; else if (k === 'a' || k === 'arrowleft') h = -1; else if (k === 'w' || k === 'arrowup') v = 1; else if (k === 's' || k === 'arrowdown') v = -1; } return [h, v]; }
 }

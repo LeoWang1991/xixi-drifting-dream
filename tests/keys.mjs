@@ -1,0 +1,9 @@
+// 按键会不会没反应：拖过滑块、⌘ 组合键、中文输入法、大写、停靠时。node tests/keys.mjs [网页]
+import { chromium } from 'playwright-core';
+const u = process.argv[2] || `file://${process.cwd()}/dist/index.html`, br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] }), p = await br.newPage({ viewport: { width: 700, height: 420 } }); await p.goto(u + '?dbg&s=300'); await p.waitForFunction(() => window.__g?.mode === 'play', null, { timeout: 40000 }); await p.waitForTimeout(500);
+const v = () => p.evaluate(() => __g.input.axis()[1]), ok = (n, a, x = '') => console.log(a ? 'PASS' : 'FAIL', n, x), hold = async (k, n) => { await p.keyboard.down(k); await p.waitForTimeout(120); const a = await v(); await p.keyboard.up(k); await p.waitForTimeout(60); const b = await v(); ok(n, a === 1 && b === 0, [a, b]); };
+await hold('w', '平常按 W'); await hold('ArrowUp', '平常按 ↑'); await hold('W', '大写锁定');
+await p.evaluate(() => __g.ui.openBook()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('input[type=range]').focus()); await hold('ArrowUp', '焦点在音量滑块上按 ↑'); await p.evaluate(() => document.querySelector('input[type=range]').focus()); await hold('w', '焦点在音量滑块上按 W');
+await p.evaluate(() => { document.activeElement.blur(); __g.ui.closeBook(); }); await p.evaluate(() => { const E = (t, key, code, m) => dispatchEvent(new KeyboardEvent(t, { key, code, metaKey: !!m })); E('keydown', 'Meta', 'MetaLeft', 1); E('keydown', 's', 'KeyS', 1); E('keyup', 'Meta', 'MetaLeft'); }); await hold('w', '⌘S 之后按 W');
+await p.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Process', code: 'KeyW' }))); ok('中文输入法下按 W', await v() === 1); await p.evaluate(() => dispatchEvent(new KeyboardEvent('keyup', { key: 'w', code: 'KeyW' }))); ok('松开', await v() === 0);
+await p.keyboard.down('s'); await p.keyboard.down('w'); ok('先按后退再按前进', await v() === 1); await p.keyboard.up('w'); await p.keyboard.up('s'); await br.close();

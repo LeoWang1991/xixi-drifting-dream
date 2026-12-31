@@ -21,7 +21,7 @@ export const G = {
   uFogD: { value: 0.004 }, uMistH: { value: 9 }, uMistA: { value: 0.6 },
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
+  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -45,21 +45,29 @@ float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i
 
 export const COMMON = /* glsl */`
 precision highp float;
-uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder,uLate; uniform vec2 uGust;
+uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder,uLate; uniform vec2 uGust; uniform vec4 uFogC; uniform vec3 uCurt;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
-uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
+uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec3 uTrk[14]; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
 ${NOISE}
 // 水面上的叶与花给船让路：o 为它的位置，r 为半径。船头前两三米开始往两边让，船尾过后慢慢合拢
-vec2 hullPush(vec2 o,float r){ if(uHull.w<.5) return vec2(0.); vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)), rt=vec2(-fw.y,fw.x); float lz=dot(d,fw), lx=dot(d,rt); float e=lz>0.?smoothstep(6.4,2.6,lz):smoothstep(-10.5,-3.4,lz); return rt*(lx<0.?-1.:1.)*max((1.32+r*.82)*e-abs(lx),0.); }
-/* 荷：杆从泥里弯起，越高弯得越多；花叶长在杆梢，跟着杆梢一起歪、一起落。L=(拨弄x,拨弄z,半径,高) o=杆梢 */
-vec2 leanOf(vec2 o,vec4 L){ float h=L.w, ph=o.x*1.7+o.y*2.3; vec2 g=vec2(sin(uTime*.8+o.y*.4)+.45*sin(uTime*1.7+ph),.7*sin(uTime*1.05+o.x*.5)+.35*cos(uTime*1.9+ph))*.055*uWind*(.5+h*.6); g+=L.xy*(.3+.25*h);
-  if(uHull.w<.5) return g; vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)), rt=vec2(-fw.y,fw.x); float lz=dot(d,fw), lx=dot(d,rt), sd=lx<0.?-1.:1.; if(lz>8.||lz<-24.||abs(lx)>5.) return g;
-  vec2 pu=hullPush(o,L.z); float near=smoothstep(3.4,.6,abs(lx)); /* 船尾过去后还要晃几下才站稳，各晃各的 */ float w=smoothstep(-3.,-6.,lz)*exp(min(0.,lz+5.)*.2)*near*(uHull.w-1.); float a=uTime*(2.5+.5*fract(ph))+ph;
-  g+=pu*1.28+rt*sd*(.34*sin(a)*w)+fw*(.16*cos(a*.83)*w+.22*smoothstep(4.,0.,abs(lz-1.))*near*(uHull.w-1.)); return g; }
+/* 船身让开整片叶子（连同起伏的叶边）；正对中线的压到船底下去，转弯时才不会从一侧跳到另一侧。
+   船尾过去以后沿着真正走过的路（uTrk：x,z,何时）慢慢回来，快慢各不相同 */
+struct Hull { vec2 pu; float sk; float age; float lx; vec2 rt; vec2 fw; float lz; };
+Hull hullAt(vec2 o,float r){
+  vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); Hull H=Hull(vec2(0.),0.,99.,99.,vec2(-fw.y,fw.x),fw,dot(d,fw)); if(uHull.w<.5||dot(d,d)>2300.) return H;
+  H.lx=dot(d,H.rt); float e=0.;
+  if(H.lz>-3.4){ H.age=0.; e=smoothstep(5.2+r*1.1,3.2+r*.6,H.lz); }
+  else { float best=36.; for(int i=0;i<13;i++){ vec2 a=uTrk[i].xy, ab=uTrk[i+1].xy-a; float L2=dot(ab,ab); if(L2<.01) continue; float t=clamp(dot(o-a,ab)/L2,0.,1.); vec2 q=o-a-ab*t; float dd=dot(q,q); if(dd<best){ best=dd; vec2 f=-ab/sqrt(L2); H.fw=f; H.rt=vec2(-f.y,f.x); H.lx=dot(q,H.rt); H.age=uTime-mix(uTrk[i].z,uTrk[i+1].z,t); } }
+    if(best>=36.) return H; float T=4.6+3.4*fract(sin(dot(o,vec2(12.9,78.2)))*437.5), k=clamp((H.age-.25)/T,0.,1.); e=1.-k*k*(3.-2.*k); }
+  float c=clamp(H.lx/.3,-1.,1.); H.pu=H.rt*c*max((1.24+r*1.1)*e-abs(H.lx),0.); H.sk=(1.-c*c)*e; return H; }
+// 荷的杆：根在泥里不动，风和船推着上头走。L=(晃动x,z, 离船多近要让, 高)
+vec2 leanOf(vec2 o,vec4 L,Hull H){ float h=L.w, ph=o.x*1.7+o.y*2.3; vec2 g=vec2(sin(uTime*.8+o.y*.4)+.45*sin(uTime*1.7+ph),.7*sin(uTime*1.05+o.x*.5)+.35*cos(uTime*1.9+ph))*.055*uWind*(.5+h*.6); g+=L.xy*(.3+.25*h);
+  if(H.age>30.) return g; float near=smoothstep(3.4,.6,abs(H.lx)), fr=fract(ph*.37); /* 立起来以后再悠悠晃两三下 */ float w=smoothstep(1.2,4.2,H.age)*exp(-max(H.age-4.,0.)*.26)*near, a=H.age*(1.15+.45*fr)+ph;
+  g+=H.pu+H.rt*(.17*sin(a)*w)+H.fw*(.08*cos(a*.83)*w+.18*(H.age>0.?exp(-H.age*.8):smoothstep(4.,0.,abs(H.lz-1.)))*near*clamp(uHull.w-1.,0.,1.)); return g; }
 float bendT(float y,float h){ float f=clamp((y+1.5)/(h+1.5),0.,1.); return f*mix(f,1.,.35); }
-void bendTip(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ vec2 d=leanOf(o.xz,L); float l=length(d), H=L.w+1.5; if(l<1e-4) return; vec2 u=d/l; float a=min(l*1.35/H,.95), c=cos(a), s=sin(a); vec3 k=vec3(u.y,0.,-u.x), v=w-o; v=v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); n=n*c+cross(k,n)*s+k*dot(k,n)*(1.-c); w=o+v+vec3(d.x,-min(l*l*.5/H,L.w*.55),d.y); }
-void bendStem(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ vec2 d=leanOf(o.xz,L); float H=L.w+1.5, f=bendT(w.y,L.w), q=clamp((w.y+1.5)/H,0.,1.), l=length(d); float ph=o.x*5.1+o.z*3.7; w.xz+=d*f+vec2(sin(ph),cos(ph))*.11*L.w*q*(1.-q); w.y-=min(l*l*.5/H,L.w*.55)*f*q; n.y-=dot(n.xz,d)*1.2/H*q; n=normalize(n); }
+void bendTip(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ Hull U=hullAt(o.xz,L.z); float sk=U.sk*(L.w+1.1); w.y-=sk; o.y-=sk; vec2 d=leanOf(o.xz,L,U); float l=length(d), H=L.w+1.5; if(l<1e-4) return; vec2 u=d/l; float a=min(l*1.35/H,.95), c=cos(a), s=sin(a); vec3 k=vec3(u.y,0.,-u.x), v=w-o; v=v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); n=n*c+cross(k,n)*s+k*dot(k,n)*(1.-c); w=o+v+vec3(d.x,-min(l*l*.5/H,L.w*.55),d.y); }
+void bendStem(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ Hull U=hullAt(o.xz,L.z); vec2 d=leanOf(o.xz,L,U); float H=L.w+1.5, f=bendT(w.y,L.w), q=clamp((w.y+1.5)/H,0.,1.), l=length(d); float ph=o.x*5.1+o.z*3.7; w.xz+=d*f+vec2(sin(ph),cos(ph))*.11*L.w*q*(1.-q); w.y-=min(l*l*.5/H,L.w*.55)*f*q+U.sk*(L.w+1.1)*f; n.y-=dot(n.xz,d)*1.2/H*q; n=normalize(n); }
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.);
   vec3 c=mix(uSkyLow,uSkyMid,smoothstep(0.,uMidH,h));
@@ -72,17 +80,35 @@ vec3 skyBase(vec3 d){
 vec3 underCol(float y){ return (uAmbCol*vec3(.13,.30,.34)+uLightCol*vec3(.03,.09,.09))*(.35+.95*smoothstep(-3.6,.2,y)); }
 /* 从水面斜斜落下来的光束 */
 vec3 underRay(vec3 v){ float k=(v.x*.8+v.z*.5)/(max(v.y,-.2)+1.15); float r=vn(vec2(k*11.+uTime*.10,2.3))*vn(vec2(k*23.-uTime*.16,7.1)); return (uLightCol*.42+uAmbCol*.12)*pow(r,1.8)*smoothstep(-.35,.55,v.y); }
+// 远处先看见的雨幕：天边斜斜垂下来的一片灰，uCurt = 浓淡、方位、宽窄
+vec3 curtain(vec3 c,vec3 d){
+  float az=atan(d.x,-d.z)-uCurt.y+d.y*.32, w=exp(-az*az/(uCurt.z*uCurt.z));
+  float st=.80+.14*vn(vec2(az*22.+uTime*.05,d.y*3.+uTime*.12))-.20*vn(vec2(az*6.,uTime*.03+3.));
+  return mix(c,mix(uSkyMid,uAmbCol,.6)*.66,clamp(uCurt.x*w*st*smoothstep(-.02,.03,d.y)*smoothstep(.40,.06,d.y),0.,.85));
+}
 vec3 applyFog(vec3 c,vec3 wp){
   vec3 v=wp-uCamPos; float d=length(v); v/=max(d,.001);
   if(uUnder>.5){ vec2 q=wp.xz*1.1+wp.y*.6; float ca=pow(1.-abs(vn(q+uTime*.5)-vn(q*1.3-uTime*.42+9.))*1.6,6.); c*=vec3(.55,.85,.9)*(1.+.9*max(ca,0.)*smoothstep(-3.6,-.4,wp.y)); return mix(c,underCol(uCamPos.y+v.y*min(d,9.)),1.-exp(-d*.10))+underRay(v)*(1.-exp(-d*.16)); }
-  float f=1.-exp(-d*uFogD);
-  float m=exp(-max(wp.y,0.)/uMistH)*smoothstep(25.,190.,d)*uMistA;
-  f=clamp(1.-(1.-f)*(1.-m),0.,1.);
-#ifndef FAR
+  // 雾有浓有淡：成片地飘（uFogC.x），近处留一圈清楚（.y），远山腰里另有几缕（.z）
+  float hy=max(wp.y,0.), n=smoothstep(.22,.78,vn(wp.xz*.023+vec2(uTime*.021,-uTime*.013)+hy*.045)), P=uFogC.x;
+  float f=1.-exp(-max(d-uFogC.y,0.)*uFogD*mix(1.,.35+1.25*n,P));
+  float m=exp(-hy/(uMistH*mix(1.,.45+.95*n,P)))*smoothstep(25.,190.,d)*uMistA*mix(1.,.5+.62*n,P);
+  float w=P*n*exp(-hy*.55)*smoothstep(12.+uFogC.y,52.+uFogC.y,d)*uMistA*.5;
+  f=clamp(1.-(1.-f)*(1.-m)*(1.-w),0.,1.);
+#ifdef FAR
+  { float az=atan(v.x,-v.z), q=vn(vec2(az*5.+uTime*.007,hy*.030-uTime*.004))*.62+vn(vec2(az*13.-uTime*.011,hy*.075+4.))*.38;
+    f=1.-(1.-f)*(1.-uFogC.z*smoothstep(.34,.66,q+.34*exp(-hy/34.)-.10*smoothstep(30.,110.,hy)));
+    // 雨后，山谷里一团一团的云气慢慢升起来
+    if(uFogC.w>.01){ float up=uTime*.045, k=vn(vec2(az*7.+3.,hy*.034-up))*.6+vn(vec2(az*17.,hy*.08-up*1.7))*.4; f=max(f,uFogC.w*smoothstep(.36,.60,k)*smoothstep(150.,30.,hy)); } }
+#else
   f=max(f,smoothstep(uFar*.5,uFar*.8,d));
 #endif
   vec3 fd=normalize(vec3(v.x,max(v.y,0.)*.6+.015,v.z));
-  return mix(c,skyBase(fd),f);
+  vec3 o=mix(c,skyBase(fd),f);
+#ifdef FAR
+  if(uCurt.x>.01) o=curtain(o,v);
+#endif
+  return o;
 }
 // 投影：旋转泊松采样的软阴影
 #ifdef attribute
@@ -341,7 +367,7 @@ export function leafMaterial(tex) {
       // 透光
       float back=pow(max(dot(normalize(vW-uCamPos),uLightDir),0.),3.);
       c+=base*uLightCol*back*1.1*(uShA>.01?.35+.65*shadowAt(vW,n*2.):1.);
-      c+=base*vFx.z*vB*.5;
+      c+=base*vFx.z*vB*mix(.14,.5,smoothstep(.1,.8,uNight));
       gl_FragColor=vec4(applyFog(c,vW),al);
     }`,
   });

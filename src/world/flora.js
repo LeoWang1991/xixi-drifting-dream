@@ -121,7 +121,7 @@ function padMaterial() {
       vL=position; vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); float tall=step(.3,iLean.w); vS=tall; vec3 nn=normalize(mat3(instanceMatrix)*normal), o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
       if(tall>.5) bendTip(w.xyz,nn,o,iLean); else { w.y+=sin(uTime*1.1+instanceMatrix[3].x*.8)*.012;
       #ifdef PUSH
-      vec2 pu=hullPush(o.xz,iLean.z); float l=length(pu); w.xz+=pu; if(l>.001){ vec2 dr=pu/l; float tl=min(l*.32,.42)*.25; w.y-=dot(w.xz-o.xz-pu,dr)*tl; nn.xz+=dr*tl; w.y+=min(l,1.)*.05; }
+      Hull U=hullAt(o.xz,iLean.z); vec2 pu=U.pu; w.y-=U.sk*1.1; float l=length(pu); w.xz+=pu; if(l>.001){ vec2 dr=pu/l; float tl=min(l*.32,.42)*.25; w.y-=dot(w.xz-o.xz-pu,dr)*tl; nn.xz+=dr*tl; w.y+=min(l,1.)*.05; }
       #endif
       }
       vN=normalize(nn); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,

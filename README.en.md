@@ -14,7 +14,7 @@ Works on desktop and mobile. Headphones recommended.
 
 | | |
 |---|---|
-| ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes, with season, weather and time of day changing as you go. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
+| ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
 | ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. Or choose Sleep for 20 or 40 minutes: the picture dims and the sound thins out until only rain is left. “Just listen” turns the picture off for one full lap; “Incense” burns at the stern for 25 minutes, then a bell. The boat breathes with you. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Ten strings across the water. Tap or sweep them; further right along a string sounds higher. At night, a distant flute sometimes answers. |
 | ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Keep the view as a picture, with the date and a red seal. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
 | ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Eight landings along the way: Peach Creek, the bamboo, the lotus pavilion, moonlit reeds, the teahouse, the maple temple, the snow temple and Star Lake. Pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
@@ -42,6 +42,12 @@ You have company on the way: a tabby cat on the canopy, ducks that paddle out of
 | | |
 |---|---|
 | ![Fog](docs/fog.jpg)<br>A patch of fog | ![Washing](docs/washing.jpg)<br>Taking in the washing at dusk |
+
+## Skies
+
+![The same places under different skies](docs/skies.jpg)
+
+Sunrise, day, sunset and night pass slowly on their own; clear skies, cloud, rain, snow and mist come and go, and any of them may meet any landscape, so no two loops are alike. Mist rises in the valleys after rain, thin cloud draws a halo around the moon, and snow glows blue on a clear night. Now and then there is a sun shower, or a curtain of rain seen from far away.
 
 ## Places
 

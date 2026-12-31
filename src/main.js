@@ -4,6 +4,7 @@ import './styles/fonts.css';
 import './styles/main.css';
 import { Game } from './game/game.js';
 import { setNow } from './game/almanac.js';
+import { HOLD } from './game/env.js';
 
 async function boot() {
   const el = document.getElementById('boot');
@@ -12,7 +13,7 @@ async function boot() {
   if (!gl) { el.innerHTML = '<p>此处水墨难以晕开<br><small>需要支持 WebGL2 的浏览器</small></p>'; return; }
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   try { await Promise.race([Promise.all([document.fonts.load('40px "Ma Shan Zheng"', '游船清梦'), document.fonts.load('40px "Zhi Mang Xing"', '游船清梦'), document.fonts.load('16px "LXGW WenKai"', '游船清梦')]).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 6000))]); } catch { /* 字体失败则用系统字体 */ }
-  const q = new URLSearchParams(location.search); if (q.has('now')) setNow(q.get('now')); const g = new Game(cv);
+  const q = new URLSearchParams(location.search); if (q.has('now')) setNow(q.get('now')); if (q.has('dbg')) { if (q.has('h')) HOLD.h = +q.get('h'); if (q.has('w')) HOLD.w = q.get('w'); } const g = new Game(cv);
   if (q.has('dbg')) { window.__g = g; window.__R = River; }
   if (q.has('manual')) g.manual = true;
   const c = q.get('s');

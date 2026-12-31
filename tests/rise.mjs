@@ -1,0 +1,6 @@
+// 船过去以后荷丛怎么立起来：镜头不动，每 1.2 秒一张。node tests/rise.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await br.newPage({ viewport: { width: 640, height: 400 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 500)));
+await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=850&h=9&w=`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length); await p.addStyleTag({ content: '#ui,#boot{display:none}' });
+await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } for (let i = 0; i < 150; i++) { g.step(1 / 30); if (i % 15 === 0) await new Promise(r => setTimeout(r)); } const b = g.boat; window.F = [b.pos.x - b.fwd.x * 2, b.pos.z - b.fwd.z * 2]; });
+for (let n = 0; n < 9; n++) { await p.evaluate(n => { const g = __g; if (n) for (let i = 0; i < 36; i++) g.step(1 / 30); const c = g.cam; c.position.set(F[0] + 4.2, 3.6, F[1] + 5.5); c.lookAt(F[0], 0.4, F[1] - 1); c.updateMatrixWorld(); g.engine.render(); }, n); await p.screenshot({ path: `tests/out/ri${n}.png` }); } console.log(errs); await br.close();

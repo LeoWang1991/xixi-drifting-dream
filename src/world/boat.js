@@ -125,13 +125,13 @@ export class Boat {
   /** steer: 目标航向(弧度)|null, thr: 0..1 */
   update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false, helm = 0 }) { // own：有人在掌舵，船头只听他的
     const target = thr < 0 ? thr * 1.7 : Math.max(thr * this.maxSpeed, drift);
-    this.speed = damp(this.speed, target, thr > 0 ? 0.55 : thr < 0 ? 0.9 : 0.4, dt);
+    const push = own && thr > 0 && target > this.speed; this.speed = damp(this.speed, target, push ? 0.8 : thr > 0 ? 0.55 : thr < 0 ? 0.9 : 0.4, dt); if (push) /* 有人撑一篙：起步就走，再慢慢加到顶 */ this.speed = Math.min(target, this.speed + (this.speed < 0 ? 5 : 2.4 * smooth(4.2, 1.2, this.speed)) * dt);
     if (own && steer != null) { /* 掌舵：打多少舵就按多快匀速转。船身八米长，每秒至多十六度，拐的是大弯 */ const d = angDiff(this.yaw, steer), w = helm ? -helm : clamp(d * 3, -1, 1); this.turn = damp(this.turn, w * 0.28, helm ? 8 : 6, dt); } else if (steer != null) { const d = angDiff(this.yaw, steer); this.turn = damp(this.turn, clamp(d * 0.9, -0.28, 0.28), 2.2, dt); } else this.turn = damp(this.turn, 0, 5, dt);
     this.yaw += this.turn * dt; const f = this.fwd; const v = this.speed * dt; let nx = this.pos.x + f.x * v, nz = this.pos.z + f.z * v; this.hit = 0;
     if (terrain && this.lift < 0.5) {
       // 沿岸轻轻推开，绝不“撞停”
       const px = nx + f.x * 3, pz = nz + f.z * 3; for (const [qx, qz, w] of [[nx, nz, 1], [px, pz, 0.8]]) { const h = terrain.height(qx, qz); if (h > -1.1) { const n = terrain.normal(qx, qz, 2.5); const k = clamp((h + 1.1) * 0.9, 0, 1) * 6 * dt * w; const l = Math.hypot(n.x, n.z) || 1; nx += n.x / l * k; nz += n.z / l * k; this.hit = Math.max(this.hit, clamp(h + 1.1)); const away = Math.atan2(-n.x, -n.z); if (!own) this.yaw += clamp(angDiff(this.yaw, away), -1, 1) * 0.35 * dt * clamp(h + 1.1); } }
-      if (terrain.height(nx, nz) > -0.45) { nx = this.pos.x; nz = this.pos.z; this.speed *= 0.9; const n = terrain.normal(nx, nz, 3); const l = Math.hypot(n.x, n.z) || 1; nx += n.x / l * 1.5 * dt; nz += n.z / l * 1.5 * dt; }
+      if (terrain.height(nx, nz) > -0.45) { nx = this.pos.x; nz = this.pos.z; const n = terrain.normal(nx, nz, 3), l = Math.hypot(n.x, n.z) || 1, ax = n.x / l, az = n.z / l, into = Math.max(0, -(f.x * ax + f.z * az)), cap = Math.max(1.4, 6 * (1 - into)); /* 擦着浅滩：只卸掉往岸上去的劲，顺岸的照走 */ if (this.speed > cap) this.speed = damp(this.speed, cap, 3, dt); nx += (f.x + ax * into) * v + ax * 1.5 * dt; nz += (f.z + az * into) * v + az * 1.5 * dt; if (terrain.height(nx, nz) > -0.4) { nx = this.pos.x + ax * 1.5 * dt; nz = this.pos.z + az * 1.5 * dt; } }
     }
     for (const b of blockers) { const dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), R = b.r + 1.4; if (d < R && d > 0.01) { nx = b.x + dx / d * R; nz = b.z + dz / d * R; this.hit = 0.5; } }
     this.pos.x = nx; this.pos.z = nz;

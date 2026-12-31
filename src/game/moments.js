@@ -66,7 +66,7 @@ export class Moments {
   /** 只听：画面全黑。切到后台或锁屏时没有画面来推着船走，就按钟表算它到了哪，声音照着那里的来 */
   listen(q) {
     const g = this.g, a = g.audio, now = performance.now(), dt = Math.min(5, (now - q.last) / 1000); q.last = now; if (!document.hidden) { if (q.hid) { q.hid = 0; let d = q.s - g.s; if (d < -L / 2) d += L; if (Math.abs(d) > 40 && q.k > 0.99) g.place(q.s); } else q.s = g.s; return; }
-    q.hid = 1; q.s = (q.s + 2.9 * dt) % L; const c = g.env.cur; g.env.at(q.s); g.alm.env(c); g.life.sound(q.s, c); a.tick(dt); if ((q.oar = (q.oar || 0) - dt) < 0) { q.oar = rr(3, 5); a.oar(0.07, rr(-0.15, 0.15)); } if (R() < dt * 0.02) a.splash(rr(0.1, 0.2), rr(-0.6, 0.6)); if (R() < dt * 0.012) a.bell(0.14, rr(-0.6, 0.6)); g.yr.echo(dt, q.s);
+    q.hid = 1; q.s = (q.s + 2.9 * dt) % L; const c = g.env.cur; g.env.tick(dt, q.s); g.env.at(q.s); g.alm.env(c); g.life.sound(q.s, c); a.tick(dt); if ((q.oar = (q.oar || 0) - dt) < 0) { q.oar = rr(3, 5); a.oar(0.07, rr(-0.15, 0.15)); } if (R() < dt * 0.02) a.splash(rr(0.1, 0.2), rr(-0.6, 0.6)); if (R() < dt * 0.012) a.bell(0.14, rr(-0.6, 0.6)); g.yr.echo(dt, q.s);
   }
   /** 让手机把它当成正在放的音乐：锁屏后尽量不停 */
   hold(on) {

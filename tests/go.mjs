@@ -1,0 +1,7 @@
+// 按住向前后多久到 3 m/s、5 m/s：停着、漂着、倒退后、船头抵着浅滩、放手转弯后。node tests/go.mjs [网页…]
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+for (const u of process.argv.slice(2)) { const p = await br.newPage({ viewport: { width: 480, height: 300 } }); await p.goto(u + '?dbg&manual&s=300'); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length);
+  console.log(JSON.stringify(await p.evaluate(async () => { const g = __g, b = g.boat, K = g.input.keys, O = {}; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); }
+    const run = n => { for (let i = 0; i < n * 60; i++) g.step(1 / 60); }, go = n => { K.add('w'); let t = 0, a, c, x = b.pos.x, z = b.pos.z; while (t < 12 && !c) { g.step(1 / 60); t += 1 / 60; const v = b.speed; if (!a && v > 3) a = t; if (!c && v > 5) c = t; } O[n] = [a?.toFixed(1) ?? '没到', c?.toFixed(1) ?? '没到', '走了' + Math.hypot(b.pos.x - x, b.pos.z - z).toFixed(0) + '米/' + t.toFixed(0) + '秒']; K.delete('w'); };
+    g.input.space = true; run(6); g.input.space = false; b.speed = 0; go('停着'); run(5); go('漂着'); b.speed = 0; K.add('s'); run(2); K.delete('s'); go('倒退后'); for (const k of [0.9, 1.5]) { g.place(300); run(1); b.yaw -= k; b.speed = 4; K.add('w'); run(9); K.delete('w'); b.speed = 0; go('抵着岸' + k); } return O; }))); await p.close(); } await br.close();
