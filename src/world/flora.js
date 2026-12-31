@@ -216,6 +216,7 @@ export function lotusFlowers(spots) { spots = farFirst(spots);
         n=normalize(vec3(-dir.x*cos(a),sin(a),-dir.y*cos(a))+vec3(dir.y,0.,-dir.x)*u*.75);
         vC=mix(body,tip,clamp(pow(t,dw)*(.92+.2*u*u)+.12*u*u*t,0.,1.)); vC*=mix(vec3(.93,1.,.86),vec3(1.),smoothstep(0.,.22,t));
       } else { float pod=step(wide,.02), k=max(smoothstep(.25,.8,iBloom),pod), big=1.+pod*.75; if(pod>.5&&aPet.w>9.5){ gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; } p=vec3(position.x*k*big,.06+(position.y-.02)*k*(1.+pod*.35),position.z*k*big); n=normal; vC=color*iPod; }
+      { float gw=smoothstep(0.,.72,iBloom); p*=mix(.54,1.,gw); p.xz*=mix(.86,1.,gw); } // 花苞小而瘦，随着绽开才长足
       vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
       vN=nn; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace('void main', 'float p_s(float t,float L){ return t*L; }\n    void main'), fragmentShader: COMMON + FADE + /* glsl */`
     varying vec3 vW,vN,vC; varying float vB,vT,vX;
