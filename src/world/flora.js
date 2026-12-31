@@ -182,10 +182,10 @@ let _lotusMat;
 const _lotusGeo = [];
 /** 花的品种：[瓣身, 瓣尖, 尖色从多高处起（越大越只染尖）, 瓣宽, 重瓣, 莲蓬色] */
 const LOTUS = {
-  pink: ['#fbe8e9', '#ee8aa4', 2.3, 1, 0, '#d9b645'], white: ['#f6f5ea', '#fffdf6', 1.5, 1.05, 0, '#dcc04c'], blush: ['#fcf6f1', '#ec809c', 5, 1.02, 0, '#d9b645'], jade: ['#f3f6e4', '#d3e3b4', 2.6, 1.04, 0, '#c6c060'], double: ['#fce9ec', '#f08aa8', 1.7, 0.92, 1, '#d9b645'], seed: ['#8f9c56', '#8f9c56', 1, 0, 0, '#8a9a4c'],
+  pink: ['#fbe8e9', '#ee8aa4', 2.3, 1, 0, '#d9b645'], white: ['#f6f5ea', '#fffdf6', 1.5, 1.05, 0, '#dcc04c'], pale: ['#fdf0ee', '#f4a6b9', 2.0, 1.03, 0, '#d9b645'], blush: ['#fcf6f1', '#ec809c', 5, 1.02, 0, '#d9b645'], jade: ['#f3f6e4', '#d3e3b4', 2.6, 1.04, 0, '#c6c060'], double: ['#fce9ec', '#f08aa8', 1.7, 0.92, 1, '#d9b645'], seed: ['#8f9c56', '#8f9c56', 1, 0, 0, '#8a9a4c'],
   lilyW: ['#fbfaf2', '#f6f2ec', 2, 0.62, 0, '#f0c83c'], lilyV: ['#eae6f4', '#b9aedd', 1.6, 0.6, 0, '#f0c83c'], lilyP: ['#f8dfe4', '#e59ab4', 1.6, 0.62, 0, '#f0c83c'] };
-/* 只用粉与白，一片水面一个调子：先是粉荷，往里渐渐换成白荷，交界处才是白瓣红尖；重瓣与淡绿只偶尔一朵 */
-const kindAt = (s, r) => { if (s.v) return s.v; if (s.pot) return 'pink'; if (r() < 0.06) return 'seed'; const n = noise2(s.z * 0.022 + 31, 7.3) + (noise2(s.x * 0.09, s.z * 0.09 + 5) - 0.5) * 0.12, u = r(); return n < 0.5 ? (u < 0.04 ? 'double' : u < 0.12 ? 'blush' : 'pink') : n < 0.56 ? 'blush' : u < 0.05 ? 'jade' : u < 0.12 ? 'blush' : 'white'; };
+/* 以粉为主，一片水面一个调子：粉荷渐渐淡成浅粉，再浓回来；白瓣红尖、重瓣、纯白都只偶尔一朵 */
+const kindAt = (s, r) => { if (s.v) return s.v; if (s.pot) return 'pink'; if (r() < 0.06) return 'seed'; const n = noise2(s.z * 0.022 + 31, 7.3) + (noise2(s.x * 0.09, s.z * 0.09 + 5) - 0.5) * 0.12, u = r(); return u < 0.03 ? 'white' : u < 0.07 ? 'double' : u < 0.14 ? 'blush' : n + (r() - 0.5) * 0.08 < 0.52 ? 'pink' : 'pale'; };
 const lotusGeo = (lo = 0) => _lotusGeo[lo] ??= (() => { // lo：远处、倒影与影子里用的少面花。position.x 是横向 -1..1，形状都在着色器里定
   const pos = [], nor = [], col = [], pa = [], idx = [], jr = rng(5); let v = 0;
   const layers = [[8, 1.0, 1.0], [7, 0.93, 0.66], [6, 0.8, 0.36], [lo ? 0 : 7, 0.6, 0.16]]; // 最后一圈只有重瓣的才有
