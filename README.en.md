@@ -50,7 +50,7 @@ You have company on the way: a tabby cat on the canopy, cranes in the shallows, 
 
 | | |
 |---|---|
-| ![Swans](docs/swans.jpg)<br>Swans: now and then they bow to each other and their necks draw a heart | ![Cranes in the mist](docs/cranes.jpg)<br>Red-crowned cranes in the morning shallows; tap one and it calls |
+| ![Swans](docs/swans.jpg)<br>Swans at dusk: one drifts along, the other turns to preen | ![Cranes in the mist](docs/cranes.jpg)<br>Red-crowned cranes in the morning shallows; tap one and it calls |
 | ![Cranes in the snow](docs/cranes-snow.jpg)<br>By the snowy bank, one calls and the other lifts its head | ![The cat](docs/cat.jpg)<br>The tabby on the canopy |
 
 ## Skies
