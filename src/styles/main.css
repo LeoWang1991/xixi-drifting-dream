@@ -275,4 +275,6 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 
 .title .ver{position:absolute;left:calc(16px + var(--sl,0px));bottom:calc(12px + var(--sb,0px));margin:0;font-size:11px;letter-spacing:.06em;color:#d8d2c4;opacity:.34;pointer-events:none}
 
-.probe{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px 10px;max-width:min(70vw,340px);font:10.5px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#f4eee0b8;background:#0b0e1566;border-radius:6px;pointer-events:auto;cursor:pointer;z-index:6;text-align:left}
+.probe{position:absolute;left:calc(12px + var(--sl));bottom:calc(12px + var(--sb));margin:0;padding:8px 10px;max-width:min(calc(70*var(--vw)),340px);font:10.5px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#f4eee0b8;background:#0b0e1566;border-radius:6px;pointer-events:auto;cursor:pointer;z-index:6;text-align:left}
+/* 手机上：竖屏贴在摇杆上方，横屏放摇杆右边，不挡船和菜单 */
+.touch .probe{bottom:calc(144px + var(--sb));font-size:9.5px;line-height:1.45;max-width:172px;padding:6px 8px}.touch.short .probe{left:calc(142px + var(--sl));bottom:calc(14px + var(--sb));max-width:200px}
