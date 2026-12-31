@@ -1,31 +1,38 @@
 import { V3, clamp, damp, lerp, smooth, TAU, angDiff } from '../core/util.js';
-import { G } from '../core/glsl.js';
+import * as THREE from 'three';
+import { G, solidMaterial } from '../core/glsl.js';
+import { MOOR, berth, bollard, ropeGeo } from '../world/landings.js';
 import { cx, hw, way, sOf, height, heading, L } from '../world/river.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R();
-/** 能靠岸歇脚的地方：[位置, 岸, 离岸, 看向多高, 那里有什么] */
-const SPOTS = [[728, -1, 3, 2.6, 'rain'], [1398.4, -1, 4, 1.8, 'tea'], [1594, 1, 14, 5, 'bell'], [1908, 1, 26, 8, 'bell'], [2163, 1, 3, 2, 'star']];
-
 /** 船上的片刻：靠岸、煮茶、水下一眼、伴睡，以及久不动时镜头自己的呼吸 */
 export class Moments {
   constructor(g) { this.g = g; this.near = null; this.at = null; this.rainK = 0; this.tea = { st: 0, t: 0, h: 0, cup: 0 }; this.dipT = 0; this.dipK = 0; this.br = 0; this.brT = 0; this.sl = null; this.evT = 4; }
-  reset() { this.at = null; this.near = null; this.dipT = 0; this.dipK = 0; this.dipping = false; this.br = 0; G.uUnder.value = 0; }
+  reset() { this.at = null; this.rk = 0; if (this.rope) this.rope.visible = false; this.near = null; this.dipT = 0; this.dipK = 0; this.dipping = false; this.br = 0; G.uUnder.value = 0; }
 
   // —— 靠岸 ——
-  spot(s) { for (const q of SPOTS) { const d = ((q[0] - s) % L + L) % L; if (d < 58 || d > L - 14) return q; } return null; }
+  spot(s) { for (const q of MOOR) { const d = ((q.s - s) % L + L) % L; if (d < 58 || d > L - 14) return q; } return null; }
   moor() {
-    const q = this.near, g = this.g, b = g.boat; if (!q || this.at) return; const z = b.pos.z - ((((q[0] - sOf(b.pos.z)) % L) + L + L / 2) % L - L / 2), sd = q[1]; let x = cx(z) + sd * hw(z), n = 0;
-    const bad = x => [-3, 0, 3].some(d => height(x + sd * 1.1, z + d) > -0.9) || g.blk.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 2.6); while (bad(x) && n++ < 90) x -= sd * 0.25; const p0 = b.pos.clone(), d = Math.hypot(x - p0.x, z - p0.z);
-    this.at = { q, x, z, p0, y0: b.yaw, y1: heading(z), t: 0, T: Math.max(6, d / 2.6), eye: V3(cx(z) + sd * (hw(z) + q[2]), q[3], z), sd }; this.evT = 4; g.audio.oar(0.08); g.shot(t => this.look(t), 0.5); g.ui.moor(2);
+    const q = this.near, g = this.g, b = g.boat; if (!q || this.at) return; const z = b.pos.z - ((((q.s - sOf(b.pos.z)) % L) + L + L / 2) % L - L / 2), sd = q.sd, x = berth(z, sd), p0 = b.pos.clone(), d = Math.hypot(x - p0.x, z - p0.z);
+    this.at = { q, x, z, p0, y0: b.yaw, y1: heading(z), t: 0, T: Math.max(6, d / 2.6), pole: bollard(q, z, x), sd }; if (!this.rope) { this.rope = new THREE.Mesh(ropeGeo(), solidMaterial()); this.rope.visible = false; this.rope.frustumCulled = false; g.scene.add(this.rope); } this.rk = 0; this.evT = 4; g.audio.oar(0.08); g.shot(t => this.look(t), 0.5); g.ui.moor(2);
   }
-  look(t) { const m = this.at || this.was, g = this.g, b = g.boat.pos, a = m.sd * (m.q[4] === 'bell' || m.q[4] === 'tea' || m.q[4] === 'star' && g.cam.aspect < 0.9 ? -1 : 1) /* 寺在山上、茶摊有棚，从水面这边望；别处从岸上望 */, port = g.cam.aspect < 0.9, w = m.q[4] === 'bell' ? 0.24 : 0.42, o = g.input.orbX * 0.8 + Math.sin(t * 0.045) * 0.16, D = (port ? 14 : m.q[4] === 'bell' ? 12.5 : 10.5) * g.input.zoom, h = m.y1 + a * 0.75 + o; return { p: V3(b.x + Math.sin(h) * D, 3 + (port ? 0.8 : 0) + g.input.orbY * 6 + Math.sin(t * 0.06) * 0.4, b.z + Math.cos(h) * D), l: V3(lerp(b.x, m.eye.x, w), lerp(1.4, m.eye.y, 0.5), lerp(b.z, m.eye.z, w)), fov: port ? 60 : 46 }; }
+  /** 每处的镜头都单独摆过；手指或鼠标还能绕着船看一圈 */
+  look(t) {
+    const m = this.at || this.was, q = m.q, g = this.g, b = g.boat.pos, I = g.input, port = g.cam.aspect < 0.9, c = port && q.pcam || q.cam, k = port && q.plook || q.look, o = I.orbX * 0.8 + Math.sin(t * 0.045) * 0.09, z = I.zoom * (port && !q.pcam ? 1.18 : 1), Y = V3(0, 1, 0);
+    const p = V3(m.sd * c[0] * z, 0, -c[2] * z).applyAxisAngle(Y, m.y1 + o), l = V3(m.sd * k[0], 0, -k[2]).applyAxisAngle(Y, m.y1 + o * 0.45); return { p: V3(m.x + p.x, c[1] + (port ? 0.5 : 0) + I.orbY * 6 + Math.sin(t * 0.06) * 0.25, m.z + p.z), l: V3(m.x + l.x, k[1], m.z + l.z), fov: port ? q.pfov || q.fov + 16 : q.fov };
+  }
+  /** 停稳了抛一根缆，系在桩上；走时先收回来 */
+  tie(dt) { const r = this.rope; if (!r) return; const m = this.at || this.was, on = this.at && this.at.t > this.at.T; const k0 = this.rk || 0; this.rk = clamp(k0 + (on ? dt / 0.9 : -dt / 0.5)); if (on && k0 < 1 && this.rk >= 1) this.g.audio.clack(0.05, m.sd * 0.3); r.visible = this.rk > 0.02; if (!r.visible || !m) return; const a = V3(m.sd * 0.42, 0.86, -3.0).applyMatrix4(this.g.boat.tilt.matrixWorld), e = this.rk * this.rk * (3 - 2 * this.rk), b = a.clone().lerp(m.pole, e); b.y += Math.sin(e * Math.PI) * 0.5; r.position.copy(a); r.lookAt(b); const d = a.distanceTo(b); r.scale.set(1, Math.min(1, d * 0.45), d); }
   leave() { if (!this.at) return; this.was = this.at; this.at = null; const g = this.g; g.lane = g.boat.pos.x - way(g.boat.pos.z); g.shot(null, 0.7); g.away = 9; g.audio.oar(0.08); g.input.orbX = g.input.orbY = 0; g.ui.moor(0); this.cool = 40; }
   moored(dt, t) {
     const m = this.at, g = this.g, b = g.boat, a = g.audio; m.t += dt; const k = clamp(m.t / m.T), e = k * k * (3 - 2 * k), v = Math.hypot(m.x - m.p0.x, m.z - m.p0.z) / m.T * 6 * k * (1 - k); b.pos.x = lerp(m.p0.x, m.x, e); b.pos.z = lerp(m.p0.z, m.z, e); b.speed = v; const dir = Math.atan2(-(m.x - m.p0.x), -(m.z - m.p0.z)), via = m.p0.z > m.z + 4 ? clamp(angDiff(m.y0, dir), -0.7, 0.7) * Math.sin(k * Math.PI) * 0.8 : 0; b.yaw = m.y0 + angDiff(m.y0, m.y1) * e + via; b.turn = 0;
-    if (k < 1) return; this.evT -= dt; if (this.evT > 0) return; const kd = m.q[4], pn = clamp(m.sd * 0.4, -0.6, 0.6);
-    if (kd === 'bell') { this.evT = rr(15, 24); a.bell(0.3, pn); g.pulse(b.pos.x + m.sd * 24, b.pos.z - 6, { sp: 10, k: 0.2, d: 8 }); }
+    if (k < 1) return; this.evT -= dt; if (this.evT > 0) return; const kd = m.q.k, pn = clamp(m.sd * 0.4, -0.6, 0.6);
+    if (kd === 'bell' || kd === 'snow') { this.evT = rr(15, 24); a.bell(0.3, pn); g.pulse(b.pos.x + m.sd * 24, b.pos.z - 6, { sp: 10, k: 0.2, d: 8 }); }
     else if (kd === 'tea') { this.evT = rr(4, 9); const q = R(); if (q < 0.4) a.clack(rr(0.04, 0.08), pn); else if (q < 0.7) a.pour(0.05, pn, 1.6); else { const d = rr(4, 7) | 0; [0, 1, -1].forEach((o, i) => a.inst('xiao', a.deg(d + o), { t: a.ctx?.currentTime + i * 0.9, v: 0.06, atk: 0.2, dur: 1.5, pan: pn })); } }
     else if (kd === 'rain') { this.evT = rr(0.25, 0.8); a.leafDrop(rr(0.4, 1), rr(0.05, 0.12), rr(-0.5, 0.5)); }
+    else if (kd === 'peach') { this.evT = rr(7, 13); if (R() < 0.6) a.shot(R() < 0.5 ? 'thrush_1' : 'thrush_2', { v: 0.09, pan: pn }); else a.inst('harp', a.deg(rr(5, 10) | 0), { v: 0.1 }); }
+    else if (kd === 'bamboo') { this.evT = 0.3; for (const c of g.stream.near()) if (c.knock && c.knock !== this.kn) { this.kn = c.knock; a.clack(0.13, pn); a.drop(0.05, pn, 0.1, 0.5); } }
+    else if (kd === 'moon') { this.evT = rr(16, 26); const d = rr(4, 7) | 0; [0, 2, 1, -1].forEach((o, i) => a.inst('xiao', a.deg(d + o), { t: a.ctx?.currentTime + i * 1.2, v: 0.07, atk: 0.3, dur: 2.0, pan: pn })); }
     else { this.evT = rr(7, 14); g.meteor(); }
   }
 
@@ -71,8 +78,8 @@ export class Moments {
 
   env(c) { const q = this.sl && !this.sl.listen ? 0.5 * smooth(0.05, 0.5, this.sl.k) * (1 - clamp(c.snow * 3)) : 0, r = Math.max(this.rainK * 0.55, q); if (r > 0.01) { c.rain = Math.max(c.rain, r); c.wet = Math.max(c.wet, r); c.cloud = Math.max(c.cloud, r * 1.4); c.ray *= 1 - r; c.shadow *= 1 - r * 0.6; } if (G.uUnder.value) { c.edge = 0; c.ray = 0.5; } const d = this.dark(); if (d > 0.004) { c.exposure *= 1 - 0.75 * d; c.bloom *= 1 - 0.5 * d; } }
   update(dt, t, s) {
-    const g = this.g; this.cool = (this.cool || 0) - dt; this.rainK = damp(this.rainK, this.at?.q[4] === 'rain' && this.at.t > this.at.T ? 1 : 0, 0.22, dt);
-    if (this.at) { if (g.input.axis().some(q => Math.abs(q) > 0.3) || g.mode !== 'play') this.leave(); else this.moored(dt, t); }
+    const g = this.g; this.cool = (this.cool || 0) - dt; this.rainK = damp(this.rainK, this.at?.q.k === 'rain' && this.at.t > this.at.T ? 1 : 0, 0.22, dt);
+    this.tie(dt); if (this.at) { if (g.input.axis().some(q => Math.abs(q) > 0.3) || g.mode !== 'play') this.leave(); else this.moored(dt, t); }
     else { const n = g.mode === 'play' && !this.sl && this.cool < 0 && !g.ui.modal ? this.spot(s) : null; if (n !== this.near) { this.near = n; g.ui.moor(n ? 1 : 0); } }
     this.brew(dt); this.dip(dt);
     /* 放手久了，镜头慢慢退远、又慢慢贴近水面；船始终在正中 */ const idle = g.mode === 'play' && g.away > 40 && g.away < 9000 && !this.at && !this.dipping && !g.ui.modal; this.br = damp(this.br, idle ? 1 : 0, idle ? 0.12 : 1.6, dt); this.brT = this.br > 0.002 ? this.brT + dt : 0;

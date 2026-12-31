@@ -20,6 +20,8 @@ import { UI } from './ui.js';
 import { Almanac } from './almanac.js';
 import { Memory } from './memory.js';
 import { Bottles } from './bottle.js';
+import { Letters } from './letter.js';
+import { Post } from './post.js';
 import { Years } from './years.js';
 import { Company } from './company.js';
 import { Moments } from './moments.js';
@@ -40,7 +42,7 @@ export class Game {
     this.touch = new Touch(this); this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true));
     this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.mobile ? 262 : 318; e.onPass = k => this.stream.pass(k); this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); };
     this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 };
-    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); this.life = new Journey(this); this.wild = new Wild(this); this.bot = new Bottles(this); this.yr = new Years(this); this.co = new Company(this);
+    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); this.life = new Journey(this); this.wild = new Wild(this); this.post = new Post(this); this.post.came('open'); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this);
     this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix);
     addEventListener('visibilitychange', () => { this.audio.suspend(document.hidden); this.keep(); });
     this.frame = this.frame.bind(this);
@@ -61,7 +63,7 @@ export class Game {
   // ————— 起航与跳转 —————
   /** 把舟放到河上某处，眼前的景一次造好 */
   place(s) {
-    const b = this.boat, z = -s; this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12)); this.lane = 0; this.stream.fill(z); this.mo.reset(); this.life.reset(); this.wild.reset(); this.bot.reset(); this.co.reset(); this.yr.ps = null; this.env.at(s); this.env.apply();
+    const b = this.boat, z = -s; this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12)); this.lane = 0; this.stream.fill(z); this.mo.reset(); this.life.reset(); this.wild.reset(); this.bot.reset(); this.let.reset(); this.co.reset(); this.yr.ps = null; this.env.at(s); this.env.apply();
     const S = this.camS; S.yaw = b.yaw; S.ox = S.oy = 0; this.input.orbX = this.input.orbY = 0; S.shot = null; S.w = 0; b.update(0.001, this.time, { steer: null, thr: 0 }); this.snapCam(); this.water.clear(this.engine); this.water.update(0, b.pos.x, z); this.engine.renderer.compile(this.scene, this.cam); this.engine.rest(4000);
   }
   /** 平日里河一直连着，不会切换；只有自己在“游”里点了别处，才会隔着一层雾过去 */
@@ -69,7 +71,7 @@ export class Game {
     s = +s || 0; this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hideTitle(); this.mode = 'load';
     try { VC(v, '#c9cfd2'); if (!instant) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); v.uVeil.value = 1; await this.wait(0.05); this.place(s); await this.wait(0.05); this.play(); await this.tween(2.8, k => v.uVeil.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
   }
-  play() { this.mode = 'play'; this.hold = false; this.away = 9; this.ui.hud(true); this.input.taps.length = 0; }
+  play() { this.mode = 'play'; this.post.came('play'); this.hold = false; this.away = 9; this.ui.hud(true); this.input.taps.length = 0; }
   /** 题名就写在晨雾里的河上；入梦，舟便从这里动身 */
   async title() {
     this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hud(false);
@@ -160,8 +162,8 @@ export class Game {
     this.time += dt; const t = this.time; G.uTime.value = t; this.aura = [];
     const ts = this.tasks; this.tasks = []; for (const k of ts) { if (k.tk !== this.token) { k.rej(ABORT); continue; } let done = false; try { done = k.check(dt); } catch (e) { k.rej(e); continue; } if (done) k.res(); else this.tasks.push(k); }
     const b = this.boat; this.handleTaps(dt); this.blk = []; for (const c of this.stream.near()) { if (Math.abs(c.z0 - 30 - b.pos.z) < 60) this.blk.push(...c.block); for (const f of c.tick) f(t); }
-    b.update(dt, t, { ...this.steering(dt), terrain, water: this.water, drift: 0, blockers: this.blk }); G.uHull.value.set(b.pos.x, b.pos.z, b.yaw, b.lift < 0.5 ? 1 : 0); if (b.rowing > 0.5 && this.mode === 'play') { this.oarT = (this.oarT || 0) - dt; if (this.oarT <= 0) { this.oarT = 2.6 + Math.random() * 1.2; this.audio.oar(0.07, Math.random() * 0.3 - 0.15); } }
-    const s = this.s; if (this.ps > LOOP - 60 && s < 60 && this.mode === 'play') { this.save.loops++; this.yr.lap(); this.keep(); } this.ps = s; this.alm.update(dt, this); this.env.at(s, this.alm.show); this.alm.env(this.env.cur); this.yr.env(this.env.cur); this.mo.env(this.env.cur); this.env.apply(); this.stream.update(b.pos.z, this.manual ? 30 : 2.6); this.stream.warm(this.mode === 'title', this.engine.post.uVeil.value > 0.6 ? 14 : 6); this.water.update(dt, b.pos.x, b.pos.z); this.life.update(dt, t, s); this.wild.update(dt, t, s); this.bot.update(dt, t); this.mo.update(dt, t, s); this.yr.update(dt, t, s); this.co.update(dt, t); if ((this.keepT = (this.keepT || 0) + dt) > 8) { this.keepT = 0; this.keep(); }
+    b.update(dt, t, { ...this.steering(dt), terrain, water: this.water, drift: 0, blockers: this.blk }); G.uHull.value.set(b.pos.x, b.pos.z, b.yaw, b.lift < 0.5 ? 1 + clamp(Math.abs(b.speed) / 2.2) : 0); if (b.rowing > 0.5 && this.mode === 'play') { this.oarT = (this.oarT || 0) - dt; if (this.oarT <= 0) { this.oarT = 2.6 + Math.random() * 1.2; this.audio.oar(0.07, Math.random() * 0.3 - 0.15); } }
+    const s = this.s; if (this.ps > LOOP - 60 && s < 60 && this.mode === 'play') { this.save.loops++; this.yr.lap(); this.keep(); } this.ps = s; this.alm.update(dt, this); this.env.at(s, this.alm.show); this.alm.env(this.env.cur); this.yr.env(this.env.cur); this.mo.env(this.env.cur); this.env.apply(); this.stream.update(b.pos.z, this.manual ? 30 : 2.6); this.stream.warm(this.mode === 'title', this.engine.post.uVeil.value > 0.6 ? 14 : 6); this.water.update(dt, b.pos.x, b.pos.z); this.life.update(dt, t, s); this.wild.update(dt, t, s); this.bot.update(dt, t); this.let.update(dt, t); this.mo.update(dt, t, s); this.yr.update(dt, t, s); this.co.update(dt, t); if ((this.keepT = (this.keepT || 0) + dt) > 8) { this.keepT = 0; this.keep(); }
     for (const l of this.skyList) { l.y += l.v * dt; l.v = damp(l.v, 1.5, 0.2, dt); l.x += Math.sin(t * 0.4 + l.ph) * dt * 0.5; l.z -= dt * 0.3; l.g = smooth(0, 5, l.y - l.y0) * smooth(110, 70, l.y); l.rz = Math.sin(t * 0.7 + l.ph) * 0.07; } if (this.skyList.some(l => l.y > 110)) { this.skyList = this.skyList.filter(l => { if (l.y < 110) return true; l.it.dead = true; return false; }); this.touch.sweep(); }
     this.skyL.set(this.skyList); this.koi.update(dt, t); this.rain.update(b.pos); this.touch.update(dt); this.engine.shC.set(b.pos.x, 0, b.pos.z).addScaledVector(b.fwd, 15);
     this.hits = this.hits.filter(h => (h[6] += dt) < 1.4); for (const h of this.hits) this.aura.push([h[0], h[1], h[2], h[3] * (1 + h[6] * 0.7), h[4], h[5] * Math.pow(1 - h[6] / 1.4, 2) * Math.min(1, h[6] * 14 + 0.3)]); if (b.guests.star.on) { const p = b.guests.star.g.getWorldPosition(this._st ??= V3()); this.aura.push([p.x, p.y, p.z, 0.55 + 0.1 * Math.sin(t * 3), '#ffe8a8', 1]); }

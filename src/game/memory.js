@@ -17,7 +17,7 @@ export class Memory {
   /** 船往前走，前面的水面一格一格铺开时来问：这里有没有旧东西 */
   spawn(z, dz) {
     const g = this.g, s = g.save, k = cell(z); if (k !== this.last) { this.last = k; if (s.afloat.includes(k) && G.uNight.value > 0.1) { const x = cx(z) + (R() - 0.5) * hw(z) * 0.9; if (height(x, z) < -0.8) { const b = g.life.lotusL.add(x, z, { s: 1.12, c: '#fff4e0', keep: 1, g: 1.5 }); if (b) b.it = g.touch.add({ kind: 'float', o: b, x, y: 0.3, z, r: 0.85, pri: 3, deg: 7 }); } } }
-    const a = sOf(z); for (const m of s.moor) { let d = a - m.s; if (d < -L / 2) d += L; if (d < 0 || d >= dz) continue; let x = cx(z) + m.sd * hw(z), n = 0; while (height(x, z) > -0.45 && n++ < 60) x -= m.sd * 0.25; const b = g.life.papers.add(x, z, { s: 0.72, c: '#fffaf0', phrase: m.p, cand: true, moor: [x, z], g: 1.1, yaw: R() * 6.28 }); if (b) b.it = g.touch.add({ kind: 'paper', o: b, x, y: 0.3, z, r: 0.75, pri: 5 }); }
+    const a = sOf(z); for (const m of s.moor) { let d = a - m.s; if (d < -L / 2) d += L; if (d < 0 || d >= dz) continue; let x = cx(z) + m.sd * hw(z), n = 0; while (height(x, z) > -0.45 && n++ < 60) x -= m.sd * 0.25; const b = g.life.papers.add(x, z, { s: 0.46, c: '#fffaf0', phrase: m.p, cand: true, moor: [x, z], g: 1.1, yaw: R() * 6.28 }); if (b) b.it = g.touch.add({ kind: 'paper', o: b, x, y: 0.3, z, r: 0.75, pri: 5 }); }
   }
   /** 猫：摸得多了，你闲下来它就自己走过来 */
   get love() { return clamp(((this.g.save.cnt.pet || 0) - 4) / 4); }

@@ -38,13 +38,13 @@ export function mat(px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy =
 
 /** 几何合并器：把许多带颜色/摆动/自发光的部件合成一个 BufferGeometry */
 export class GeoBuilder {
-  constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.k = []; this.uv = []; this.idx = []; this.v = 0; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.k = []; this.uv = []; this.idx = []; this.v = 0; this.part = []; }
   /** fx: [sway, emissive, stroke, snowAccept] */
   add(geo, m, color, { sway = 0, emis = 0, stroke = 0.5, snow = 1, shade = null, center = null, keepNormal = null } = {}) {
     const g = geo; const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, K = g.attributes.color;
     const col = color.isColor ? color : new THREE.Color(color);
     const nm = new THREE.Matrix3().getNormalMatrix(m); const v = V3(), n = V3();
-    const flip = m.determinant() < 0;
+    const flip = m.determinant() < 0, i0 = this.idx.length, p0 = this.p.length;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i); const ly = v.y; v.applyMatrix4(m);
       if (keepNormal) n.copy(keepNormal); else n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
@@ -60,8 +60,11 @@ export class GeoBuilder {
       const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, c = I ? I.getX(i + 2) : i + 2;
       if (flip) this.idx.push(this.v + a, this.v + c, this.v + b); else this.idx.push(this.v + a, this.v + b, this.v + c);
     }
+    { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = p0; i < this.p.length; i++) { const k = i % 3, q = this.p[i]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; } const d = hi.map((q, k) => q - lo[k]).sort((a, b) => a - b); this.part.push([i0, this.idx.length, d[1]]); }
     this.v += P.count; return this;
   }
+  /** 按粗细分三档、粗的排前头：倒影影子只画最粗的，远些去掉窗格一类细条，近看才全画 */
+  ranked(cut = [0.26, 0.09]) { const L = [[], [], []]; for (const [a, b, d] of this.part) { const o = L[d >= cut[0] ? 0 : d >= cut[1] ? 1 : 2]; for (let i = a; i < b; i++) o.push(this.idx[i]); } const n = [L[0].length, L[0].length + L[1].length]; this.idx = L[0]; for (const o of [L[1], L[2]]) for (const i of o) this.idx.push(i); const g = this.build(); g.userData.coarse = n; return g; }
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));

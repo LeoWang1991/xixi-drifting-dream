@@ -1,0 +1,6 @@
+// 带信的纸船近看，旁边放一只普通的比大小；以及鸳鸯、绿头鸭近看。node tests/lboat.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), errs = [];
+await Promise.all([130, 1180].map(async (s, i) => { const p = await br.newPage({ viewport: { width: 900, height: 540 } }); p.on('pageerror', e => errs.push(e.message)); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=${s}`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length); await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } g.let.stock = []; g.let.home(); g.let.spawn(); const b = g.boat.pos, q = g.let.f.b[0]; g.life.papers.add(b.x + 4, b.z - 1, { s: 0.46, sp: 0, yaw: 1 }); for (let k = 0; k < 150; k++) { q.x = b.x + 3.1; q.z = b.z - 1.4; q.yaw = 0.9; g.step(1 / 30); } }); await p.addStyleTag({ content: '#ui,#boot{display:none}' });
+  await p.evaluate(() => { const g = __g, q = g.let.f.b[0], c = g.cam; c.position.set(q.x + 1.6, 1.0, q.z + 1.6); c.lookAt(q.x, 0.15, q.z); c.updateMatrixWorld(); g.engine.render(); }); await p.screenshot({ path: `tests/out/lb${i}.png` }); await p.close(); }));
+console.log(errs); await br.close();

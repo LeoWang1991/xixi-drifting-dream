@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 ExecStart=/usr/bin/python3 -I /opt/boat/bottles.py
-Environment=PORT=8097 ORIGIN=__ORIGIN__
+Environment=PORT=8097 "ORIGIN=https://boat.7760442.xyz https://hk-l.7760442.xyz"
 DynamicUser=yes
 StateDirectory=boat-bottles
 Restart=on-failure

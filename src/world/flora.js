@@ -113,15 +113,17 @@ export function plant(kind, spots) {
 let _padMat;
 function padMaterial() {
   if (_padMat) return _padMat; _padMat = new THREE.ShaderMaterial({ uniforms: G, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    varying vec3 vW,vN,vC,vL; varying float vS;
+    attribute vec4 iLean; varying vec3 vW,vN,vC,vL; varying float vS;
     void main(){ vC=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
       vC=instanceColor;
       #endif
-      vL=position; vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); float tall=smoothstep(.2,.8,instanceMatrix[3].y); w.x+=sin(uTime*.8+w.z*.4)*.07*uWind*tall; w.y+=sin(uTime*1.1+instanceMatrix[3].x*.8)*.012*(1.-tall); vS=tall; vec3 nn=mat3(instanceMatrix)*normal;
+      vL=position; vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); float tall=step(.3,iLean.w); vS=tall; vec3 nn=normalize(mat3(instanceMatrix)*normal), o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+      if(tall>.5) bendTip(w.xyz,nn,o,iLean); else { w.y+=sin(uTime*1.1+instanceMatrix[3].x*.8)*.012;
       #ifdef PUSH
-      { vec3 o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vec2 pu=hullPush(o.xz,length(instanceMatrix[0].xyz)); float l=length(pu); w.xz+=pu; if(l>.001){ vec2 dr=pu/l; float tl=min(l*.32,.42)*(.25+.75*tall); w.y-=dot(w.xz-o.xz-pu,dr)*tl; nn.xz+=dr*tl*length(nn); w.y+=(1.-tall)*min(l,1.)*.05; } }
+      vec2 pu=hullPush(o.xz,iLean.z); float l=length(pu); w.xz+=pu; if(l>.001){ vec2 dr=pu/l; float tl=min(l*.32,.42)*.25; w.y-=dot(w.xz-o.xz-pu,dr)*tl; nn.xz+=dr*tl; w.y+=min(l,1.)*.05; }
       #endif
+      }
       vN=normalize(nn); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: COMMON + FADE + /* glsl */`
     varying vec3 vW,vN,vC,vL; varying float vS;
@@ -143,13 +145,15 @@ function padMaterial() {
   _padMat.userData.shared = true; return _padMat;
 }
 const disc = (R, S) => { const pos = [], idx = [], nor = [], H = (q, a) => 0.17 * q * q - 0.09 * Math.pow(q, 6) + Math.sin(a * 5) * 0.055 * q * q + Math.sin(a * 9 + 1) * 0.03 * q * q * q + Math.sin(a * 16 + 2) * 0.012 * Math.pow(q, 6); for (let j = 0; j <= R; j++) for (let i = 0; i <= S; i++) { const q = j / R, a = 0.11 + (TAU - 0.22) * i / S; const e = 0.02, hx = (H(q + e, a) - H(q, a)) / e, ht = (H(q, a + e) - H(q, a)) / (e * Math.max(q, 0.1)); const n = V3(-Math.cos(a) * hx + Math.sin(a) * ht, 1, -Math.sin(a) * hx - Math.cos(a) * ht).normalize(); pos.push(Math.cos(a) * q, H(q, a), Math.sin(a) * q); nor.push(n.x, n.y, n.z); } for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i; idx.push(a, a + 1, a + S + 1, a + 1, a + S + 2, a + S + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
-let _pad, _stem; const stemGeo = () => _stem ??= new GeoBuilder().add(prim.cylOpen(5), mat(0, -0.5, 0, 0, 0, 0, 0.034, 1, 0.034), C('#4a6a44'), { stroke: 0.1 }).build();
+let _pad, _stem; const stemGeo = () => _stem ??= new GeoBuilder().add(new THREE.CylinderGeometry(0.8, 1.15, 1, 5, 7, true), mat(0, -0.5, 0, 0, 0, 0, 0.03, 1, 0.03), C('#5a7a4a'), { stroke: 0.1, shade: v => 0.7 + 0.45 * (v.y + 1) }).build();
+/* 每一株的歪斜：杆与梢上的花叶各有一份，数值相同 */
+const leans = (S, rad) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(S.length * 4), 4); S.forEach((s, i) => a.setXYZW(i, 0, 0, rad(s), s.h > 0.3 ? s.h : 0)); return a; };
 /* 沿河由远到近排好；过了镜头的不必再画 */
 const farFirst = S => [...S].sort((a, b) => a.z - b.z), behind = (m, S) => z => { let c = S.length; while (c > 0 && S[c - 1].z > z) c--; m.count = c; };
 export function lotusPads(spots) { spots = farFirst(spots); // 带缺口、边缘起伏的叶盘；远处换少面的
-  _pad ??= [disc(6, 36), disc(3, 16)]; const grp = new THREE.Group(), handles = [], r = rng(77), n = spots.length, tall = spots.filter(s => s.h > 0.3), g = _pad.map(b => share(b)), m = new THREE.InstancedMesh(g[0], padMaterial(), n), sg = tall.length && share(stemGeo(), { iGlow: iAttr(tall.length) }), sm = tall.length && new THREE.InstancedMesh(sg, variant(solidMaterial(), 'LN'), tall.length); let ti = 0;
+  _pad ??= [disc(6, 36), disc(3, 16)]; const grp = new THREE.Group(), handles = [], r = rng(77), n = spots.length, tall = spots.filter(s => s.h > 0.3), LP = leans(spots, s => s.s), LT = leans(tall, s => s.s), g = _pad.map(b => share(b, { iLean: LP })), m = new THREE.InstancedMesh(g[0], padMaterial(), n), sg = tall.length && share(stemGeo(), { iGlow: iAttr(tall.length), iLean: LT }), sm = tall.length && new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), tall.length); let ti = 0;
   spots.forEach((s, i) => { const k = s.h > 0.3 ? 2 : 0.2, rx = r.range(-0.14, 0.14) * k, ry = r() * TAU, rz = r.range(-0.14, 0.14) * k; const put = (a, b, dy) => { _q.setFromEuler(_e.set(rx, ry, rz)); if (a || b) _q.premultiply(_q2.setFromEuler(_e.set(a * 0.5, 0, b * 0.5))); _M.compose(_p.set(s.x, s.h + dy * 0.12, s.z), _q, _s.setScalar(s.s)); m.setMatrixAt(i, _M); }; put(0, 0, 0); const v = r.range(0.75, 1.2); m.setColorAt(i, new THREE.Color(v * r.range(0.85, 1.2), v, v * r.range(0.8, 1.1)));
-    if (s.h > 0.3) { _M.compose(_p.set(s.x, s.h, s.z), _q.identity(), _s.set(1, s.h + 0.6, 1)); sm.setMatrixAt(ti, _M); sm.setColorAt(ti, _w); ti++; } handles[i] = { x: s.x, y: s.h, z: s.z, s: s.s, freq: s.h > 0.3 ? 9 : 12, damp: 2.6, set: (a, b, d) => { put(a, b, d); m.instanceMatrix.needsUpdate = true; } }; });
+    if (s.h > 0.3) { _M.compose(_p.set(s.x, s.h, s.z), _q.identity(), _s.set(1, s.h + 0.6, 1)); sm.setMatrixAt(ti, _M); sm.setColorAt(ti, _w); ti++; } const q = ti - 1, up = s.h > 0.3; handles[i] = { x: s.x, y: s.h, z: s.z, s: s.s, freq: s.h > 0.3 ? 9 : 12, damp: 2.6, set: (a, b, d) => { if (up) { LP.setXY(i, -b * 0.5, a * 0.5); LT.setXY(q, -b * 0.5, a * 0.5); LP.needsUpdate = LT.needsUpdate = true; } else { put(a, b, d); m.instanceMatrix.needsUpdate = true; } } }; });
   m.computeBoundingSphere(); grp.add(m); if (sm) { sm.computeBoundingSphere(); grp.add(sm); }
   grp.userData = { handles, kind: 'pad', past: behind(m, spots), lod: k => { m.geometry = g[k]; if (sm) sm.visible = !k; }, free: () => { g.forEach(unshare); m.dispose(); if (sm) { unshare(sg); sm.dispose(); } } }; return grp;
 }
@@ -168,20 +172,17 @@ const lotusGeo = (lo = 0) => _lotusGeo[lo] ??= (() => { // lo：远处、倒影�
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pa, 4)); g.setIndex(idx); g.computeBoundingSphere(); g.boundingSphere.radius = 1.6; return g; })();
 /** 荷花：花瓣在着色器里绽放。bloom=0 含苞，1 盛开 */
 export function lotusFlowers(spots) { spots = farFirst(spots);
-  const B = iAttr(spots.length, 0), g = share(lotusGeo(), { iBloom: B }), gl = share(lotusGeo(1), { iBloom: B });
+  const B = iAttr(spots.length, 0), LF = leans(spots, s => s.s * 0.7), g = share(lotusGeo(), { iBloom: B, iLean: LF }), gl = share(lotusGeo(1), { iBloom: B, iLean: LF });
   _lotusMat ??= new THREE.ShaderMaterial({ uniforms: { ...G }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    attribute vec4 aPet; attribute float iBloom; varying vec3 vW,vN,vC; varying float vB,vT,vX;
+    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean; varying vec3 vW,vN,vC; varying float vB,vT,vX;
     void main(){ vX=position.x*3.; vec3 p=position,n=normal; vC=color; vB=iBloom; vT=aPet.z;
       if(aPet.w<8.){ float b=smoothstep(aPet.w*.12,1.,iBloom);
         float th=mix(.10,1.18*aPet.y,b); float cv=mix(-.55,.35,b); // 弯曲：苞时内扣，开时外展
         float a=th+cv*p.y; float s=p.y; float r=.09+s*sin(a)+(p.z)*cos(a)*.6; float h=.06+s*cos(a)-(p.z)*sin(a)*.6;
         float ru=.25*sin(3.1416*pow(aPet.z,.72))*(1.-aPet.w*.12)+.055*(1.-aPet.z)+p.z*.5; r=mix(ru,r,b); h=mix(.04+s*1.02,h,b); float wd=p.x*mix(.86-.35*aPet.z,1.,b); /* 含苞：腹鼓尖收 */ vec2 dir=vec2(cos(aPet.x),sin(aPet.x)); p=vec3(dir.x*r-dir.y*wd,h,dir.y*r+dir.x*wd);
         n=normalize(vec3(-dir.x*cos(a),sin(a),-dir.y*cos(a))); } else { float k=smoothstep(.25,.8,iBloom); p=vec3(p.x*k,.08+(p.y-.02)*k,p.z*k); }
-      vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); w.x+=sin(uTime*.8+w.z)*.05*uWind;
-      #ifdef PUSH
-      { vec3 o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vec2 pu=hullPush(o.xz,length(instanceMatrix[0].xyz)*.7); w.xz+=pu*(1.+.18*(w.y-o.y)); }
-      #endif
-      vN=normalize(mat3(instanceMatrix)*n); vW=w.xyz;
+      vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
+      vN=nn; vW=w.xyz;
       #ifdef USE_INSTANCING_COLOR
       vC*=instanceColor;
       #endif
@@ -190,9 +191,9 @@ export function lotusFlowers(spots) { spots = farFirst(spots);
     void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; float ve=.5+.5*sin(vX*44.); vec3 vc=vC*(1.-.13*ve*smoothstep(.05,.5,vT)*(1.-smoothstep(.75,1.,vT))); vec3 c=inkLight(vc,n,vW,0.,.3); float tb=pow(max(dot(normalize(vW-uCamPos),uLightDir),0.),2.); c+=vc*uLightCol*(.16+.75*tb*shadowAt(vW,n)); c+=vC*vec3(1.,.72,.62)*vB*(1.-vT)*.32; c+=vC*.06*vB; gl_FragColor=vec4(applyFog(c,vW),1.); }` });
   _lotusMat.userData.shared = true;
   const m = new THREE.InstancedMesh(g, _lotusMat, spots.length); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), r = rng(31);
-  const handles = spots.map((s, i) => { q.setFromEuler(e.set(r.range(-0.12, 0.12), r() * TAU, r.range(-0.12, 0.12))); M.compose(V3(s.x, s.h, s.z), q, V3(s.s, s.s, s.s)); m.setMatrixAt(i, M); m.setColorAt(i, C(s.tint || '#ffffff')); B.setX(i, s.bloom ?? 0); const q0 = q.clone(); return { x: s.x, y: s.h, z: s.z, freq: 7, damp: 1.5, set(a, b) { _q.copy(q0).premultiply(_q2.setFromEuler(_e.set(a * 0.22, 0, b * 0.22))); _M.compose(_p.set(s.x + b * 0.12, s.h, s.z - a * 0.12), _q, _s.setScalar(s.s)); m.setMatrixAt(i, _M); m.instanceMatrix.needsUpdate = true; }, get bloom() { return B.getX(i); }, set bloom(b) { B.setX(i, b); B.needsUpdate = true; } }; });
+  const handles = spots.map((s, i) => { q.setFromEuler(e.set(r.range(-0.12, 0.12), r() * TAU, r.range(-0.12, 0.12))); M.compose(V3(s.x, s.h, s.z), q, V3(s.s, s.s, s.s)); m.setMatrixAt(i, M); m.setColorAt(i, C(s.tint || '#ffffff')); B.setX(i, s.bloom ?? 0); return { x: s.x, y: s.h, z: s.z, freq: 7, damp: 1.5, set(a, b) { LF.setXY(i, -b * 0.5, a * 0.5); LF.needsUpdate = true; }, get bloom() { return B.getX(i); }, set bloom(b) { B.setX(i, b); B.needsUpdate = true; } }; });
   m.computeBoundingSphere(); const grp = new THREE.Group(); grp.add(m); grp.userData.handles = handles;
-  const sg = share(stemGeo(), { iGlow: iAttr(spots.length) }), sm = new THREE.InstancedMesh(sg, variant(solidMaterial(), 'LN'), spots.length); spots.forEach((s, i) => { M.compose(V3(s.x, s.h + 0.05, s.z), q.identity(), V3(1.2, s.h + 0.7, 1.2)); sm.setMatrixAt(i, M); sm.setColorAt(i, _w); }); sm.computeBoundingSphere(); grp.add(sm);
+  const sg = share(stemGeo(), { iGlow: iAttr(spots.length), iLean: LF }), sm = new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), spots.length); spots.forEach((s, i) => { M.compose(V3(s.x, s.h + 0.05, s.z), q.identity(), V3(1.2, s.h + 0.7, 1.2)); sm.setMatrixAt(i, M); sm.setColorAt(i, _w); }); sm.computeBoundingSphere(); grp.add(sm);
   grp.userData.kind = 'lotus'; grp.userData.past = behind(m, spots); grp.userData.lod = k => { sm.visible = !k; m.geometry = k ? gl : g; }; grp.userData.free = () => { unshare(g); unshare(gl); unshare(sg); m.dispose(); sm.dispose(); }; return grp;
 }
 

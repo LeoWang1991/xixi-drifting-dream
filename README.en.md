@@ -4,11 +4,11 @@
 
 A small canopied boat drifts downstream. Whatever you touch answers with a sound. No goals, no way to fail, and nobody telling you what to do.
 
-### ▶ [Play online](https://hk-l.7760442.xyz/boat/)
+### ▶ [Play online](https://boat.7760442.xyz/)
 
 Works on desktop and mobile. Headphones recommended.
 
-[![Star Lake](docs/star-lake.jpg)](https://hk-l.7760442.xyz/boat/)
+[![Star Lake](docs/star-lake.jpg)](https://boat.7760442.xyz/)
 
 ## What you can do
 
@@ -17,8 +17,9 @@ Works on desktop and mobile. Headphones recommended.
 | ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes, with season, weather and time of day changing as you go. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
 | ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. Or choose Sleep for 20 or 40 minutes: the picture dims and the sound thins out until only rain is left. “Just listen” turns the picture off for one full lap; “Incense” burns at the stern for 25 minutes, then a bell. The boat breathes with you. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Ten strings across the water. Tap or sweep them; further right along a string sounds higher. At night, a distant flute sometimes answers. |
 | ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Keep the view as a picture, with the date and a red seal. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
-| ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Near pavilions, the tea stall, temples and Star Lake you can pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
-| ![Drift bottle](docs/ui-bottle.jpg)<br>**Drift bottles**<br>Play something on the zither and set it adrift; someone else will find it. Only the notes travel: no names, no text. | ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. |
+| ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Eight landings along the way: Peach Creek, the bamboo, the lotus pavilion, moonlit reeds, the teahouse, the maple temple, the snow temple and Star Lake. Pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
+| ![Drift bottle](docs/ui-bottle.jpg)<br>**Drift bottles**<br>Play something on the zither and set it adrift; someone else will find it. Only the notes travel: no names, no text. | ![Letter](docs/ui-letter.jpg)<br>**信 · Letters**<br>Write a few lines and set them afloat. Paper boats tied with red thread carry letters from other people; you can write back, and they get it on their next visit. Names come from classical Chinese poetry; change yours or leave it out. Up to three letters and bottles can be adrift at once, until someone finds one. |
+| ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. | ![Waterfall](docs/waterfall.jpg)<br>**Waterfall**<br>In the maple hills. You hear it before you see it. |
 
 ![Phone in landscape](docs/ui-phone.jpg)
 
@@ -32,13 +33,15 @@ Hold the water beside the boat and the camera sinks below the surface. Leave it 
 
 You have company on the way: a tabby cat on the canopy, ducks that paddle out of your way and dive, turtles, frogs, deer, a snow leopard, and two pandas asleep in the bamboo.
 
-**The longer you drift**, the more the river changes: notes you played return in a far flute, a wind chime, a bird; a sapling on the bank grows and one day blossoms; ducklings grow up; the cat brings back a leaf or a feather; people on shore begin to wave. Now and then a whole lap is lost in fog, with frogs on your left and a bell on your right.
+**The longer you drift**, the more the river changes: notes you played return in a far flute, a wind chime, a bird; a sapling on the bank grows and one day blossoms; ducklings grow up; the cat brings back a leaf or a feather; people on shore begin to wave. Now and then fog settles for a minute or so, with frogs on your left, a bell on your right and someone rowing ahead.
 
-**Another lamp in the distance** is someone on the river right now. No words: touch the lamp and theirs glows too. The server keeps only a random number in memory and forgets it when you leave.
+**Another lamp in the distance** is someone on the river right now. No words: touch the lamp and theirs glows too. A faint line in the corner says how many boats are keeping you company. The server keeps only a random number in memory and forgets it when you leave.
+
+**No accounts.** Your browser holds a random boat ticket that ties replies to you. Copy it from the letter box to carry on from another device.
 
 | | |
 |---|---|
-| ![Fog](docs/fog.jpg)<br>A day of fog | ![Washing](docs/washing.jpg)<br>Taking in the washing at dusk |
+| ![Fog](docs/fog.jpg)<br>A patch of fog | ![Washing](docs/washing.jpg)<br>Taking in the washing at dusk |
 
 ## Places
 

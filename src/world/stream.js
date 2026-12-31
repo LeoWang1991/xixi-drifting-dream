@@ -1,9 +1,11 @@
+import { landings, clearings } from './landings.js';
 import * as THREE from 'three';
 import { rng, clamp, smooth, lerp, fbm, noise2, C, V3, TAU, GeoBuilder, mat, prim, stick } from '../core/util.js';
 import { G, variant, groundMaterial, solidMaterial, farMaterial } from '../core/glsl.js';
 import { plant, lotusPads, lotusFlowers, rocks, baseOf, VARS } from './flora.js';
 import { L, CELL, NC, sOf, band, ring, cx, hw, way, height, BRIDGE } from './river.js';
 import { houseMesh, quay, jetty } from './houses.js';
+import { waterfall } from './fall.js';
 import { archBridge, pavilion, temple } from './buildings.js';
 import { peakGeo } from './peaks.js';
 import { dress } from './shore.js';
@@ -21,7 +23,7 @@ const TOWN = [ // [s, 岸(-1左 1右), 样式, 种子, 离岸, 偏转]
   [1358, 1, 'A', 43, 17, 0.2, 1], [1372, -1, 'D', 45, 17, 0.1, 1], [1383, 1, 'B', 47, 18, -0.1, 1], [1393, 1, 'A', 49, 17, 0.05, 1], [1398, -1, 'A', 51, 18, -0.1, 1], [1446, 1, 'D', 53, 18, 0.1, 1], [1458, -1, 'B', 55, 17, 0.08, 1], [1468, 1, 'A', 57, 17, -0.12, 1], [1444, -1, 'A', 59, 18, 0, 1], [1482, -1, 'A', 61, 18, 0.1, 1],
   // 散落在别处的人家
   [196, 1, 'F', 71, 9, -0.3], [318, -1, 'F', 73, 10, 0.35], [332, -1, 'E', 75, 11, 0.1], [742, 1, 'E', 77, 9, -0.2], [1876, 1, 'F', 79, 11, -0.25], [1286, -1, 'C', 81, 1.5, 0.1],
-  [116, 1, 'E', 85, 8, 0.1], [128, 1, 'D', 87, 8.5, -0.1], [256, -1, 'D', 89, 8.5, 0.1], [268, -1, 'A', 91, 8, -0.05], [300, 1, 'F', 93, 13, 0.3], [832, 1, 'F', 95, 10, 0.2], [846, 1, 'E', 97, 9, -0.1], [864, 1, 'F', 99, 11, -0.3], [1180, -1, 'F', 101, 9.5, 0.2], [1303, 1, 'F', 103, 10, 0.15], [1316, 1, 'E', 105, 9, -0.1], [1590, -1, 'F', 107, 10, 0.3], [1604, -1, 'D', 109, 9, -0.1], [1792, -1, 'F', 111, 9.5, 0.2], [1806, -1, 'E', 113, 9, -0.15], [1846, -1, 'D', 115, 9, 0.1], [2156, 1, 'F', 117, 10, 0.2], [2346, -1, 'E', 119, 9, 0.1], [22, 1, 'F', 121, 10, -0.2],
+  [116, 1, 'E', 85, 8, 0.1], [128, 1, 'D', 87, 8.5, -0.1], [256, -1, 'D', 89, 8.5, 0.1], [268, -1, 'A', 91, 8, -0.05], [300, 1, 'F', 93, 13, 0.3], [832, 1, 'F', 95, 10, 0.2], [846, 1, 'E', 97, 9, -0.1], [864, 1, 'F', 99, 11, -0.3], [1180, -1, 'F', 101, 9.5, 0.2], [1303, 1, 'F', 103, 10, 0.15], [1316, 1, 'E', 105, 9, -0.1], [1590, -1, 'F', 107, 10, 0.3], [1604, -1, 'D', 109, 9, -0.1], [1792, -1, 'F', 111, 9.5, 0.2], [1806, -1, 'E', 113, 9, -0.15], [1846, -1, 'D', 115, 9, 0.1], [2130, 1, 'F', 117, 10, 0.2], [2346, -1, 'E', 119, 9, 0.1], [22, 1, 'F', 121, 10, -0.2],
 ];
 
 const SX = 58; // 横向网格数
@@ -51,7 +53,7 @@ class Chunk {
     if (s0 === 1560) { const z = z0 - 34, x = cx(z) + hw(z) + 62, b = world.temple ??= temple(); b.position.set(x, height(x, z) - 1.4, z); b.rotation.y = -1.2; this.add(b); this.keep = b; taken.push([x, z, 22]); yield; }
     for (const [s, sd] of [[204, 1], [326, -1], [1282, -1], [1870, 1], [748, 1]]) if (s >= s0 && s < s0 + CELL) { const z = z0 - (s - s0), x = cx(z) + sd * (hw(z) + 1.6), g = jetty(6), m = this.add(new THREE.Mesh(g, solidMaterial())); m.position.set(x, 0, z); m.rotation.y = sd * Math.PI / 2; this.own.push(g); taken.push([x, z, 2.5]); }
     for (const [s, off, man, lamp] of [[212, 0.8, 0, 0], [905, -0.78, 1, 0], [1150, 0.62, 1, 1], [1236, -0.6, 1, 1], [1296, 0.6, 0, 1], [1372, -0.66, 0, 1], [1456, 0.62, 0, 1], [1700, 0.7, 0, 0], [1866, 0.72, 1, 1]]) if (s >= s0 && s < s0 + CELL) { const z = z0 - (s - s0), x = cx(z) + off * hw(z), m = this.add(smallBoat(s, { man: !!man })); m.position.set(x, 0.08, z); m.traverse(o => o.geometry && this.own.push(o.geometry)); this.block.push({ x, z, r: 2.6 }); this.tick.push(t => { m.position.y = 0.08 + Math.sin(t * 0.9 + s) * 0.05; m.rotation.z = Math.sin(t * 0.7 + s) * 0.03; }); if (lamp) { const p = V3(0.1, 2.0, -2.5).applyAxisAngle(V3(0, 1, 0), m.rotation.y); this.lamps.push({ x: x + p.x, y: 2.05, z: z + p.z, boat: true }); } }
-    yield* dress(this, world, r, taken); /* 古寺前留出一片望得见的雪坡 */ for (let q = 1836; q < 1905; q += 9) if (q >= s0 - 12 && q < s0 + CELL + 12) { const z = z0 - (q - s0), k = (1908 - q) / 72; for (let d = 8 + 4 * k; d < 34; d += 9) taken.push([cx(z) + hw(z) + d, z, 7]); } yield;
+    yield* waterfall(this, taken); clearings(this, taken); yield* landings(this, taken); yield* dress(this, world, r, taken); /* 古寺前留出一片望得见的雪坡 */ for (let q = 1836; q < 1905; q += 9) if (q >= s0 - 12 && q < s0 + CELL + 12) { const z = z0 - (q - s0), k = (1908 - q) / 72; for (let d = 8 + 4 * k; d < 34; d += 9) taken.push([cx(z) + hw(z) + d, z, 7]); } yield;
     // —— 草木 ——
     const put = function* (self, kind, spots, o = {}) { if (!spots.length) return; for (let v = 0; v < VARS[kind]; v++) { baseOf(kind, v); yield; } if (o.bloom != null) spots.forEach(q => q.bloom = o.bloom); const g = plant(kind, spots); self.veg.push(g); self.add(g); if (o.bloom != null) self.fresh.push(...g.userData.handles); yield; };
     const on = (n, f) => { const m = Math.max(f(s0), f(sm), f(s0 + CELL - 1)); return m > 0.02 ? n : 0; }; const B = (a, b, f) => s => band(s, a, b, f);
@@ -76,7 +78,7 @@ class Chunk {
         for (let g = 0, n = 0; g < 900 * lite && n < 250 * lite; g++) { const z = z0 - r() * CELL, s = sOf(z); if (r() > fD(s)) continue; const x = at(z, 3); if (x == null) continue; const dw = Math.abs(x - way(z)), q = r(), S2 = q < 0.38 ? r.range(0.24, 0.5) : q < 0.8 ? r.range(0.5, 0.95) : r.range(0.95, 1.55), tall = r() < (dw < 2.4 ? 0.3 : dw < 6 ? 0.5 : 0.62), h = tall ? r.range(0.35, dw < 2.4 ? 0.8 : dw < 6 ? 1.2 : 1.75) : 0.045 + r() * 0.02; if (P.some(a => Math.abs(a.h - h) < 0.3 && Math.hypot(a.x - x, a.z - z) < (a.s + S2) * (tall ? 0.6 : 0.8))) continue; n++; P.push({ x, z, s: S2, h }); }
         for (let g = 0, n = 0; g < 200 && n < 46 * lite; g++) { const z = z0 - r() * CELL; if (r() > fD(sOf(z))) continue; const x = at(z, 3); if (x == null || F.some(a => Math.hypot(a.x - x, a.z - z) < 0.9)) continue; n++; const big = r(); F.push({ x, z, s: big < 0.35 ? r.range(0.36, 0.55) : big < 0.8 ? r.range(0.6, 0.9) : r.range(1, 1.3), h: r.range(0.45, Math.abs(x - way(z)) < 3 ? 1.05 : 1.7), bloom: r() < 0.4 ? r.range(0.75, 1) : r.range(0.05, 0.35), tint: r() < 0.3 ? '#fff4ea' : '#ffffff' }); } yield; }
       const push = g => { g.traverse(m => { if (m.isMesh) m.material = variant(m.material, 'PUSH'); }); this.veg.push(g); this.add(g); }; if (P.length) push(lotusPads(P)); yield; if (F.length) { const g = lotusFlowers(F); push(g); this.fresh.push(...g.userData.handles); } }
-    this.done = true;
+    this.arch = []; this.group.traverse(m => { if (m.isMesh && m.geometry.userData.coarse) this.arch.push(m.geometry); }); this.done = true;
   }
   lod(d, z) { this.d = d; this.far = d > (this.z0 < z ? 50 : 78) ? 1 : 0; this.set(this.far); if (!this.far) for (const g of this.veg) g.userData.trim?.(G.uCamPos.value.z - 53); const ahead = G.uFwd < -0.8 ? G.uCamPos.value.z + 3 : 1e9; for (const g of this.veg) g.userData.past?.(ahead); }
   set(k) { if (k === this.level) return; this.level = k; for (const g of this.veg) { g.userData.lod(k); if (g.userData.kind === 'grass') g.visible = !k; } }
@@ -100,7 +102,7 @@ export class Stream {
   /** 一次造完眼前所有（开场、跳转时用） */
   fill(z) { for (let i = 0; i < 40; i++) { this.update(z, 400); if (!this.job && this.want(z).every(n => this.map.has(n))) break; } }
   /** 分遍裁剪：阴影只画舟边，倒影只画近岸且用简模，主画面才用全细节 */
-  pass(kind) { for (const c of this.map.values()) if (c.done) { c.group.visible = kind === 'shadow' ? c.d < 34 : c.d < Math.min(this.vis ?? 1e9, kind === 'refl' ? 175 : 1e9); c.set(kind === 'main' ? (c.far) : 1); if (c.props) c.props.visible = kind === 'main' || c.d < 24; /* 人与牲口：远了不画，也不进远处的影子和倒影 */ const v = kind === 'main' ? c.d < 116 : c.d < 30; if (c.small && c.sv !== v) { c.sv = v; for (const m of c.small) m.visible = v; } } }
+  pass(kind) { for (const c of this.map.values()) if (c.done) { c.group.visible = kind === 'shadow' ? c.d < 34 : c.d < Math.min(this.vis ?? 1e9, kind === 'refl' ? 175 : 1e9); c.set(kind === 'main' ? (c.far) : 1); { const thin = kind !== 'main' || c.d > 130 ? 2 : c.d > 85 ? 1 : 0; if (c.thin !== thin) { c.thin = thin; for (const g of c.arch) g.setDrawRange(0, thin ? g.userData.coarse[2 - thin] : Infinity); } } if (c.props) c.props.visible = kind === 'main' || c.d < 24; /* 人与牲口：远了不画，也不进远处的影子和倒影 */ const v = kind === 'main' ? c.d < 116 : c.d < 30; if (c.small && c.sv !== v) { c.sv = v; for (const m of c.small) m.visible = v; } } }
   *near() { for (const c of this.map.values()) if (c.done) yield c; }
 
   /* —— 远山：沿河错落排布，绕圈时从身后挪到前方 —— */

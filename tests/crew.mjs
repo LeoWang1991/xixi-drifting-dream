@@ -1,0 +1,4 @@
+// 在线人数那行字：明亮、昏暗、手机、横屏各看一眼，不挡东西。node tests/crew.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] }), errs = [];
+await Promise.all([['d', 200, { viewport: { width: 1280, height: 720 } }, 0], ['p', 1180, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 12], ['w', 1840, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, 3]].map(async ([n, s, o, c]) => { const p = await br.newPage(o); p.on('pageerror', e => errs.push(e.message)); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&s=${s}`); await p.waitForFunction(() => window.__g?.mode === 'play', null, { timeout: 60000 }); await p.evaluate(c => { document.getElementById('boot')?.remove(); __g.ui.crew(c); }, c); await p.waitForTimeout(6000); await p.screenshot({ path: `tests/out/cr_${n}.png` }); })); console.log(errs); await br.close();

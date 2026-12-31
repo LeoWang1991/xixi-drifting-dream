@@ -42,13 +42,16 @@ export class Koi {
 }
 
 /* ———————— 纸船：真的照折法来，双层船舷、中间一顶小帽 ———————— */
-export function paperBoatGeo() {
+export function paperBoatGeo(letter = false) {
   const b = new GeoBuilder(), tri = (pts, k, off = 0) => { const g = new THREE.BufferGeometry(), a = [], n = pts.length; for (let i = 1; i < n - 1; i++) a.push(...pts[0], ...pts[i], ...pts[i + 1]); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); b.add(g, mat(off, 0, 0), C('#fbf6ea').multiplyScalar(k), { stroke: 0.02, emis: 0, snow: 2 }); };
   // 船舷：沿船长分六段，中间鼓、两头收成尖；外层比内层略低，露出一道折边
   const N = 8, rim = (f, s, lay) => { const z = (f * 2 - 1), w = 0.36 * Math.pow(1 - z * z, 0.72) + 0.012 * lay; return [s * w, 0.30 + 0.24 * z * z - lay * 0.055, z * (1 - lay * 0.015)]; }, keel = f => { const z = (f * 2 - 1) * 0.62; return [0, 0.0 + 0.06 * Math.pow(Math.abs(f * 2 - 1), 3), z]; };
   for (const s of [-1, 1]) for (const lay of [0, 1]) for (let i = 0; i < N; i++) { const f0 = i / N, f1 = (i + 1) / N, a = rim(f0, s, lay), c = rim(f1, s, lay), k0 = keel(f0), k1 = keel(f1); const kk = lay ? 0.94 + 0.06 * (i % 2) : 0.80; if (lay) { k0[0] = k1[0] = s * 0.012; } tri(s > 0 ? [a, c, k1, k0] : [c, a, k0, k1], kk); }
   // 帽：两片相靠的三角，底边撑开；中线一道折痕
   for (const s of [-1, 1]) { const T = [0, 0.80, 0], A = [s * 0.02, 0.16, -0.46], B = [s * 0.17, 0.12, 0], D = [s * 0.02, 0.16, 0.46]; tri(s > 0 ? [T, B, A] : [T, A, B], 1); tri(s > 0 ? [T, D, B] : [T, B, D], 0.93); }
+  if (letter) { /* 装着信的：帽上系一圈红绳，打个小结，船里露出折好的信笺 */
+    const o = { stroke: 0.1, snow: 2, emis: 0.14 }, red = C('#c8321f'), Y = 0.40, ring = [[0, Y, 0.31], [0.115, Y, 0], [0, Y, -0.31], [-0.115, Y, 0]].map(q => V3(...q)); ring.forEach((p, i) => stick(b, p, ring[(i + 1) % 4], 0.016, 0.016, red, o)); for (const s of [-1, 1]) { stick(b, V3(0.12, Y, 0), V3(0.17, Y + 0.085, s * 0.095), 0.014, 0.017, red, o); stick(b, V3(0.17, Y + 0.085, s * 0.095), V3(0.13, Y - 0.005, s * 0.03), 0.017, 0.012, red, o); stick(b, V3(0.12, Y, 0), V3(0.19, Y - 0.16, s * 0.05), 0.013, 0.01, red, o); }
+    b.add(prim.box(), mat(0.05, 0.36, 0.5, 0.35, 0.2, 0.1, 0.17, 0.26, 0.02), C('#fff3d8'), { ...o, emis: 0.3 }); b.add(prim.box(), mat(0.052, 0.37, 0.512, 0.35, 0.2, 0.1, 0.05, 0.05, 0.02), red, o); }
   return b.build();
 }
 /** 河灯两种：莲花灯、方纸灯 */

@@ -1,3 +1,4 @@
+import './moved.js';
 import * as River from './world/river.js';
 import './styles/fonts.css';
 import './styles/main.css';

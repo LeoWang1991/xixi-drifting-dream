@@ -23,13 +23,14 @@ const THING = {
 const UP = 0.17; // 船尾的席子有一点高
 const CELL9 = i => V3(0.36 + (i % 3) * 0.135, 0.105 + UP, 2.42 + (i / 3 | 0) * 0.135);
 
+const FOG = 185; // 一段雾有多少米
 /** 一圈一圈积下来的事：雾、学会的琴声、长大的树和鸭、猫的小盒子、船尾的香。都不提示 */
 export class Years {
   constructor(g) {
-    this.g = g; const s = g.save; s.gifts ??= []; s.fog ??= 0; s.noFog ??= 0; s.tree ??= s.loops; s.met ??= {}; s.giftAt ??= 0; LIFE.save = s; LIFE.boat = g.boat;
-    this.k = 0; this.go = 0; this.ps = null; this.echoT = 70; this.frogT = 3; this.bellT = 14; this.oarT = 4; this.sh = 6; this.scull = 0; this.lamp = V3(); this.inc = null; this.initBox(); this.initIncense();
+    this.g = g; const s = g.save; s.gifts ??= []; s.fog ??= 0; s.fogIn ??= 0; s.noFog ??= 0; s.tree ??= s.loops; s.met ??= {}; s.giftAt ??= 0; LIFE.save = s; LIFE.boat = g.boat;
+    this.k = 0; this.go = 0; this.ps = null; this.echoT = 70; this.frogT = 3; this.bellT = 14; this.oarT = 4; this.sh = 6; this.lamp = V3(); this.inc = null; this.initBox(); this.initIncense();
   }
-  clear() { const s = this.g.save; s.gifts = []; s.fog = 0; s.noFog = 0; s.tree = s.loops; s.met = {}; s.giftAt = 0; this.gifts.forEach(m => { m.visible = false; }); this.gift = null; if (this.g.boat.pet) this.g.boat.pet.carry = null; }
+  clear() { const s = this.g.save; s.gifts = []; s.fog = 0; s.fogIn = 0; s.noFog = 0; s.tree = s.loops; s.met = {}; s.giftAt = 0; this.gifts.forEach(m => { m.visible = false; }); this.gift = null; if (this.g.boat.pet) this.g.boat.pet.carry = null; }
 
   // —— 小盒子 ——
   initBox() {
@@ -63,21 +64,19 @@ export class Years {
   }
 
   // —— 雾天 ——
-  /** 每走满一圈问一次：这一圈有没有雾。隔得太久就一定来 */
-  lap() { const s = this.g.save; if (s.fog > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fog = L; s.noFog = 0; } }
+  /** 每走满一圈问一次：这一圈有没有雾。隔得太久就一定来。雾只起一小段（一分钟出头），在哪儿起不一定 */
+  lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fogIn = rr(120, 2100); s.noFog = 0; } }
   env(c) {
     const k = this.k; if (k < 0.002) return; const e = smooth(0, 1, k); /* 夜雾灰蓝而暗，只剩灯；白天的雾是白的 */ c.low.lerp(this._fc ??= C('#2c3a4a'), 0.9 * e * clamp(c.night * 1.2)); c.amb.multiplyScalar(1 - 0.35 * e * clamp(c.night)); for (const n of ['top', 'mid']) c[n].lerp(c.low, 0.92 * e); c.sun.multiplyScalar(1 - 0.75 * e); c.fog = lerp(c.fog, 0.036, e); c.mist = lerp(c.mist, 1, e); c.cloud *= 1 - 0.8 * e; c.stars *= 1 - e; c.galaxy *= 1 - e; c.aurora *= 1 - e; c.rainbow *= 1 - e; c.moonA *= 1 - 0.95 * e; c.glow *= 1 - 0.8 * e; c.ray *= 1 - e; c.shadow *= 1 - 0.8 * e; c.glit *= 1 - 0.8 * e; c.night = Math.max(c.night, 0.5 * e); c.rain *= 1 - 0.6 * e; c.bloom = lerp(c.bloom, Math.max(c.bloom, 0.5), e); c.wind *= 1 - 0.5 * e; }
   fog(dt, t, s) {
-    const g = this.g, S = g.save, a = g.audio, b = g.boat; if (this.ps != null && g.mode === 'play') { let d = s - this.ps; if (d < -L / 2) d += L; if (d > 0 && d < 60 && S.fog > 0) { S.fog = Math.max(0, S.fog - d); } } this.ps = s;
-    const on = S.fog > 0 && !g.alm.show ? 1 : 0; this.k += clamp(on - this.k, -dt / 40, dt / 40); g.stream.vis = this.k > 0.97 ? 165 : 1e9; if (this.k < 0.3) { if (a.B.b_frog && !on) delete a.B.b_frog; this.scull = 0; return; }
+    const g = this.g, S = g.save, a = g.audio, b = g.boat; if (this.ps != null && g.mode === 'play') { let d = s - this.ps; if (d < -L / 2) d += L; if (S.fog > FOG) S.fog = FOG; if (d > 0 && d < 60) { if (S.fog > 0) S.fog = Math.max(0, S.fog - d); else if (S.fogIn > 0 && (S.fogIn -= d) <= 0) { S.fogIn = 0; S.fog = FOG; } } } this.ps = s;
+    const on = S.fog > 0 && !g.alm.show ? 1 : 0; this.k += clamp(on - this.k, -dt / 20, dt / 20); g.stream.vis = this.k > 0.97 ? 165 : 1e9; if (this.k < 0.3) { if (a.B.b_frog && !on) delete a.B.b_frog; return; }
     if (!a.on || g.mode !== 'play') return; const cold = G.uSnow.value > 0.3;
-    /* 靠声音认路：左边有蛙，右边有钟，前面有人摇橹 */
+    /* 靠声音认路：左边有蛙，右边有钟，前面有人摇橹，只听得见 */
     if (!this.fetching && !a.B.b_frog) { this.fetching = 1; a.decode('b_frog').then(q => { if (q) a.B.b_frog = q; this.fetching = 0; }).catch(() => { this.fetching = 0; }); }
     if ((this.frogT -= dt) < 0) { this.frogT = rr(3.5, 9); if (!cold) a.slice('b_frog', { v: rr(0.18, 0.34) * this.k, pan: -0.72 + rr(-0.12, 0.12), dur: rr(1.4, 3), lp: 3600 }); else a.shot(pick(['crane_1', 'crane_2']), { v: 0.05, pan: -0.7, lp: 1800, out: a.sfx }); }
     if ((this.bellT -= dt) < 0) { this.bellT = rr(34, 48); a.bell(0.16, 0.75); }
-    if ((this.oarT -= dt) < 0) { this.oarT = rr(4.2, 5.4); this.op = 1; a.oar(0.05 + 0.02 * Math.sin(t * 0.05), 0.12 * Math.sin(t * 0.07)); }
-    const w = 0.5 + 0.5 * Math.sin(t * 0.06), z = b.pos.z - 25 - 12 * w, x = cx(z) + 0.22 * hw(z) * Math.sin(t * 0.031); this.scull = damp(this.scull, g.co?.on ? 0 : 1, 0.4, dt); this.op = (this.op || 0) * Math.exp(-dt * 1.2); g.aura.push([x, 2.1 + 0.08 * Math.sin(t * 1.1), z, 3.2, '#ffa050', 0.34 * this.scull * (this.k - 0.3) / 0.7 * (0.9 + 0.1 * Math.sin(t * 6))], [x, 2.1, z, 0.7, '#ffd090', 0.6 * this.scull * this.k]);
-    if (this.op > 0.9 && !this.dropd) { this.dropd = 1; g.water.drop(x, z, 1.2, 0.3); } else if (this.op < 0.5) this.dropd = 0;
+    if ((this.oarT -= dt) < 0) { this.oarT = rr(4.2, 5.4); a.oar(0.05 + 0.02 * Math.sin(t * 0.05), 0.12 * Math.sin(t * 0.07)); }
   }
 
   // —— 琴声留在河上 ——

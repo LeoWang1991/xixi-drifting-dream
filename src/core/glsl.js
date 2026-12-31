@@ -21,7 +21,7 @@ export const G = {
   uFogD: { value: 0.004 }, uMistH: { value: 9 }, uMistA: { value: 0.6 },
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
+  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -48,10 +48,18 @@ precision highp float;
 uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder,uLate; uniform vec2 uGust;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
-uniform vec4 uHull; uniform vec3 uShB; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
+uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
 ${NOISE}
 // 水面上的叶与花给船让路：o 为它的位置，r 为半径。船头前两三米开始往两边让，船尾过后慢慢合拢
 vec2 hullPush(vec2 o,float r){ if(uHull.w<.5) return vec2(0.); vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)), rt=vec2(-fw.y,fw.x); float lz=dot(d,fw), lx=dot(d,rt); float e=lz>0.?smoothstep(6.4,2.6,lz):smoothstep(-10.5,-3.4,lz); return rt*(lx<0.?-1.:1.)*max((1.32+r*.82)*e-abs(lx),0.); }
+/* 荷：杆从泥里弯起，越高弯得越多；花叶长在杆梢，跟着杆梢一起歪、一起落。L=(拨弄x,拨弄z,半径,高) o=杆梢 */
+vec2 leanOf(vec2 o,vec4 L){ float h=L.w, ph=o.x*1.7+o.y*2.3; vec2 g=vec2(sin(uTime*.8+o.y*.4)+.45*sin(uTime*1.7+ph),.7*sin(uTime*1.05+o.x*.5)+.35*cos(uTime*1.9+ph))*.055*uWind*(.5+h*.6); g+=L.xy*(.3+.25*h);
+  if(uHull.w<.5) return g; vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)), rt=vec2(-fw.y,fw.x); float lz=dot(d,fw), lx=dot(d,rt), sd=lx<0.?-1.:1.; if(lz>8.||lz<-24.||abs(lx)>5.) return g;
+  vec2 pu=hullPush(o,L.z); float near=smoothstep(3.4,.6,abs(lx)); /* 船尾过去后还要晃几下才站稳，各晃各的 */ float w=smoothstep(-3.,-6.,lz)*exp(min(0.,lz+5.)*.2)*near*(uHull.w-1.); float a=uTime*(2.5+.5*fract(ph))+ph;
+  g+=pu*1.28+rt*sd*(.34*sin(a)*w)+fw*(.16*cos(a*.83)*w+.22*smoothstep(4.,0.,abs(lz-1.))*near*(uHull.w-1.)); return g; }
+float bendT(float y,float h){ float f=clamp((y+1.5)/(h+1.5),0.,1.); return f*mix(f,1.,.35); }
+void bendTip(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ vec2 d=leanOf(o.xz,L); float l=length(d), H=L.w+1.5; if(l<1e-4) return; vec2 u=d/l; float a=min(l*1.35/H,.95), c=cos(a), s=sin(a); vec3 k=vec3(u.y,0.,-u.x), v=w-o; v=v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); n=n*c+cross(k,n)*s+k*dot(k,n)*(1.-c); w=o+v+vec3(d.x,-min(l*l*.5/H,L.w*.55),d.y); }
+void bendStem(inout vec3 w,inout vec3 n,vec3 o,vec4 L){ vec2 d=leanOf(o.xz,L); float H=L.w+1.5, f=bendT(w.y,L.w), q=clamp((w.y+1.5)/H,0.,1.), l=length(d); float ph=o.x*5.1+o.z*3.7; w.xz+=d*f+vec2(sin(ph),cos(ph))*.11*L.w*q*(1.-q); w.y-=min(l*l*.5/H,L.w*.55)*f*q; n.y-=dot(n.xz,d)*1.2/H*q; n=normalize(n); }
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.);
   vec3 c=mix(uSkyLow,uSkyMid,smoothstep(0.,uMidH,h));
@@ -183,17 +191,52 @@ vec3 swayF(vec3 w,float s,float ph){
   w.x+=a*s*.13*uWind; w.z+=cos(t*.7+w.x*.11)*s*.08*uWind;
   float gz=(w.z-uGust.x+w.x*.25)/11.; float gg=exp(-gz*gz)*uGust.y; w.x+=gg*s*(.42+.1*sin(t*9.+w.x*2.)); w.y-=gg*s*.10; return w; }
 `;
+/* 鸭：脖子一节一节地弯。uDuck=(转头,低头,伸长,前探) uDuck2=(摆尾,头自己的俯仰,歪头,喘息) */
+const DUCKV = /* glsl */`
+#ifdef DUCK
+void duckBend(inout vec3 p,inout vec3 n){
+  float k=smoothstep(.10,.262,p.y)*smoothstep(-.045,-.10,p.z), hd=smoothstep(.7,1.,k);
+  // 头：绕自己的颈根点一点、歪一歪
+  float a=uDuck2.y*hd, c=cos(a), s=sin(a); vec3 o=vec3(0.,.235,-.18), v=p-o; v.yz=mat2(c,s,-s,c)*v.yz; n.yz=mat2(c,s,-s,c)*n.yz; a=uDuck2.z*hd; c=cos(a); s=sin(a); v.xy=mat2(c,s,-s,c)*v.xy; n.xy=mat2(c,s,-s,c)*n.xy; p=o+v;
+  // 颈：先俯仰，再扭转；越靠头转得越多
+  o=vec3(0.,.10,-.125); v=p-o; v.y+=uDuck.z*k; v.z-=uDuck.w*k; a=uDuck.y*k; c=cos(a); s=sin(a); v.yz=mat2(c,s,-s,c)*v.yz; n.yz=mat2(c,s,-s,c)*n.yz; a=uDuck.x*k; c=cos(a); s=sin(a); v.xz=mat2(c,-s,s,c)*v.xz; n.xz=mat2(c,-s,s,c)*n.xz; p=o+v;
+  float t=smoothstep(.10,.30,p.z)*(1.-k); p.x+=uDuck2.x*t*.09; p.y+=abs(uDuck2.x)*t*.012; float b=1.+uDuck2.w*(1.-k)*.03; p.x*=b;
+}
+#endif
+`;
+/* 睡着的熊猫：uPan=(呼吸,左耳,右耳,挪头) uPan2=(爪子,后腿,抬头,侧卧=1) */
+const PANV = /* glsl */`
+#ifdef PANDA
+void turn2(inout vec2 v,float a){ float c=cos(a),s=sin(a); v=vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
+void panBend(inout vec3 p,inout vec3 n){
+  float sd=uPan2.w, hx=-.05*sd; vec3 o;
+  float ear=smoothstep(.47,.56,p.y)*smoothstep(-.36,-.42,p.z)*smoothstep(.09,.15,abs(p.x-hx)), e=p.x>hx?uPan.z:uPan.y; o=vec3(hx+sign(p.x-hx)*.16,.47,-.46); vec3 v=p-o; turn2(v.yz,e*ear*.75); turn2(v.xy,-sign(p.x-hx)*e*ear*.3); p=o+v;
+  float hd=smoothstep(-.24,-.44,p.z)*smoothstep(.10,.22,p.y); o=vec3(hx,.22,-.30); v=p-o; turn2(v.xz,uPan.w*hd); turn2(n.xz,uPan.w*hd); turn2(v.yz,-uPan2.z*hd); turn2(n.yz,-uPan2.z*hd); turn2(v.xy,uPan.w*hd*.5); p=o+v;
+  float pw=mix(smoothstep(.10,.2,p.x)*smoothstep(-.42,-.62,p.z)*smoothstep(.22,.15,p.y),smoothstep(-.34,-.46,p.x)*smoothstep(-.12,-.2,p.z)*smoothstep(.17,.24,p.y),sd); p.y+=uPan2.x*pw*.075; p.z-=uPan2.x*pw*.04; p.x-=uPan2.x*pw*.03*sd;
+  float lg=mix(smoothstep(.36,.48,p.x)*smoothstep(.1,.25,p.z)*smoothstep(.26,.18,p.y),smoothstep(-.34,-.46,p.x)*smoothstep(.3,.4,p.z)*smoothstep(.2,.28,p.y),sd); p.y+=uPan2.y*lg*.05; p.x+=uPan2.y*lg*(sd>.5?-.05:.05);
+  float by=smoothstep(-.32,-.05,p.z)*smoothstep(.06,.30,p.y); p.y+=uPan.x*by*.030; p.x+=uPan.x*by*.055*p.x/.38; p.y+=uPan.x*hd*.006; }
+#endif
+`;
 export function solidMaterial() {
   if (_solid) return _solid;
   _solid = new THREE.ShaderMaterial({
     uniforms: G, vertexColors: true,
-    vertexShader: COMMON + VERT_HEAD + /* glsl */`
+    vertexShader: COMMON + VERT_HEAD + DUCKV + PANV + /* glsl */`
     #ifdef USE_INSTANCING
     attribute float iGlow; varying float vGlow;
+    #ifdef STEM
+    attribute vec4 iLean;
+    #endif
     #endif
     void main(){
       vec4 p=vec4(position,1.); vec3 n=normal;
       vFx=aFx; vUv=uv; vC=color;
+      #ifdef DUCK
+      duckBend(p.xyz,n);
+      #endif
+      #ifdef PANDA
+      panBend(p.xyz,n);
+      #endif
       #ifdef USE_INSTANCING
         p=instanceMatrix*p; n=mat3(instanceMatrix)*n; vGlow=iGlow;
         #ifdef USE_INSTANCING_COLOR
@@ -205,8 +248,8 @@ export function solidMaterial() {
       #if defined(GROUND)||defined(FAR)
       vL=vW; vLN=vN;
       #endif
-      #if defined(PUSH)&&defined(USE_INSTANCING)
-      { vec2 pu=hullPush((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz,.45)*clamp(position.y+1.,0.,1.); w.xz+=pu; vW.xz+=pu; }
+      #if defined(STEM)&&defined(USE_INSTANCING)
+      bendStem(w.xyz,vN,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean); vW=w.xyz;
       #endif
       gl_Position=projectionMatrix*viewMatrix*w;
       #if defined(USE_INSTANCING)&&(defined(LN)||defined(LF))

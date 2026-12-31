@@ -19,9 +19,9 @@ export const KEYS = {
 /** 稀疏的乐句：[音级, 拍位]，留白比音多 */
 const PHRASES = [[[5, 0], [7, .9], [8, 1.7]], [[9, 0], [8, .7], [7, 1.3], [5, 2.4]], [[3, 0], [5, 1], [6, 1.6], [8, 3]], [[10, 0], [8, 1.2]], [[7, 0], [8, .35], [7, .8], [5, 1.6], [3, 2.8]], [[5, 0], [8, 1.4], [10, 2.6]], [[12, 0], [10, .6], [9, 1.1], [7, 2.2]], [[6, 0], [5, .8], [3, 2]]];
 const CHORDS = [[0, 3, 5], [-2, 3, 6], [1, 4, 7], [0, 3, 7], [-1, 2, 5]];
-const BEDS = ['lap', 'brook', 'woods', 'dawn', 'wind', 'rain', 'leafrain', 'frog', 'cricket', 'night', 'cicada'];
+const BEDS = ['lap', 'brook', 'fall', 'woods', 'dawn', 'wind', 'rain', 'leafrain', 'frog', 'cricket', 'night', 'cicada'];
 /** 可以各自调的几样声音；推过中间，走到哪里都有它，可当白噪音 */
-export const MIX = { rain: [['rain', 'leafrain'], 'rain', 0.6], water: [['lap', 'brook'], 'brook', 0.36], wind: [['wind', 'woods'], 'wind', 0.34], bug: [['frog', 'cricket', 'night', 'cicada', 'dawn'], 'cricket', 0.26], qin: [[], '', 0] };
+export const MIX = { rain: [['rain', 'leafrain'], 'rain', 0.6], water: [['lap', 'brook', 'fall'], 'brook', 0.36], wind: [['wind', 'woods'], 'wind', 0.34], bug: [['frog', 'cricket', 'night', 'cicada', 'dawn'], 'cricket', 0.26], qin: [[], '', 0] };
 const GRP = {}; for (const k in MIX) for (const b of MIX[k][0]) GRP[b] = k;
 const TRIM = { xiao: 0.5, bell: 0.42, zheng: 1, yin: 1, harp: 0.95, deep: 0.7 };
 const INST = {}; for (const id in PITCH) { const [k] = id.split('_'); (INST[k] ??= []).push([PITCH[id], id]); }

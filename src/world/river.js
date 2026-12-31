@@ -34,7 +34,10 @@ const SEAM = 60;
 /* 雪岭古寺的台地：山坡在这里自己平出一块 */
 export const TEMPLE = { s: 1908, off: 46, h: 10.5 };
 const terrace = (h, x, z0, s) => { const e = Math.abs(s - TEMPLE.s) - 19; if (e > 16) return h; const d = Math.abs(x - cx(z0) - hw(z0) - TEMPLE.off - 1) - 20; if (d > 15) return h; const k = smooth(15, 0, Math.hypot(Math.max(0, e), Math.max(0, d))); return lerp(h, TEMPLE.h, k); };
-export const height = (x, z) => { const s = sOf(z), z0 = -s; if (s < L - SEAM) return terrace(H1(x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s), H1(x, z0 + L, s), k); };
+/* 枫山尽头的瀑布：岸边让出一汪潭，潭后陡然立起一面石壁 */
+export const FALL = { s: 1710, sd: -1, d: 11, h: 15, turn: 0.38 /* 石壁略朝上游，船没到就望得见 */ };
+const gorge = (h, x, z0, s) => { const a = Math.abs(s - FALL.s); if (a > 34) return h; const d = FALL.sd * (x - cx(z0)) - hw(z0); if (d < -8) return h; const k = smooth(31, 17, a), q = FALL.d + (s - FALL.s) * Math.sin(FALL.turn) + (d - FALL.d) * Math.cos(FALL.turn); h = lerp(h, Math.max(h, (FALL.h - 0.6) * smooth(FALL.d + 2.5, FALL.d + 8, q) - (q < FALL.d + 2 ? 9 : 0)), k); if (q < FALL.d + 2.5) { h = lerp(h, Math.min(h, 0.75 + 0.05 * d), smooth(24, 14, a)); h = lerp(-1.7, h, smooth(4.6, 8.2, a + (noise2(x * 0.4, z0 * 0.4) - 0.5) * 2 - 0.12 * Math.max(0, d))); } return h; };
+export const height = (x, z) => { const s = sOf(z), z0 = -s; if (s < L - SEAM) return gorge(terrace(H1(x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s), H1(x, z0 + L, s), k); };
 export const normal = (x, z, e = 1) => V3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
 export const terrain = { o: { cx, hw }, height, normal };
 export { noise2 };
