@@ -20,7 +20,7 @@ function pools(at, u0, sd) {
 /* 一线细泉：几缕水丝往下抽，越落越散 */
 const threadMat = () => new THREE.ShaderMaterial({ uniforms: G, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: `varying vec3 vW; varying vec2 vUv; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: COMMON + `varying vec3 vW; varying vec2 vUv; void main(){ if(uClip>1.5) discard; float f=1.-vUv.y, x=vUv.x*2.-1.+.10*sin(f*5.+uTime*.7)*f, w=mix(.12,.80,pow(f,.8)); float s1=vn(vec2(vUv.x*18.,vW.y*.09+uTime*1.5*(1.+f*.5))), s2=vn(vec2(vUv.x*43.+7.,vW.y*.20+uTime*2.4)); float a=smoothstep(w,w*.25,abs(x))*mix(.35,1.,smoothstep(.3,.9,s1*.62+s2*.5))*mix(.62,.26,f)*smoothstep(0.,.04,vUv.y)*smoothstep(1.,.97,vUv.y); a*=smoothstep(1.,4.,distance(vW,uCamPos)); gl_FragColor=vec4((uAmbCol*.8+uLightCol*.7)*vec3(.95,1.,1.02),a*.85); }` });
+  fragmentShader: COMMON + `varying vec3 vW; varying vec2 vUv; void main(){ if(uClip>1.5) discard; float f=1.-vUv.y, x=vUv.x*2.-1.+.10*sin(f*5.+uTime*.7)*f, w=mix(.12,.80,pow(f,.8)); /* 三层水丝，各走各的快慢，近看也不成格子 */ float X=vUv.x*13.+.6*sin(vW.y*.5+uTime*1.3), s1=.5+.5*sin(X*1.7+2.2*sin(vW.y*.16+uTime*2.6+X*.4)), s2=vn(vec2(vUv.x*26.+sin(vW.y*.35)*.8,vW.y*.05+uTime*1.1)); s1=mix(s1,vn(vec2(X,vW.y*.07+uTime*1.7)),.6); float a=smoothstep(w,w*.25,abs(x))*mix(.35,1.,smoothstep(.3,.9,s1*.62+s2*.5))*mix(.62,.26,f)*smoothstep(0.,.04,vUv.y)*smoothstep(1.,.97,vUv.y); a*=smoothstep(1.5,7.,distance(vW,uCamPos)); gl_FragColor=vec4((uAmbCol*.8+uLightCol*.7)*vec3(.95,1.,1.02),a*.85); }` });
 
 export function* karst(o, at, roofY, r) {
   const gp = o.group, zone = (m, a, b) => { o.zones.push({ m, a, b }); m.layers.set(1); gp.add(m); };

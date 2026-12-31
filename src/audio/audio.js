@@ -1,3 +1,4 @@
+import { dropOf, plink, caveIR } from './plink.js';
 import { rng, clamp } from '../core/util.js';
 import PITCH from './pack/pitch.json';
 const FILES = import.meta.glob('./pack/*.mp3', { eager: true, query: '?inline', import: 'default' });
@@ -136,6 +137,12 @@ export class Audio {
   // —— 自然小声 ——
   splash(v = 0.3, size = 0.5, pan = 0) { const id = size > 0.66 ? 'splash_2' : size > 0.33 ? 'splash_1' : 'splash_3'; this.shot(id, { v, rate: 1.3 - size * 0.45 + Math.random() * 0.15, pan }); }
   drop(v = 0.12, pan = 0, t = 0, big = 0.5) { this.shot(Math.random() < 0.5 ? 'drop_2' : 'drop_4', { v: v * 1.6, pan, t, rate: 1.7 - big * 0.8 + Math.random() * 0.35, out: this.sfx }); }
+  /** 洞里的一滴水：h 落差，d 水深，far 离船多远（0 近 1 远）。越远直达声越小，回音越显 */
+  cave(h, d, pan = 0, far = 0, v = 0.12) {
+    if (!this.on) return; const c = this.ctx; let w = this.cv; if (!w || w.ep !== this.epoch) { const conv = c.createConvolver(), g = c.createGain(); conv.buffer = caveIR(c); g.gain.value = 0.85; conv.connect(g).connect(this.muf); w = this.cv = { conv, ep: this.epoch }; }
+    const p = c.createStereoPanner?.() || c.createGain(), a = c.createGain(), s = c.createGain(); if (p.pan) p.pan.value = pan; a.gain.value = (1 - 0.65 * far) * (this.gainOf?.('water') ?? 1); s.gain.value = (0.55 + 0.35 * far) * (this.gainOf?.('water') ?? 1); p.connect(a).connect(this.muf); p.connect(s).connect(w.conv);
+    const q = dropOf(h, d), t = c.currentTime + 0.01, o = plink(c, p, t, q, v); /* 垫一点真实录音的水花 */ this.shot(Math.random() < 0.5 ? 'drop_2' : 'drop_4', { v: v * 0.35, pan, rate: Math.max(0.8, Math.min(2.4, q.f / 640)), out: p }); o.onended = () => setTimeout(() => { p.disconnect(); a.disconnect(); s.disconnect(); }, 700);
+  }
   /** 雨点打在叶上：檐滴的录音，叶大则慢放、沉一些 */
   leafDrop(size = 0.5, v = 0.12, pan = 0, t = 0) { this.any('tap', 5, { v: v * 1.3, pan, t, rate: 1.35 - size * 0.75 + Math.random() * 0.12, lp: 5200 - size * 2600 }); }
   rustle(v = 0.2, pan = 0, soft = 0.5, t = 0) { this.any('rustle', 3, { v, pan, t, rate: 0.8 + Math.random() * 0.35, lp: 9000 - soft * 6000, atk: 0.03 + soft * 0.08 }); }

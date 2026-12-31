@@ -33,22 +33,23 @@ const KEY = 'manchuan-3', ABORT = Symbol('abort');
 const VC = (v, c) => v.uVeilCol.value.set(c);
 
 export class Game {
-  constructor(canvas) {
-    const e = this.engine = new Engine(canvas); this.scene = e.scene; this.cam = e.camera;
-    this.sky = new Sky(this.scene); this.water = new Water(e); this.env = new Env(e, this.water); this.boat = new Boat(this.scene); this.boat.cape.visible = false;
-    this.glow = makeGlow(1400); this.scene.add(this.glow.mesh); /* 进洞时也留着的：天、水、船、光点 */ this.core = new Set(this.scene.children);
-    this.audio = new Audio(); this.input = new Input(canvas); this.ui = new UI(this);
-    this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } if (this.save.land && view.touch) this.ui.land(true);
-    this.alm = new Almanac(); this.mem = new Memory(this); this.mo = new Moments(this); this.sea = new Seasons(this); this.cave = new Cave(this); this.bot = null;
-    this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = [];
-    this.rain = new Rain(e.mobile ? 900 : 2200); this.scene.add(this.rain.mesh); this.koi = new Koi(8); this.scene.add(this.koi.mesh); this.skyL = new Lamps(90, skyLanternGeo()); this.scene.add(this.skyL.mesh);
-    this.touch = new Touch(this); this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true));
-    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.3 * this.stream.dense; this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); };
-    this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 };
-    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); this.life = new Journey(this); this.wild = new Wild(this); this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this);
-    this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix);
+  /** 开场要造的东西很多：一段一段地造，每段之间让加载动画走一帧 */
+  *load(canvas) {
+    const e = this.engine = new Engine(canvas); this.scene = e.scene; this.cam = e.camera; yield;
+    this.sky = new Sky(this.scene); this.water = new Water(e); yield; this.env = new Env(e, this.water); this.boat = new Boat(); yield* this.boat.build(this.scene); this.boat.cape.visible = false; yield;
+    this.glow = makeGlow(1400); this.scene.add(this.glow.mesh); /* 进洞时也留着的：天、水、船、光点 */ this.core = new Set(this.scene.children); yield;
+    this.audio = new Audio(); yield; this.input = new Input(canvas); this.ui = new UI(this); yield;
+    this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } if (this.save.land && view.touch) this.ui.land(true); yield;
+    this.alm = new Almanac(); this.mem = new Memory(this); this.mo = new Moments(this); this.sea = new Seasons(this); this.cave = new Cave(this); yield; this.bot = null; yield;
+    this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = []; yield;
+    this.rain = new Rain(e.mobile ? 900 : 2200); this.scene.add(this.rain.mesh); this.koi = new Koi(8); yield; this.scene.add(this.koi.mesh); this.skyL = new Lamps(90, skyLanternGeo()); this.scene.add(this.skyL.mesh); yield;
+    this.touch = new Touch(this); yield; this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true)); yield;
+    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.3 * this.stream.dense; this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); }; yield;
+    this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 }; yield;
+    this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); for (const f of kin) { f(); yield; } this.life = new Journey(this); yield; this.wild = new Wild(this); yield; this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this); yield;
+    this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix); yield;
     addEventListener('visibilitychange', () => { this.audio.suspend(document.hidden); this.keep(); });
-    this.frame = this.frame.bind(this);
+    this.frame = this.frame.bind(this); yield;
   }
   get s() { return sOf(this.boat.pos.z); }
   keep() { if (this.mode === 'play') { this.save.s = Math.round(this.s); this.persist(); } }

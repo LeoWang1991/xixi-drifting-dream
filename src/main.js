@@ -14,11 +14,16 @@ async function boot() {
   if (!gl) { el.innerHTML = '<p>此处水墨难以晕开<br><small>需要支持 WebGL2 的浏览器</small></p>'; return; }
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   try { await Promise.race([Promise.all([document.fonts.load('40px "Ma Shan Zheng"', '游船清梦'), document.fonts.load('40px "Zhi Mang Xing"', '游船清梦'), document.fonts.load('16px "LXGW WenKai"', '游船清梦')]).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 6000))]); } catch { /* 字体失败则用系统字体 */ }
-  const q = new URLSearchParams(location.search); if (q.has('now')) setNow(q.get('now')); if (q.has('dbg')) { if (q.has('h')) HOLD.h = +q.get('h'); if (q.has('w')) HOLD.w = q.get('w'); } const g = new Game(cv);
-  if (q.has('dbg')) { window.__g = g; g.lotusTest = lotusFlowers; window.__R = River; }
+  const q = new URLSearchParams(location.search); if (q.has('now')) setNow(q.get('now')); if (q.has('dbg')) { if (q.has('h')) HOLD.h = +q.get('h'); if (q.has('w')) HOLD.w = q.get('w'); } 
+  /* 重活拆成小段，干几毫秒就让出一帧：有的浏览器（iPhone 上尤其）网页一忙，加载动画就跟着停住 */
+  let t0 = performance.now(); const breathe = async (ms = 7) => { if (performance.now() - t0 < ms) return; await new Promise(r => { let on = 0; const go = () => { if (!on++) r(); }; if (document.hidden) setTimeout(go); else { requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 200); } }); t0 = performance.now(); };
+  await breathe(0); const g = new Game(); for (const _ of g.load(cv)) await breathe();
   if (q.has('manual')) g.manual = true;
   const c = q.get('s');
+  { const st = g.stream, z = -(c != null ? +c || 0 : g.alm.start()); for (let i = 0; i < 3000; i++) { st.update(z, 9); if (!st.job && !st.wait?.length && st.want(z).every(n => st.map.has(n))) break; await breathe(0); } }
   if (c != null) g.go(c, { instant: true }); else g.title(); g.audio.warm();
+  if (q.has('dbg')) { window.__g = g; g.lotusTest = lotusFlowers; window.__R = River; }
+  if (!g.manual) { await breathe(0); const ok = g.engine.precompile(g.scene); for (let i = 0; i < 240 && !ok(); i++) await breathe(0); } /* 着色器在后台编好了再开画 */
   g.run(); /* 等河面真的画出来了再淡开，中间不露黑底 */ let n = 0; const lift = () => { if (n++ < 6 && !document.hidden) return requestAnimationFrame(lift); el.classList.add('gone'); setTimeout(() => el.remove(), 1800); }; lift();
 }
 boot();
