@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rng, C, V3, TAU, clamp, lerp, smooth, noise2, fbm, ridge, GeoBuilder, prim, mat } from '../core/util.js';
 import { G, COMMON, solidMaterial } from '../core/glsl.js';
-import { CELL, FALL, cx, hw, height } from './river.js';
+import { CELL, FALL, cx, hw, land as height } from './river.js';
 import { Billboards } from './life.js';
 import { tex } from './textures.js';
 import { plant } from './flora.js';

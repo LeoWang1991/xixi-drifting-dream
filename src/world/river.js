@@ -44,7 +44,11 @@ const cliffs = (h, x, z0, s) => { for (const c of CLIFF) { const e = s - c.s, a 
 export const WEIR = { s0: 1998, s1: 2088, off: 10, w: 5.6, h: 1.5, bridge: 2054 };
 export const weirW = s => WEIR.w * Math.sqrt(smooth(WEIR.s0, WEIR.s0 + 26, s)) * smooth(WEIR.s1, WEIR.s1 - 30, s);
 const weir = (h, x, z0, s) => { if (s < WEIR.s0 - 4 || s > WEIR.s1 + 4) return h; const w = weirW(s), u = Math.abs(x - cx(z0) - WEIR.off); if (u > w + 7) return h; return Math.max(h, lerp(-3.4, WEIR.h - 0.3, smooth(w + 2.6, w - 1.2, u) * smooth(0, 1.6, w))); };
-export const height = (x, z) => { const s = sOf(z), z0 = -s; if (s < L - SEAM) return weir(cliffs(gorge(terrace(H1(x, z0, s), x, z0, s), x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s), H1(x, z0 + L, s), k); };
+/** 船进了瀑布后的洞：这时脚下的水道换成洞里的那一条 */
+export const HOLLOW = { on: false, x: 0, z: 0, f: null };
+export const height = (x, z) => { if (HOLLOW.on) return HOLLOW.f(x - HOLLOW.x, HOLLOW.z - z); return land(x, z); };
+/** 河岸本来的高低：造岸景时只认它 */
+export const land = (x, z) => { const s = sOf(z), z0 = -s; if (s < L - SEAM) return weir(cliffs(gorge(terrace(H1(x, z0, s), x, z0, s), x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s), H1(x, z0 + L, s), k); };
 export const normal = (x, z, e = 1) => V3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
 export const terrain = { o: { cx, hw }, height, normal };
 export { noise2 };

@@ -23,13 +23,15 @@ const BLUE = ['#6c8ccc', '#bcd0ff', '#3f5fa4'].map(c => new THREE.Color(c));
 /* 无云无雾的深夜：头顶深蓝，往天边慢慢亮成青蓝 */
 const CLEAR = ['#051a44', '#154180', '#4c74ac', '#3e62a4'].map(c => new THREE.Color(c));
 const KIND = ['', 'over', 'rain', 'snow', 'mist'];
-const roll = (s, last) => { const w = LIKE(s).map((v, i) => i && KIND[i] === last ? v * 0.25 : v); let q = R() * w.reduce((a, b) => a + b); for (let i = 0; i < w.length; i++) if ((q -= w[i]) < 0) return KIND[i]; return ''; };
+/** 时令：历书按节气改这几个数 */
+export const BIAS = { rain: 1, snow: 1, mist: 1, light: 0 };
+const roll = (s, last) => { const w = LIKE(s).map((v, i) => (i && KIND[i] === last ? v * 0.25 : v) * (BIAS[KIND[i]] ?? 1)); let q = R() * w.reduce((a, b) => a + b); for (let i = 0; i < w.length; i++) if ((q -= w[i]) < 0) return KIND[i]; return ''; };
 
 /** 天气一阵一阵地来：云先起，雨雪后到；雨雪先歇，云再散。每一步都要半分多钟 */
 export class Weather {
   constructor() { this.v = { over: 0, rain: 0, snow: 0, mist: 0 }; this.acc = 0; this.wet = 0; this.bow = 0; this.pre = 0; this.gap = 90; this.steam = 0; this.sp = null; this.last = ''; }
   natural(s) { const v = this.v; v.over = v.rain = v.snow = v.mist = 0; this.acc = this.wet = this.bow = this.pre = 0; this.sp = null; this.last = ''; this.gap = rr(50, 120); const k = s >= 790 && s < 960 ? 'rain' : s >= 1740 && s < 1930 ? 'snow' : ''; if (k) { this.start(k); this.sp.t = 70; this.sp.d = rr(190, 250); this.tick(0, s); if (k === 'rain') this.wet = 0.8; } }
-  start(k) { this.last = k; this.sp = { k, t: 0, d: k === 'mist' || k === 'over' ? rr(110, 190) : rr(130, 220), a: k === 'rain' ? (R() < 0.45 ? rr(0.25, 0.45) : rr(0.6, 0.95)) : rr(0.65, 1), bow: R() < 0.6, sun: k === 'rain' && R() < 0.3, far: k === 'rain' && R() < 0.6 ? (R() < 0.5 ? -1 : 1) * rr(0.15, 0.5) : null }; if (this.sp.sun) { this.sp.a = rr(0.28, 0.42); this.sp.bow = true; this.sp.d = rr(90, 130); } }
+  start(k) { this.last = k; this.sp = { k, t: 0, d: k === 'mist' || k === 'over' ? rr(110, 190) : rr(130, 220), a: k === 'rain' ? (R() < (BIAS.light ? 0.85 : 0.45) ? rr(0.25, 0.45) : rr(0.6, 0.95)) : rr(0.65, 1), bow: R() < 0.6, sun: k === 'rain' && R() < 0.3, far: k === 'rain' && R() < 0.6 ? (R() < 0.5 ? -1 : 1) * rr(0.15, 0.5) : null }; if (this.sp.sun) { this.sp.a = rr(0.28, 0.42); this.sp.bow = true; this.sp.d = rr(90, 130); } }
   tick(dt, s, env) {
     const v = this.v; let q = this.sp; if (HOLD.w != null) { const k = HOLD.w; v.over = k && k !== 'mist' && k !== 'fair' ? 1 : 0; v.rain = k === 'rain' ? 0.85 : 0; v.snow = k === 'snow' ? 1 : 0; v.mist = k === 'mist' ? 1 : 0; this.acc = k === 'snow' || k === 'clear' ? 1 : 0; this.wet = k === 'rain' || k === 'sun' || k === 'after' ? 1 : 0; if (k === 'clear' || k === 'after') v.over = 0; if (k === 'sun') { v.over = 0.3; v.rain = 0.4; } if (k === 'far') v.over = 0.5; this.sunny = k === 'sun' ? 1 : 0; this.bow = k === 'sun' || k === 'after' ? 0.8 : 0; this.steam = k === 'after' ? 1 : 0; this.cur = k === 'far' ? [0.9, 0.25, 0.3] : null; return; }
     if (!q) { v.over = v.rain = v.snow = v.mist = this.pre = 0; if ((this.gap -= dt) < 0) { const k = roll((s + 90) % 2400, this.last); if (k) { this.start(k); q = this.sp; } else { this.last = ''; this.gap = rr(60, 130); } } }

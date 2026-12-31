@@ -93,7 +93,7 @@ export class Years {
   }
 
   update(dt, t, s) {
-    const g = this.g; LIFE.laps = g.save.loops; this.fog(dt, t, s); this.echo(dt, s); this.bring(dt, s); this.smoke(dt);
+    const g = this.g; LIFE.laps = g.save.loops; LIFE.hour = g.env.hour; LIFE.rain = g.env.cur.rain; this.fog(dt, t, s); this.echo(dt, s); this.bring(dt, s); this.smoke(dt);
     /* 夜深了，水镇的窗一扇扇暗下去；过节的晚上不熄 */ const late = g.alm.year || g.alm.show ? 0 : (h => h > 21.5 ? clamp((h - 22.3) / 4.6) : h < 8 ? clamp((h + 1.7) / 4.6) : 0)(g.env.hour); G.uLate.value = Math.abs(late - G.uLate.value) > 0.3 ? late : damp(G.uLate.value, late, 2, dt); if (late > 0.06 && late < 0.95 && s > 1330 && s < 1560 && g.mode === 'play' && (this.sh -= dt) < 0) { this.sh = rr(6, 13); g.audio.clack(rr(0.012, 0.03), rr(-0.7, 0.7)); }
   }
 }

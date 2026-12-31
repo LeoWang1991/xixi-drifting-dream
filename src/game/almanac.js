@@ -1,4 +1,6 @@
 import { clamp, smooth } from '../core/util.js';
+import { BIAS } from './weather.js';
+import { term } from './terms.js';
 
 /** 现在几点。测试时可在网址后加 ?now=2026-12-31T23:59 */
 let off = 0; export const setNow = s => { const t = new Date(s) - Date.now(); if (isFinite(t)) off = t; };
@@ -19,15 +21,17 @@ export class Almanac {
     const d = now(), m = d.getMonth() + 1, q = d.getDate(), [lm, ld] = lunar(d), sp = spring(d);
     this.eve = m === 12 && q === 31 || sp === -1; this.first = m === 1 && q === 1 || sp === 0;
     this.year = this.eve || this.first || sp >= 0 && sp <= 2 || sp === 14; // 跨年、除夕、春节、元宵：灯多，烟花多
+    const T = term(+d); this.q = T[2]; this.name = T; Object.assign(BIAS, { rain: 1, snow: 1, mist: 1, light: 0 }, T[2]);
     this.moon = lm === 8 && ld >= 14 && ld <= 16; this.solstice = m === 12 && q >= 21 && q <= 22; this.star = lm === 7 && ld === 7;
     // 零点：天暗下来，放四分钟烟花
     const sec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); this.show = this.first && sec < 240 ? smooth(0, 10, sec + 4) * smooth(240, 215, sec) : 0;
     const chime = this.first && sec < 20; if (!chime) this.rung = false; return chime;
   }
   start() { const d = now(), h = d.getHours() + d.getMinutes() / 60; let b = null; for (const [q, s] of HOURS) if (q !== 1 && h >= q) b = s; return b ?? (h >= 1 ? 2170 : 1360); }
-  update(dt, g) { this.t -= dt; if (this.t > 0) return; this.t = 1; if (this.look() && !this.rung && g.mode === 'play') { this.rung = true; [0, 5, 10].forEach((t, i) => g.wait(t + 0.01).then(() => g.audio.bell(0.5 - i * 0.1)).catch(() => {})); } }
+  update(dt, g) { this.hour = g.env.hour; this.t -= dt; if (this.t > 0) return; this.t = 1; if (this.look() && !this.rung && g.mode === 'play') { this.rung = true; [0, 5, 10].forEach((t, i) => g.wait(t + 0.01).then(() => g.audio.bell(0.5 - i * 0.1)).catch(() => {})); } }
   /** 改一改当下的天色 */
   env(c) {
+    const q = this.q; if (q.fly != null) c.fly *= q.fly; if (q.frost) c.frost = Math.max(c.frost, q.frost * smooth(10, 7.5, this.hour ?? 12)); /* 霜降后，清早草上一层薄霜，日头高了就化 */
     if (this.solstice) { c.snow = Math.max(c.snow, 0.5); c.flake = Math.max(c.flake, 0.7); c.rain = 0; c.petal *= 0.3; c.fly = 0; }
     if (this.moon) { c.moonSize *= 1 + 0.4 * clamp(c.night); c.stars *= 0.8; c.cloud *= 0.6; }
   }

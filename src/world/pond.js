@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, rng, V3, C, TAU, clamp, smooth, noise2 } from '../core/util.js';
 import { G, COMMON, solidMaterial, variant } from '../core/glsl.js';
-import { cx, hw, way, sOf, height, band } from './river.js';
+import { cx, hw, way, sOf, land as height, band } from './river.js';
 import { share, unshare, lotusPads, lotusFlowers } from './flora.js';
 
 /* ———————— 水里别的草木：一小丛一小丛，挨着岸，之间留着大片空水 ———————— */

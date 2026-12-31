@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rng, C, V3, TAU, clamp, lerp, smooth, noise2, fbm, ridge, GeoBuilder, prim, mat, stick } from '../core/util.js';
 import { solidMaterial, variant } from '../core/glsl.js';
 import { carve, standBuddha, sitBuddha, haloGeo } from './wei.js';
-import { CELL, CLIFF, WEIR, weirW, cx, hw, height } from './river.js';
+import { CELL, CLIFF, WEIR, weirW, cx, hw, land as height } from './river.js';
 import { plant } from './flora.js';
 
 /** 沿河三处古迹：竹廊尽头的大佛、荷塘与芦荡之间的石窟、雪岭之外江心分水的长堤 */

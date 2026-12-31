@@ -4,6 +4,7 @@ import { G, solidMaterial } from '../core/glsl.js';
 import { MOOR, berth, bollard, ropeGeo } from '../world/landings.js';
 import { cx, hw, way, sOf, height, heading, L } from '../world/river.js';
 
+const IN = { cave: true };
 const R = Math.random, rr = (a, b) => a + (b - a) * R();
 /** 船上的片刻：靠岸、煮茶、水下一眼、伴睡，以及久不动时镜头自己的呼吸 */
 export class Moments {
@@ -11,9 +12,9 @@ export class Moments {
   reset() { this.at = null; this.rk = 0; if (this.rope) this.rope.visible = false; this.near = null; this.dipT = 0; this.dipK = 0; this.dipping = false; this.br = 0; G.uUnder.value = 0; }
 
   // —— 靠岸 ——
-  spot(s) { for (const q of MOOR) { const d = ((q.s - s) % L + L) % L; if (d < 58 || d > L - 14) return q; } return null; }
+  spot(s) { const cv = this.g.cave; if (cv.on || cv.going) return null; if (cv.near(s)) return IN; for (const q of MOOR) { const d = ((q.s - s) % L + L) % L; if (d < 58 || d > L - 14) return q; } return null; }
   moor() {
-    const q = this.near, g = this.g, b = g.boat; if (!q || this.at) return; const z = b.pos.z - ((((q.s - sOf(b.pos.z)) % L) + L + L / 2) % L - L / 2), sd = q.sd, x = berth(z, sd), p0 = b.pos.clone(), d = Math.hypot(x - p0.x, z - p0.z);
+    if (this.near?.cave) return this.g.cave.enter(); const q = this.near, g = this.g, b = g.boat; if (!q || this.at) return; const z = b.pos.z - ((((q.s - sOf(b.pos.z)) % L) + L + L / 2) % L - L / 2), sd = q.sd, x = berth(z, sd), p0 = b.pos.clone(), d = Math.hypot(x - p0.x, z - p0.z);
     this.at = { q, x, z, p0, y0: b.yaw, y1: heading(z), t: 0, T: Math.max(6, d / 2.6), pole: bollard(q, z, x), sd }; if (!this.rope) { this.rope = new THREE.Mesh(ropeGeo(), solidMaterial()); this.rope.visible = false; this.rope.frustumCulled = false; g.scene.add(this.rope); } this.rk = 0; this.evT = 4; g.audio.oar(0.08); g.shot(t => this.look(t), 0.5); g.ui.moor(2);
   }
   /** 每处的镜头都单独摆过；手指或鼠标还能绕着船看一圈 */
@@ -50,7 +51,7 @@ export class Moments {
   /** 沉下去时，近处总有一两群鱼正好游过 */
   school(y, sd) { const g = this.g, P = g.boat.pos, c = Math.cos(y), s = Math.sin(y), sn = sOf(P.z), cold = G.uSnow.value > 0.3, K = cold ? ['dark'] : G.uNight.value > 0.6 && sn > 2050 ? ['star', 'star', 'grass'] : ['koi', 'fry', 'silver']; K.forEach((k, i) => { const f = [1.5, -2.5, 0.5][i], r = [1.2, -0.5, 4.2][i], x = P.x + s * f + c * r * sd, z = P.z + c * f - s * r * sd; if (height(x, z) < -1.5) g.wild.shoal.add(k, x, z, y + rr(0.6, 2.2) * -sd); }); }
   dip(dt) {
-    const g = this.g, I = g.input, b = g.boat; let on = false; if (g.mode === 'play' && !g.ui.modal && !this.at && !this.sl && I.hold && I.p.size === 1 && !g.brush && g.heldT > 0.2) { const p = g.ground(I.x, I.y), d = Math.hypot(p.x - b.pos.x, p.z - b.pos.z); on = this.dipT > 1.3 || d < 7; } this.dipT = on ? this.dipT + dt : 0;
+    const g = this.g, I = g.input, b = g.boat; let on = false; if (g.mode === 'play' && !g.cave.on && !g.cave.going && !g.ui.modal && !this.at && !this.sl && I.hold && I.p.size === 1 && !g.brush && g.heldT > 0.2) { const p = g.ground(I.x, I.y), d = Math.hypot(p.x - b.pos.x, p.z - b.pos.z); on = this.dipT > 1.3 || d < 7; } this.dipT = on ? this.dipT + dt : 0;
     const want = this.dipT > 1.5; if (want && !this.dipping) { this.dipping = true; const y = g.camS.yaw + g.camS.ox, sd = (I.x / (g.engine.canvas.clientWidth || 1) > 0.5 ? 1 : -1); this.dp = { sd, y, t: 0 }; this.school(y, sd); g.shot(() => { const q = this.dp, c = Math.cos(q.y), s = Math.sin(q.y), P = b.pos, a = Math.sin(q.t * 0.13) * 0.4; return { p: V3(P.x + s * 6.5 + c * 3.4 * q.sd, -2.15 + Math.sin(q.t * 0.5) * 0.08, P.z + c * 6.5 - s * 3.4 * q.sd), l: V3(P.x - s * 6 + c * a * 3, 2.6, P.z - c * 6 - s * a * 3), fov: 64 }; }, 1.5); }
     if (this.dipping) { this.dp.t += dt; if (!want) { this.dipping = false; g.shot(null, 2.4); } }
     const y = g.cam.position.y, u = y < 0.02 && g.camS.w > 0.02 ? 1 : 0; if (u !== G.uUnder.value) { G.uUnder.value = u; g.audio.splash(u ? 0.22 : 0.16, 0.6); if (u && G.uNight.value > 0.6 && R() < 0.5) g.audio.deepSong(0.05); }
@@ -79,9 +80,9 @@ export class Moments {
   update(dt, t, s) {
     const g = this.g; this.cool = (this.cool || 0) - dt; this.rainK = damp(this.rainK, this.at?.q.k === 'rain' && this.at.t > this.at.T ? 1 : 0, 0.22, dt);
     this.tie(dt); if (this.at) { if (g.input.axis().some(q => Math.abs(q) > 0.3) || g.mode !== 'play') this.leave(); else this.moored(dt, t); }
-    else { const n = g.mode === 'play' && !this.sl && this.cool < 0 && !g.ui.modal ? this.spot(s) : null; if (n !== this.near) { this.near = n; g.ui.moor(n ? 1 : 0); } }
+    else { const n = g.mode === 'play' && !this.sl && this.cool < 0 && !g.ui.modal ? this.spot(s) : null; if (n !== this.near) { this.near = n; g.ui.moor(n ? n.cave ? 3 : 1 : 0); } }
     this.brew(dt); this.dip(dt);
-    /* 放手久了，镜头慢慢退远、又慢慢贴近水面；船始终在正中 */ const idle = g.mode === 'play' && g.away > 40 && g.away < 9000 && !this.at && !this.dipping && !g.ui.modal; this.br = damp(this.br, idle ? 1 : 0, idle ? 0.12 : 1.6, dt); this.brT = this.br > 0.002 ? this.brT + dt : 0;
+    /* 放手久了，镜头慢慢退远、又慢慢贴近水面；船始终在正中 */ const idle = g.mode === 'play' && g.away > 40 && g.away < 9000 && !g.cave.on && !this.at && !this.dipping && !g.ui.modal; this.br = damp(this.br, idle ? 1 : 0, idle ? 0.12 : 1.6, dt); this.brT = this.br > 0.002 ? this.brT + dt : 0;
     const v = g.engine.post; if (this.sl) { v.uVeilCol.value.set('#04060a'); v.uVeil.value = smooth(0.7, 1, this.sl.k); } else if (this.up) { this.up = Math.max(0, this.up - dt / 3); v.uVeil.value = Math.min(v.uVeil.value, this.up); }
   }
   /** 给镜头的两个数：远近、高低 */

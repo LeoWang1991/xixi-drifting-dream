@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rng, clamp, smooth, C, V3, TAU, GeoBuilder, prim, mat, stick } from '../core/util.js';
 import { G, solidMaterial, variant } from '../core/glsl.js';
-import { CELL, sOf, band, cx, hw, height, BRIDGE } from './river.js';
+import { CELL, sOf, band, cx, hw, land as height, BRIDGE } from './river.js';
 import { person, armGeo, buffaloGeo, henGeo, dogGeo, pandaGeo, cormorantGeo } from './critters.js';
 import { pavilion, snowTemple } from './buildings.js';
 import { smallBoat } from './boat.js';
@@ -17,7 +17,7 @@ function doze(ch, m, v, ph) {
     A.y = A.z = B.x = B.y = B.z = 0; let sigh = 0, tw = 0; for (const e of act) { e.t += dt; const x = Math.max(0, e.t / DUR[e.k]); if (e.k < 2) { const w = Math.sin(x * Math.PI * 4) * (1 - x); if (e.k) A.z = w; else A.y = w; } else if (e.k === 2) tw = e.s * 0.13 * bump(x, 0.35, 0.6); else if (e.k === 3) B.x = bump(x, 0.3, 0.55) * (1 + 0.25 * Math.sin(x * 22)); else if (e.k === 4) B.y = Math.sin(x * Math.PI * 3) * bump(x, 0.2, 0.7); else { sigh = bump(x, 0.4, 0.5); B.z = 0.09 * sigh; } } for (let i = act.length; i--;) if (act[i].t > DUR[act[i].k]) act.splice(i, 1); turn += (tw - turn) * Math.min(1, dt * 3); A.w = turn + 0.012 * Math.sin(t * 0.4 + ph); A.x += sigh * 0.9; });
   m.onBeforeRender = (r, s, c, g, mat) => { if (!mat.uniforms?.uPan || !mat.defines?.PANDA) return; mat.uniforms.uPan.value.copy(A); mat.uniforms.uPan2.value.copy(B); mat.uniformsNeedUpdate = true; };
 }
-export const LIFE = { laps: 0, boat: null, save: null };
+export const LIFE = { laps: 0, boat: null, save: null, hour: null, rain: 0 };
 /* 认得你的人：[位置, 岸, 离岸, 衣色, 模样] */
 const WAVE = [[252, 1, 1.9, '#c07a6a', { hat: 'bun', sash: '#e8dcc0' }], [1381, -1, 1.35, '#5a7a94', { hat: 'none' }], [1553, 1, 2.0, '#b8803c', { hat: 'straw', old: true }]];
 const DUSK = [706, 1, 3.6], TREE = [432, 1, 1.9];

@@ -270,6 +270,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .ans{position:absolute!important;left:50%;bottom:calc(150px + var(--sb));transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity 1s;color:var(--fg)}.ans.on{opacity:1;visibility:visible;pointer-events:auto}.short .ans{bottom:calc(70px + var(--sb))}
 
 .crew{position:absolute;right:calc(18px + var(--sr));bottom:calc(14px + var(--sb));margin:0;font-size:12.5px;line-height:1.45;letter-spacing:.08em;text-align:right;color:#d8d2c4;text-shadow:0 0 6px rgba(10,14,24,.55);opacity:0;transition:opacity 2.4s;pointer-events:none}.crew.on{opacity:.42}.crew .en{display:block;font-size:10.5px;letter-spacing:.04em;opacity:.85}
+.crew.hour{right:auto;left:calc(18px + var(--sl));text-align:left}.narrow .hour,.short .hour,.touch .hour,#ui:has(.probe) .hour{display:none}
 .narrow .crew{font-size:11.5px;bottom:calc(10px + var(--sb));right:calc(12px + var(--sr))}#ui:has(.title.on,.qin.on,.zen.on,.sleep.on,.let.on,.pan.on) .crew{opacity:0;transition-duration:.6s}
 .narrow:has(.moor.on) .crew{opacity:0}
 

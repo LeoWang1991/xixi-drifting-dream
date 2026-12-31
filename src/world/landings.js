@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rng, C, V3, TAU, GeoBuilder, prim, mat, stick } from '../core/util.js';
 import { solidMaterial } from '../core/glsl.js';
-import { CELL, L, cx, hw, height, heading } from './river.js';
+import { CELL, L, cx, hw, land as height, heading } from './river.js';
 import { person } from './critters.js';
 import { plant, lotusPads, lotusFlowers } from './flora.js';
 
