@@ -14,7 +14,8 @@ function roof(b, { w, d, h, y, x = 0, z = 0, curl = 0.5, color = tile, n = 4, ov
     // 垂脊
     for (let j = 0; j < rad; j++) { const f = k => { const v = k / rad, e = curl * Math.pow(v, 3); return V3(p1[0] * v * (1 + e * 0.12) * w / 2 + x, y + h * Math.pow(1 - v, 1.55) + e + 0.05, p1[1] * v * (1 + e * 0.12) * d / 2 + z); }; stick(b, f(j), f(j + 1), 0.09, 0.09, C('#20242c'), { n: 4 }); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  b.add(g, mat(x, y, z), C(color), { stroke: 0.7, shade: v => 0.8 + 0.35 * Math.abs(Math.sin((Math.abs(v.x - x) > Math.abs(v.z - z) ? v.z : v.x) * 6)) }); return b;
+  b.add(g, mat(x, y, z), C(color), { stroke: 0.7, shade: v => 0.8 + 0.35 * Math.abs(Math.sin((Math.abs(v.x - x) > Math.abs(v.z - z) ? v.z : v.x) * 6)) });
+  /* 檐下的天花：把墙头与屋面之间的空当封住 */ if (w > 2) { if (n === 4) b.add(prim.box(), mat(x, y + 0.03, z, 0, 0, 0, w * 0.9, 0.07, d * 0.9), C('#4a3426'), { stroke: 0.4, snow: 0 }); else { const q = 0.45 / Math.cos(Math.PI / per); b.add(prim.cyl(per), mat(x, y + 0.03, z, 0, Math.PI / per, 0, w * q, 0.07, d * q), C('#4a3426'), { stroke: 0.4, snow: 0 }); } } return b;
 }
 const mesh = b => { const m = new THREE.Mesh(b.build(), solidMaterial()); return m; };
 
