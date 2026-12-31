@@ -5,6 +5,9 @@ import { clamp } from './util.js';
 
 const FS = /* glsl */`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 
+/* 五档流畅度：q 清晰度，refl 倒影，ao 接触影，far 看多远 */
+const LV = [{ q: 1, refl: 1, ao: 1, far: 1 }, { q: 1, refl: 0.8, ao: 1, far: 0.92 }, { q: 0.92, refl: 0.72, ao: 0, far: 0.84 }, { q: 0.84, refl: 0.66, ao: 0, far: 0.74 }, { q: 0.75, refl: 0.6, ao: 0, far: 0.62 }];
+
 export class Engine {
   constructor(canvas) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
@@ -16,7 +19,7 @@ export class Engine {
     this.mirror = new THREE.PerspectiveCamera();
     const touch = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
     this.mobile = touch;
-    this.quality = 1; this.minQ = 0.78;          // 动态分辨率：只小幅让步，也会恢复，绝不糊成一片
+    this.quality = 1; this.lv = 0; this.ups = 0; this.vain = 0; this.n0 = 0;
     this.tier = 0; this.shadowEvery = touch ? 3 : 2; this.shN = 0; this.hideInShadow = []; this.shC = new THREE.Vector3(); this.wantShadow = 1;
     const sz = touch ? 1024 : 2048; const srt = this.shRT = new THREE.WebGLRenderTarget(sz, sz, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); srt.depthTexture = new THREE.DepthTexture(sz, sz, THREE.UnsignedIntType); srt.depthTexture.minFilter = srt.depthTexture.magFilter = THREE.NearestFilter; this.shCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420); G.uShPx.value = 1 / sz;
     this.blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.blank.needsUpdate = true; G.tShadow.value = this.blank;
@@ -56,8 +59,8 @@ export class Engine {
         // 接触阴影：物与物、物与地相接处自然变深
         if(uAO>.01){ float d0=lin(uv); if(d0<110.){ float R=clamp(.55/d0,.002,.07), a0=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))), oc=0.;
           // 成对取样：平面（水面、地面）两侧相消，只有真正凹进去的地方才变深
-          for(int i=0;i<6;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/6.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float l1=lin(u1), l2=lin(u2), df=d0-2./(1./l1+1./l2); /* 前头不相干的东西（隔得远）不算，免得轮廓外多一圈黑影 */ oc+=smoothstep(.02,.22,df)*smoothstep(1.3,.6,d0-min(l1,l2))*.85; }
-          c*=1.-min(oc/9.*1.25,.72)*uAO*mix(.25,1.,smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)))*smoothstep(110.,45.,d0); /* 水面少用颗粒状的接触影 */ } }
+          for(int i=0;i<4;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/4.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float l1=lin(u1), l2=lin(u2), df=d0-2./(1./l1+1./l2); /* 前头不相干的东西（隔得远）不算，免得轮廓外多一圈黑影 */ oc+=smoothstep(.02,.22,df)*smoothstep(1.3,.6,d0-min(l1,l2))*.85; }
+          c*=1.-min(oc/6.*1.25,.72)*uAO*mix(.25,1.,smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)))*smoothstep(110.,45.,d0); /* 水面少用颗粒状的接触影 */ } }
         // 墨线：深度不连续处勾勒，飞白由噪声控制
         if(uEdge>.01){
           vec2 px=1.15/uRes; float d=lin(uv);
@@ -100,15 +103,15 @@ export class Engine {
   resize() {
     const w = view.w, h = view.h;
     const dpr = Math.min(devicePixelRatio || 1, this.mobile ? 2 : 1.75);
-    let s = dpr * this.quality; const maxPx = this.mobile ? 1.5e6 : 2.1e6; const px = w * h * s * s; if (px > maxPx) s *= Math.sqrt(maxPx / px);
+    let s = dpr * this.quality; const maxPx = this.mobile ? 1.35e6 : 1.85e6; const px = w * h * s * s; if (px > maxPx) s *= Math.sqrt(maxPx / px);
     const W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s));
     this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false);
     this.W = W; this.H = H;
     this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.refl?.dispose(); this.ray?.dispose(); this.mips.forEach(m => m.dispose());
     /* 每像素 4 字节的浮点格式，比半精度四通道省一半带宽；接触影要的“是不是水面”改由深度推出 */ const o = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
-    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.tier > 1 ? 2 : 4 });
+    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: W / w > 1.2 ? 2 : 4 /* 高分屏像素本来就密，边缘两次采样已经够平滑 */ });
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
-    this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * (this.tier ? 0.75 : 1)), Math.round(H * this.reflScale * (this.tier ? 0.75 : 1)), o);
+    this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * LV[this.lv].refl), Math.round(H * this.reflScale * LV[this.lv].refl), o);
     this.mips = []; let mw = W, mh = H;
     for (let i = 0; i < 6; i++) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); this.mips.push(new THREE.WebGLRenderTarget(mw, mh, { ...o, depthBuffer: false })); }
     this.ray = new THREE.WebGLRenderTarget(Math.max(2, W >> 2), Math.max(2, H >> 2), { ...o, depthBuffer: false }); this.post.tRay.value = this.ray.texture;
@@ -130,6 +133,7 @@ export class Engine {
   render() {
     if (this.sleep) return; /* 伴睡到后半程：画面已全黑，不必再画 */
     /* 改尺寸会清空画布：一定放在画这一帧之前，不然会整屏黑闪一下 */ if (this.dirty) { this.dirty = false; this.resize(); this._q?.fill(1e9); }
+    { const F = this.farBase * LV[this.lv].far, f = G.uFar.value; if (Math.abs(F - f) > 0.05) G.uFar.value = f + Math.max(-0.35, Math.min(0.35, F - f)); } /* 远近慢慢收放，看不出跳动 */
     const r = this.renderer, cam = this.camera;
     r.info.reset();
     for (const f of this.preRender) f(this);
@@ -177,14 +181,18 @@ export class Engine {
     G.uShM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.shYaw = G.uHull.value.z; G.uShB.value.set(G.uHull.value.x, G.uHull.value.y, 0);
   }
 
-  /** 帧时间过长时先降次要效果，最后才小幅降分辨率；流畅了再升回来 */
+  /** 换一档。画面差别一档比一档大，所以先从看不出来的减起 */
+  setLv(n) { const p = this.lv, a = LV[p], b = LV[this.lv = Math.max(0, Math.min(LV.length - 1, n))]; this.tier = Math.min(2, this.lv); this.quality = b.q; this.noAO = !b.ao; if (a.q !== b.q || a.refl !== b.refl) this.dirty = true; this.hold = 1500; this.slow = this.fast = 0; this.n0 = 0; }
+  /** 自动流畅：掉出 60 帧就减一档，长久流畅再慢慢加回来；减了没用（系统自己限了帧）就退回 */
   adapt(dtms) {
     if (dtms > 120 || (this.hold = (this.hold || 0) - dtms) > 0) return;
-    this.ft += (dtms - this.ft) * 0.05;
-    if (this.ft > 19.5) { this.slow++; this.fast = 0; } else if (this.ft < 17.6) { this.fast++; this.slow = Math.max(0, this.slow - 1); } else { this.slow = Math.max(0, this.slow - 1); this.fast = 0; }
-    if (this.slow > 90) { this.slow = 0; this.fast = 0; this.hold = 1200; if (this.tier < 2) { this.tier++; if (this.tier > 1) this.noAO = true; } else if (this.quality > this.minQ) { this.quality = Math.max(this.minQ, this.quality * 0.9); this.fell = (this.fell || 0) + 1; } else { this.noAO = true; return; } this.dirty = true; this.ft = 18; }
-    if (this.fast > 600 && this.quality < 1 && (this.fell || 0) < 4) { this.fast = 0; this.hold = 1200; this.quality = Math.min(1, this.quality / 0.9); this.dirty = true; }
+    this.ft = this.n0++ ? this.ft + (Math.min(dtms, this.ft * 1.5) - this.ft) * 0.04 /* 偶尔一顿不算慢 */ : dtms > 40 ? 20 : dtms; if (this.n0 < 50) return;
+    if (this.probe && this.n0 > 80) { const { ft, lv } = this.probe; this.probe = null; if (this.ft > ft * 0.96) { if (++this.vain >= 2) { this.capped = this.ft; return this.setLv(Math.max(0, lv - 1)); } } else this.vain = 0; }
+    const lim = this.capped ? this.capped * 1.12 : 17.7;
+    if (this.ft > lim) { this.slow++; this.fast = 0; } else { this.slow = Math.max(0, this.slow - 2); if (this.ft < lim - 0.6) this.fast++; }
+    if (this.slow > 45 && this.lv < LV.length - 1) { if (this.up && performance.now() - this.up < 25000) this.ups++; this.probe = { ft: this.ft, lv: this.lv }; this.setLv(this.lv + 1); }
+    else if (this.fast > 900 * (1 + this.ups * 2) && this.lv > 0 && this.ups < 4) { this.up = performance.now(); this.probe = null; this.setLv(this.lv - 1); }
   }
   /** 换景时编译着色器会卡顿，这段时间不计入 */
-  rest(ms = 3500) { this.hold = ms; this.slow = 0; this.ft = 17; }
+  rest(ms = 3500) { this.hold = ms; this.slow = 0; this.n0 = 0; }
 }

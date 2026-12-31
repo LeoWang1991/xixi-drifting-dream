@@ -1,0 +1,7 @@
+// 自动流畅档的几种情形（喂假的帧时间，不看机器快慢）：node tests/adapt.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await br.newPage({ viewport: { width: 1000, height: 640 } }), errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=300`); await p.waitForFunction(() => window.__g);
+const r = await p.evaluate(() => { const e = __g.engine, now0 = performance.now.bind(performance); let T = now0(); performance.now = () => T; const run = (f, sec) => { Object.assign(e, { lv: 0, ups: 0, up: 0, vain: 0, probe: null, capped: 0, n0: 0, slow: 0, fast: 0, hold: 0, ft: 17 }); e.setLv(0); let mx = 0, ch = 0, l = 0; for (let t = 0; t < sec * 1000;) { const d = f(e.lv, t); T += d; t += d; e.adapt(d); if (e.lv !== l) { ch++; l = e.lv; } mx = Math.max(mx, e.lv); } return { 停在: e.lv, 最高: mx, 换档: ch }; };
+  const o = { 顺畅: run(() => 16.7, 60), 掉到五十帧两档能救: run(l => l >= 2 ? 16.7 : 20, 40), 每三帧丢一帧: run((l, t) => l >= 1 ? 16.7 : (Math.floor(t / 66) % 2 ? 16.7 : 25), 30), 系统限三十帧: run(() => 33.3, 60), 一直很慢但减档有用: run(l => 40 - l * 4, 40), 忙一阵又闲下来: run((l, t) => t < 20000 ? (l >= 2 ? 16.7 : 21) : 16.7, 90), 偶尔一顿: run((l, t) => Math.random() < 0.02 ? 50 : 16.7, 60) }; performance.now = now0; return o; });
+for (const k in r) console.log(k, JSON.stringify(r[k])); console.log(errs); await br.close();

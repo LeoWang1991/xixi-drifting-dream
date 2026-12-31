@@ -60,14 +60,14 @@ export class Water {
           vec2 g=vec2(texture2D(tRip,ru+vec2(e,0.)).r-texture2D(tRip,ru-vec2(e,0.)).r,texture2D(tRip,ru+vec2(0.,e)).r-texture2D(tRip,ru-vec2(0.,e)).r);
           n-=g*.9*hk*smoothstep(90.,15.,dist); }
         // 船舷贴水处：到水线的距离，与船身同一条曲线
-        float hdd=99.; if(uHull.w>.5){ vec2 hd=p-uHull.xy; if(dot(hd,hd)<34.){ vec2 fw=-vec2(sin(uHull.z),cos(uHull.z)), sd=vec2(-fw.y,fw.x); float lz=dot(hd,fw), lx=dot(hd,sd), at=min(abs(lz)/4.,1.), kl=-.32+.62*pow(at,3.2), k=clamp((uDraft-kl)/(.74+.62*(pow(at,2.6)-pow(at,3.2))),0.,1.), s=pow(k,.435);
+        float hdd=99.; vec2 nh=vec2(0.); if(uHull.w>.5){ vec2 hd=p-uHull.xy; if(dot(hd,hd)<34.){ vec2 fw=-vec2(sin(uHull.z),cos(uHull.z)), sd=vec2(-fw.y,fw.x); float lz=dot(hd,fw), lx=dot(hd,sd), at=min(abs(lz)/4.,1.), kl=-.32+.62*pow(at,3.2), k=clamp((uDraft-kl)/(.74+.62*(pow(at,2.6)-pow(at,3.2))),0.,1.), s=pow(k,.435);
           hdd=max(abs(lx)-(.98*pow(max(0.,1.-pow(at,2.8)),.62)+.05)*sin(s*1.5708)*(1.+.05*s),0.)+max(abs(lz)-3.4,0.);
-          float go=uHull.w-1.; n+=(sd*sign(lx)*sin(hdd*21.-t*2.6+sin(lz*1.7+t)*.9)+fw*sin(lz*4.6+t*3.*go)*.35)*exp(-hdd*3.4)*(.026+.05*go); } }
+          float go=uHull.w-1.; nh=(sd*sign(lx)*sin(hdd*21.-t*2.6+sin(lz*1.7+t)*.9)+fw*sin(lz*4.6+t*3.*go)*.35)*exp(-hdd*3.4)*(.026+.05*go); } }
         // 钟声涟漪
         float pu=0.; for(int i=0;i<4;i++){ float w=uPulse[i].w; if(w>.001){ vec2 dv=p-uPulse[i].xy; float L=length(dv),d=L-uPulse[i].z; float k=w*exp(-d*d*.03); pu+=k; n+=dv/max(L,.1)*k*sin(d*1.1)*.22; } }
         vec3 N3=normalize(vec3(n.x,1.,n.y));
         vec2 su=vP.xy/vP.w*.5+.5;
-        vec2 off=vec2(-n.x,n.y)*vec2(.55,1.1)*(.35+.65*smoothstep(0.,40.,dist));
+        vec2 off=vec2(-n.x,n.y)*vec2(.55,1.1)*(.35+.65*smoothstep(0.,40.,dist)); off+=vec2(-nh.x,nh.y)*.07; /* 贴舷的细纹只轻轻推一下倒影，不去折灯光 */
         vec2 ruv=abs(su+off); ruv=clamp(1.-abs(1.-ruv),.002,.998);
         vec3 refl=texture2D(tRefl,ruv*uReflS).rgb;
         float bl=.0035+.012*uWave*(1.-uMirror); refl=refl*.5+.25*(texture2D(tRefl,clamp(ruv+vec2(0.,bl),.002,.998)*uReflS).rgb+texture2D(tRefl,clamp(ruv-vec2(0.,bl*.7),.002,.998)*uReflS).rgb);
@@ -87,7 +87,8 @@ export class Water {
           vec3 H=normalize(V+uMoonDir); vec3 gn=normalize(vec3(hn.x,1.,hn.y)); float s=pow(max(dot(gn,H),0.),260.)*1.5+pow(max(dot(gn,H),0.),50.)*.12;
           s=s/(1.+s*1.1*uNight); c+=uGlitCol*s*sh*uGlit*uMoonA*mix(1.,.62,uNight)*smoothstep(-.03,.06,uMoonDir.y); }
         // 点光碎影
-        for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(n.x*2.2,1.,n.y*2.2)),H),0.),90.); c+=uPC[i]*s*1.1/(1.+d2*.006); }
+        /* 灯在船里，船舷挡着：近舷处照不到，越往外越显，被水纹揉成一片片碎金 */ vec2 gn2=n*2.2+wn(p*vec2(1.5,3.4)+vec2(0.,t*.6),t*.5)*.055*near; float own=smoothstep(.10,1.5,hdd), fk=.45+.75*smoothstep(.35,.75,vn(p*vec2(1.2,4.2)+vec2(t*.25,t*.5)));
+        for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(gn2.x,1.,gn2.y)),H),0.),120.); c+=uPC[i]*s*.85*fk*mix(own,1.,smoothstep(30.,60.,dot(uPL[i].xz-uHull.xy,uPL[i].xz-uHull.xy)))/(1.+d2*.006); }
         float fo=smoothstep(.10,.9,rp.b)*(.3+.7*vn(p*4.+t)); c+=uFoamCol*(uAmbCol+uLightCol*.5)*fo*.17;
         c+=uFoamCol*(uAmbCol+uLightCol*.5)*smoothstep(.034,.006,hdd)*smoothstep(.42,.75,vn(p*5.+t*.5))*.085; // 水线上断续的一丝亮
         c+=uTrailCol*smoothstep(.03,1.,rp.b)*uTrail*(.5+.7*vn(p*3.-t));
