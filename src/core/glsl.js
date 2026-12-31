@@ -21,7 +21,7 @@ export const G = {
   uFogD: { value: 0.004 }, uMistH: { value: 9 }, uMistA: { value: 0.6 },
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
+  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uUnder: { value: 0 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -45,7 +45,7 @@ float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i
 
 export const COMMON = /* glsl */`
 precision highp float;
-uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn; uniform vec2 uGust;
+uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder; uniform vec2 uGust;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
 uniform vec4 uHull; uniform vec3 uShB; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
@@ -60,8 +60,13 @@ vec3 skyBase(vec3 d){
   c+=uSunCol*(pow(s,6.)*.08+pow(s,40.)*.13)*uGlow;
   return c;
 }
+// 水下的颜色：越往上越亮
+vec3 underCol(float y){ return (uAmbCol*vec3(.13,.30,.34)+uLightCol*vec3(.03,.09,.09))*(.35+.95*smoothstep(-3.6,.2,y)); }
+/* 从水面斜斜落下来的光束 */
+vec3 underRay(vec3 v){ float k=(v.x*.8+v.z*.5)/(max(v.y,-.2)+1.15); float r=vn(vec2(k*11.+uTime*.10,2.3))*vn(vec2(k*23.-uTime*.16,7.1)); return (uLightCol*.42+uAmbCol*.12)*pow(r,1.8)*smoothstep(-.35,.55,v.y); }
 vec3 applyFog(vec3 c,vec3 wp){
   vec3 v=wp-uCamPos; float d=length(v); v/=max(d,.001);
+  if(uUnder>.5){ vec2 q=wp.xz*1.1+wp.y*.6; float ca=pow(1.-abs(vn(q+uTime*.5)-vn(q*1.3-uTime*.42+9.))*1.6,6.); c*=vec3(.55,.85,.9)*(1.+.9*max(ca,0.)*smoothstep(-3.6,-.4,wp.y)); return mix(c,underCol(uCamPos.y+v.y*min(d,9.)),1.-exp(-d*.10))+underRay(v)*(1.-exp(-d*.16)); }
   float f=1.-exp(-d*uFogD);
   float m=exp(-max(wp.y,0.)/uMistH)*smoothstep(25.,190.,d)*uMistA;
   f=clamp(1.-(1.-f)*(1.-m),0.,1.);

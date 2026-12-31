@@ -20,11 +20,14 @@ export const KEYS = {
 const PHRASES = [[[5, 0], [7, .9], [8, 1.7]], [[9, 0], [8, .7], [7, 1.3], [5, 2.4]], [[3, 0], [5, 1], [6, 1.6], [8, 3]], [[10, 0], [8, 1.2]], [[7, 0], [8, .35], [7, .8], [5, 1.6], [3, 2.8]], [[5, 0], [8, 1.4], [10, 2.6]], [[12, 0], [10, .6], [9, 1.1], [7, 2.2]], [[6, 0], [5, .8], [3, 2]]];
 const CHORDS = [[0, 3, 5], [-2, 3, 6], [1, 4, 7], [0, 3, 7], [-1, 2, 5]];
 const BEDS = ['lap', 'brook', 'woods', 'dawn', 'wind', 'rain', 'leafrain', 'frog', 'cricket', 'night', 'cicada'];
+/** 可以各自调的几样声音；推过中间，走到哪里都有它，可当白噪音 */
+export const MIX = { rain: [['rain', 'leafrain'], 'rain', 0.6], water: [['lap', 'brook'], 'brook', 0.36], wind: [['wind', 'woods'], 'wind', 0.34], bug: [['frog', 'cricket', 'night', 'cicada', 'dawn'], 'cricket', 0.26], qin: [[], '', 0] };
+const GRP = {}; for (const k in MIX) for (const b of MIX[k][0]) GRP[b] = k;
 const TRIM = { xiao: 0.5, bell: 0.42, zheng: 1, yin: 1, harp: 0.95, deep: 0.7 };
 const INST = {}; for (const id in PITCH) { const [k] = id.split('_'); (INST[k] ??= []).push([PITCH[id], id]); }
 
 export class Audio {
-  constructor() { this.on = false; this.vol = 0.8; this.musicOn = true; this.seed = rng(Date.now() & 0xffff); this.duck = 1; this.B = {}; this.S = KEYS.mist; this.want = 'mist'; this.key = 'mist'; this.energy = 0; this.ambP = {}; this.live = {}; this.voices = 0; this.hidden = false; this.quiet = 0; this.revived = 0; this.lastPhrase = -1; }
+  constructor() { this.on = false; this.vol = 0.8; this.musicOn = true; this.seed = rng(Date.now() & 0xffff); this.duck = 1; this.B = {}; this.S = KEYS.mist; this.want = 'mist'; this.key = 'mist'; this.energy = 0; this.ambP = {}; this.live = {}; this.voices = 0; this.hidden = false; this.quiet = 0; this.revived = 0; this.lastPhrase = -1; this.lv = { rain: 0.5, water: 0.5, wind: 0.5, bug: 0.5, qin: 0.5 }; this.sk = this.se = 0; }
 
   async start(Ctx = window.AudioContext || window.webkitAudioContext, ctx) {
     if (this.on) { this.wake(); return; }
@@ -35,7 +38,7 @@ export class Audio {
   }
   /** 系统来电、切后台、蓝牙断开都会让浏览器悄悄停掉声音：只要页面还在前台，就把它叫醒 */
   wake() { if (this.on && !this.hidden && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume?.().catch(() => {}); }
-  suspend(hidden) { this.hidden = hidden; if (!this.on) return; if (hidden) this.ctx.suspend?.(); else this.wake(); }
+  suspend(hidden) { if (this.keepOn) return; /* 伴睡时切到后台也不停 */ this.hidden = hidden; if (!this.on) return; if (hidden) this.ctx.suspend?.(); else this.wake(); }
 
   build() {
     const c = this.ctx; this.out?.disconnect(); const G = v => { const g = c.createGain(); g.gain.value = v; return g; };
@@ -49,8 +52,15 @@ export class Audio {
     const bus = (v, wet, e = 1) => { const g = G(v), w = G(wet); g.connect(this.muf); g.connect(w).connect(this.rev); if (e) g.connect(this.echo); return g; };
     this.music = bus(this.musicOn ? 0.8 : 0, 0.42); this.sfx = bus(0.95, 0.42); this.dry = bus(0.95, 0.14); this.amb = bus(0.9, 0.03, 0);
     this.voices = 0; this.epoch = (this.epoch || 0) + 1; // 重建后重新计数，免得旧的计数把新声音挡在门外
-    this.A = {}; this.live = {}; for (const k of BEDS) { const g = G(0); g.connect(this.amb); this.A[k] = g; }
+    this.A = {}; this.live = {}; for (const k of BEDS) { const g = G(0); g.connect(this.amb); this.A[k] = g; } this.levels(0.05);
   }
+  gainOf(k) { const v = this.lv[k] ?? 0.5; return v < 0.5 ? v * 2 : 1 + (v - 0.5) * 0.8; }
+  setLevel(k, v) { this.lv[k] = v; this.nextMix = 0; if (k === 'qin') this.levels(0.2); }
+  /** 伴睡：k 别的声音退去多少，e 最后连雨也停 */
+  setSleep(k, e) { this.sk = k; this.se = e; this.levels(k || e ? 1.2 : 2); }
+  levels(tc = 0.5) { if (!this.on || !this.music) return; const t = this.ctx.currentTime, q = 1 - this.sk, S = (g, v) => g.gain.setTargetAtTime(v, t, tc); S(this.music, this.musicOn ? 0.8 * this.duck * this.gainOf('qin') * q : 0); S(this.sfx, 0.95 * q); S(this.dry, 0.95 * q); S(this.master, this.vol * (1 - this.se)); }
+  /** 各层环境声这一刻该有多大 */
+  mix() { const now = this.ctx.currentTime, r0 = this.lv; for (const k of BEDS) { const g = GRP[k], M = MIX[g]; let v = (this.ambP[k] || 0) * this.gainOf(g); if (M[1] === k && r0[g] > 0.5) v = Math.max(v, (r0[g] - 0.5) * 2 * M[2]); v = k === 'rain' ? Math.max(v, 0.42 * this.sk) : v * (1 - this.sk); if (v > 0.012) this.bedOn(k); this.A[k].gain.setTargetAtTime(v, now, 1.2); if (v <= 0.012 && this.live[k] && !this.live[k].wait) { this.live[k].off = (this.live[k].off || 0) + 0.5; if (this.live[k].off > 8) this.bedOff(k); } else if (this.live[k]) this.live[k].off = 0; } }
   /** 离线版的采样内嵌在页面里，服务器版单独存放。乐器常驻；环境床用到哪段河才解码哪段，走远了就放掉内存 */
   async bytes(id) {
     const uri = FILES[`./pack/${id}.mp3`]; if (!uri) return null;
@@ -73,9 +83,9 @@ export class Audio {
   }
   bedOff(k) { const L = this.live[k]; if (!L || L.wait) return; try { L.src.stop(); L.src.disconnect(); } catch { /* 已停 */ } delete this.live[k]; }
 
-  setVol(v) { this.vol = v; if (this.on) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.2); }
+  setVol(v) { this.vol = v; this.levels(0.2); }
   setMusic(on) { this.musicOn = on; this.setDuck(this.duck, 0.6); }
-  setDuck(d, k = 1.2) { this.duck = Math.max(0.35, d); if (this.on) this.music.gain.setTargetAtTime(this.musicOn ? 0.8 * this.duck : 0, this.ctx.currentTime, k); }
+  setDuck(d, k = 1.2) { this.duck = Math.max(0.35, d); this.levels(k); }
   setMuffle(k, s = 2) { if (Math.abs(k - (this.mufK ?? 0)) < 0.02) return; this.mufK = k; if (this.on) this.muf.frequency.setTargetAtTime(18000 * Math.pow(0.3, k), this.ctx.currentTime, s); }
   setEcho(k) { if (Math.abs(k - (this.echoK ?? 0)) < 0.03) return; this.echoK = k; if (this.on) this.echo.gain.setTargetAtTime(k * 0.8, this.ctx.currentTime, 0.3); }
   ir(len, decay) { const c = this.ctx, n = len * c.sampleRate | 0, b = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = 0.5 * (1 - t) * (1 - t) + 0.04; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.pow(1 - t, decay) * Math.min(1, i / 700); } } return b; }
@@ -91,10 +101,24 @@ export class Audio {
   /** 采样乐器：kind ∈ zheng yin harp xiao bell deep；m 为 midi。轻触音色暗，重触音色亮 */
   inst(kind, m, { t = 0, v = 0.4, pan = 0, dur = 0, bend = 0, out, atk = 0 } = {}) {
     if (!this.on || v < 0.003) return; let best = null, bd = 99; for (const q of INST[kind] || INST.zheng) if (this.B[q[1]]) { const d = Math.abs(q[0] - m); if (d < bd) { bd = d; best = q; } }
-    if (!best) return; const pl = kind === 'zheng' || kind === 'yin' || kind === 'harp'; this._play(this.B[best[1]], { v: v * (TRIM[kind] ?? 1), rate: Math.pow(2, (m - best[0]) / 12), pan, t, dur, bend, atk, out: out || this.sfx, lp: pl ? 1800 + 16000 * clamp(v * 1.7) : 0 }); this.energy = Math.min(1.6, this.energy + v * 0.8);
+    if (!best) return; if (out !== this.music) v *= this.gainOf('qin'); const pl = kind === 'zheng' || kind === 'yin' || kind === 'harp'; this._play(this.B[best[1]], { v: v * (TRIM[kind] ?? 1), rate: Math.pow(2, (m - best[0]) / 12), pan, t, dur, bend, atk, out: out || this.sfx, lp: pl ? 1800 + 16000 * clamp(v * 1.7) : 0 }); this.energy = Math.min(1.6, this.energy + v * 0.8);
   }
   shot(id, { v = 0.5, rate = 1, pan = 0, t = 0, lp = 0, out, atk = 0 } = {}) { const b = this.on && this.B[id]; if (b && v > 0.002) this._play(b, { v, rate, pan, t, lp, atk, out: out || this.dry }); }
   any(id, n, o) { this.shot(`${id}_${1 + Math.random() * n | 0}`, o); }
+
+  // —— 茶 ——
+  _hiss() { return this.nbuf ??= (() => { const c = this.ctx, x = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = x.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return x; })(); }
+  /** 壶里的水：起初细细一线，越热越低越密，沸了便咕嘟起来。k = 0 熄火 */
+  kettle(k) {
+    if (!this.on) return; const c = this.ctx, t = c.currentTime; let q = this.ket; if (q && q.ep !== this.epoch) q = this.ket = null; if (!k) { if (q) { q.g.gain.setTargetAtTime(0, t, 0.5); q.n.stop(t + 3); this.ket = null; } return; }
+    if (!q) { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); n.buffer = this._hiss(); n.loop = true; f.type = 'bandpass'; f.Q.value = 1.6; g.gain.value = 0; l.frequency.value = 9; lg.gain.value = 0; l.connect(lg).connect(g.gain); n.connect(f).connect(g).connect(this.dry); n.start(); l.start(); n.onended = () => { l.stop(); g.disconnect(); }; q = this.ket = { n, f, g, l, lg, ep: this.epoch }; }
+    q.f.frequency.setTargetAtTime(2600 - 2050 * k * k, t, 0.4); q.g.gain.setTargetAtTime(0.012 + 0.075 * k * k, t, 0.4); q.lg.gain.setTargetAtTime(0.035 * k * k, t, 0.4); q.l.frequency.setTargetAtTime(7 + 8 * k + Math.random() * 3, t, 0.2);
+  }
+  /** 斟茶：水柱落进盏里，越满音越高 */
+  pour(v = 0.2, pan = 0, d = 3) {
+    if (!this.on) return; const c = this.ctx, t = c.currentTime + 0.05, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); n.buffer = this._hiss(); n.loop = true; f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(620, t); f.frequency.exponentialRampToValueAtTime(1700, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.55, t + 0.25); g.gain.setValueAtTime(v * 0.55, t + d - 0.35); g.gain.linearRampToValueAtTime(0, t + d); p.pan.value = pan; n.connect(f).connect(g).connect(p).connect(this.dry); n.start(t); n.stop(t + d + 0.1);
+    for (let i = 0; i < d * 9; i++) this.shot(Math.random() < 0.5 ? 'drop_2' : 'drop_4', { v: v * (0.25 + Math.random() * 0.35), t: t + 0.2 + i / 9 + Math.random() * 0.08, rate: 1 + 0.9 * i / (d * 9) + Math.random() * 0.2, pan });
+  }
 
   // —— 自然小声 ——
   splash(v = 0.3, size = 0.5, pan = 0) { const id = size > 0.66 ? 'splash_2' : size > 0.33 ? 'splash_1' : 'splash_3'; this.shot(id, { v, rate: 1.3 - size * 0.45 + Math.random() * 0.15, pan }); }
@@ -109,7 +133,7 @@ export class Audio {
   /** 远处寺里的钟：管钟与锣的真实录音放慢到钟的音高 */
   bell(v = 0.5, pan = 0) { if (!this.on) return; const o = { out: this.sfx, pan }; const b = this.B.deep_C3; if (b) this._play(b, { v: v * 0.6, rate: 0.42, ...o, lp: 1500 }); this.shot('gong', { v: v * 0.55, rate: 0.62, lp: 900, ...o }); }
   thunder(v = 0.5, far = 0.5, pan = 0) { this.shot(far > 0.5 ? 'thunder_2' : 'thunder_1', { v, pan, rate: 0.8 + Math.random() * 0.3, lp: 2600 - far * 1900, out: this.sfx }); }
-  purr() { if (!this.on) return; const c = this.ctx, t = c.currentTime, b = this.nbuf ??= (() => { const x = c.createBuffer(1, c.sampleRate, c.sampleRate), d = x.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return x; })(); for (let k = 0; k < 4; k++) { const s = t + k * 0.95, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), e = c.createGain(); n.buffer = b; f.type = 'lowpass'; f.frequency.value = 240; l.frequency.value = k % 2 ? 23 : 26; lg.gain.value = 0.5; g.gain.value = 0.5; l.connect(lg).connect(g.gain); e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(0.3, s + 0.25); e.gain.linearRampToValueAtTime(0, s + 0.88); n.connect(f).connect(g).connect(e).connect(this.dry); n.start(s); l.start(s); n.stop(s + 0.9); l.stop(s + 0.9); } }
+  purr() { if (!this.on) return; const c = this.ctx, t = c.currentTime, b = this._hiss(); for (let k = 0; k < 4; k++) { const s = t + k * 0.95, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), e = c.createGain(); n.buffer = b; f.type = 'lowpass'; f.frequency.value = 240; l.frequency.value = k % 2 ? 23 : 26; lg.gain.value = 0.5; g.gain.value = 0.5; l.connect(lg).connect(g.gain); e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(0.3, s + 0.25); e.gain.linearRampToValueAtTime(0, s + 0.88); n.connect(f).connect(g).connect(e).connect(this.dry); n.start(s); l.start(s); n.stop(s + 0.9); l.stop(s + 0.9); } }
   /** 水下的大鱼：很低、很远 */
   deepSong(v = 0.1) { if (!this.on) return; const c = this.ctx, t = c.currentTime; for (const [f0, f1, f2, s, d] of [[92, 138, 110, 0, 5], [184, 247, 175, 1.3, 4.4], [69, 92, 62, 4, 6]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t + s); o.frequency.exponentialRampToValueAtTime(f1, t + s + d * 0.45); o.frequency.exponentialRampToValueAtTime(f2, t + s + d); g.gain.setValueAtTime(0, t + s); g.gain.linearRampToValueAtTime(v, t + s + d * 0.35); g.gain.linearRampToValueAtTime(0, t + s + d); o.connect(g).connect(this.sfx); o.start(t + s); o.stop(t + s + d); } }
 
@@ -124,14 +148,14 @@ export class Audio {
   tick(dt = 0.016) {
     this.energy *= Math.exp(-dt * 1.4); if (!this.on) return; const c = this.ctx, now = c.currentTime, r = this.seed; if (c.state !== 'running') { this.wakeT = (this.wakeT || 0) + dt; if (this.wakeT > 1.5) { this.wakeT = 0; this.wake(); } return; }
     if (now > (this.nextMix || 0)) {
-      this.nextMix = now + 0.5; for (const k of BEDS) { const v = this.ambP[k] || 0; if (v > 0.012) this.bedOn(k); this.A[k].gain.setTargetAtTime(v, now, 1.2); if (v <= 0.012 && this.live[k] && !this.live[k].wait) { this.live[k].off = (this.live[k].off || 0) + 0.5; if (this.live[k].off > 8) this.bedOff(k); } else if (this.live[k]) this.live[k].off = 0; }
+      this.nextMix = now + 0.5; this.mix();
       // 看护：输出若坏掉（NaN）或无故寂静十秒，整条声音链重建
-      this.meter.getFloatTimeDomainData(this.mbuf); let e = 0; for (const x of this.mbuf) e += x * x; const bad = !isFinite(e), mute = this.vol > 0.05 && now > 12 && e < 1e-9; this.quiet = mute ? this.quiet + 0.5 : 0; if (bad || this.quiet > 10) { this.quiet = 0; this.revived++; this.build(); this.mufK = this.echoK = 0; }
+      this.meter.getFloatTimeDomainData(this.mbuf); let e = 0; for (const x of this.mbuf) e += x * x; const bad = !isFinite(e), mute = this.vol > 0.05 && this.se < 0.5 && now > 12 && e < 1e-9; this.quiet = mute ? this.quiet + 0.5 : 0; if (bad || this.quiet > 10) { this.quiet = 0; this.revived++; this.build(); this.mufK = this.echoK = 0; }
     }
     if (now > (this.nextAmb || 0)) { // 鸟、滴水、鸮：一声一声地来，不是循环
-      this.nextAmb = now + 1.6 + r() * 3.4; const p = this.ambP, bird = p.birds || 0, pan = r() * 1.6 - 0.8, far = 0.3 + r() * 0.7;
+      this.nextAmb = now + 1.6 + r() * 3.4; const p = this.ambP, bg = this.gainOf('bug'), bird = (p.birds || 0) * bg, pan = r() * 1.6 - 0.8, far = 0.3 + r() * 0.7;
       if (r() < bird) { const id = ['oriole_1', 'oriole_2', 'robin', 'warbler', 'warbler', 'thrush_1', 'thrush_2'][r() * 7 | 0]; this.shot(id, { v: 0.2 * far * (0.5 + bird), rate: 0.94 + r() * 0.12, pan, out: this.sfx, lp: 3500 + far * 9000 }); }
-      if (r() < (p.owl || 0) * 0.3) this.shot('owl', { v: 0.12, pan, out: this.sfx }); if (r() < 0.25) this.drop(0.03 + r() * 0.04, pan, now + r(), r());
+      if (r() < (p.owl || 0) * 0.3) this.shot('owl', { v: 0.12 * bg, pan, out: this.sfx }); if (r() < 0.25) this.drop(0.03 + r() * 0.04, pan, now + r(), r());
       if (r() < (p.crane || 0) * 0.2) this.shot(r() < 0.5 ? 'crane_1' : 'crane_2', { v: 0.07, pan, lp: 2200, out: this.sfx }); if (r() < (p.gust || 0) * 0.35) this.rustle(0.08 + r() * 0.08, pan, 0.8);
     }
     this.next ??= now + 2; if (this.next < now - 2) this.next = now + 0.4;

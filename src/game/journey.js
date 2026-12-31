@@ -37,13 +37,14 @@ export class Journey {
 
   // —— 水上漂的 ——
   spawn(z) {
+    this.g.mem.spawn(z, 3.4);
     const s = sOf(z), g = this.g, w = hw(z) * 0.72, put = (F, kind, o) => { const x = cx(z) + rr(-w, w); if (height(x, z) > -0.8) return; const b = F.add(x, z + rr(-2, 2), o); if (b) b.it = g.touch.add({ kind, o: b, x: b.x, y: 0.3, z: b.z, r: 0.75 * b.s, pri: 3, deg: clamp(Math.round(9 - Math.abs(x - cx(z)) / w * 6 + rr(-1, 1)), 0, 11) }); return b; };
     const dl = 0.95 * band(s, 1120, 1330, 50) + 0.75 * band(s, 1330, 1530, 30) + 0.25 * band(s, 2100, 2330, 40), dp = 0.95 * band(s, 2110, 2340, 40) + 0.28 * Math.max(band(s, 20, 330, 20), 0.6 * band(s, 440, 640, 30)) + 0.08 * band(s, 1330, 1500);
     if (R() < dl) R() < 0.55 ? put(this.lotusL, 'float', { s: rr(0.8, 1.15), c: ['#ffffff', '#ffe8e0', '#fff0d0'][R() * 3 | 0] }) : put(this.boxL, 'float', { s: rr(0.75, 1), c: ['#ffffff', '#ffd8c8', '#fff4d8'][R() * 3 | 0] });
     if (R() < dp) { const P = g.save.phrases; put(this.papers, 'paper', { s: rr(0.55, 0.95), c: PAPER[R() * PAPER.length | 0], phrase: s > 2000 && P.length && R() < 0.5 ? P[R() * P.length | 0] : null, cand: s > 1300 && R() < 0.6 }); }
   }
   /** 你弹的那句，折成纸船放下去 */
-  paper(phrase) { this.answer(phrase); const g = this.g, b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 1 - f.z * 2.3 * sd, z = b.pos.z + f.z * 1 + f.x * 2.3 * sd; const p = this.papers.add(x, z, { s: 0.6, c: PAPER[R() * PAPER.length | 0], phrase, cand: G.uNight.value > 0.5, yaw: b.yaw + rr(-0.6, 0.6), gl: 1, vx: -f.z * 0.8 * sd, vz: f.x * 0.8 * sd + f.z * b.speed * 0.7, sp: 0.5 }); if (!p) return; p.it = g.touch.add({ kind: 'paper', o: p, x, y: 0.3, z, r: 0.6, pri: 3 }); g.water.drop(x, z, 0.6, 0.5); g.audio.drop(0.12, sd * 0.2, 0, 0.5); }
+  paper(phrase) { this.answer(phrase); this.g.mem.paper(phrase); const g = this.g, b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 1 - f.z * 2.3 * sd, z = b.pos.z + f.z * 1 + f.x * 2.3 * sd; const p = this.papers.add(x, z, { s: 0.6, c: PAPER[R() * PAPER.length | 0], phrase, cand: G.uNight.value > 0.5, yaw: b.yaw + rr(-0.6, 0.6), gl: 1, vx: -f.z * 0.8 * sd, vz: f.x * 0.8 * sd + f.z * b.speed * 0.7, sp: 0.5 }); if (!p) return; p.it = g.touch.add({ kind: 'paper', o: p, x, y: 0.3, z, r: 0.6, pri: 3 }); g.water.drop(x, z, 0.6, 0.5); g.audio.drop(0.12, sd * 0.2, 0, 0.5); }
 
   stars(on) { if (on === !!this.st) return; const g = this.g; if (on) { this.st = []; for (let i = 0; i < 26; i++) this.st.push(g.touch.add({ kind: 'star', az: rr(-0.95, 0.95), el: rr(0.16, 0.62), x: 0, y: 0, z: 0, r: 3.4, deg: i % 8, lit: 0 })); } else { this.st.forEach(i => i.dead = true); this.st = null; g.touch.sweep(); } }
 
@@ -56,7 +57,7 @@ export class Journey {
     // 声景：每一层随位置起落
     const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain, zone = s < 60 || s > 2360 ? 'mist' : s < 440 ? 'peach' : s < 645 ? 'bamboo' : s < 1050 ? 'lotus' : s < 1325 ? 'reed' : s < 1530 ? 'town' : s < 1715 ? 'maple' : s < 2070 ? 'snow' : 'star'; a.setKey(zone);
     if ((this.ambT = (this.ambT || 0) - dt) < 0) { this.ambT = 0.4; const N = c.night, day = 1 - N; a.setAmb({ lap: 0.34 - 0.12 * rain, brook: 0.34 * B(440, 640) + 0.12 * B(1700, 1760), woods: 0.42 * B(40, 420) * (1 - rain) + 0.2 * B(1560, 1660), dawn: 0.5 * Math.max(B(0, 60, 60), B(2340, 2400, 40)), wind: 0.05 + 0.12 * B(1060, 1290) + 0.26 * B(1690, 2050) + 0.18 * (this.gA || 0), rain: rain * 0.6, leafrain: rain * 0.5 * Math.max(B(700, 1010), B(400, 480)), frog: 0.34 * B(880, 1110) * (1 - 0.5 * rain), cricket: 0.24 * B(1010, 1500, 60) * (1 - rain), night: 0.22 * B(1080, 1540, 60), cicada: 0.16 * B(560, 750, 40), birds: day * (0.75 * B(0, 640, 60) + 0.3 * B(1560, 1680) + 0.4 * B(2350, 2400)) * (1 - rain), owl: 0.5 * B(1500, 1570) + 0.4 * B(1100, 1290), crane: 0.6 * B(1090, 1290) + 0.25 * B(700, 800), gust: B(460, 640) * 0.7 + B(1060, 1290) * 0.7 + 0.2 }); }
-    a.setEcho(smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2))); a.setMuffle(0.28 * B(1760, 1950, 60));
+    a.setEcho(smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2))); { const u = G.uUnder.value; a.setMuffle(u ? 2 : 0.28 * B(1760, 1950, 60), u || this.wasU ? 0.12 : 2); this.wasU = u; }
 
     // 一阵一阵的风，看得见它从草木上走过去
     this.gustT -= dt; if (this.gustT < 0) { this.gustT = rr(11, 22); this.gz = bz + 34; this.gt = 0; if (play) { a.rustle(0.2 + 0.25 * Math.max(B(450, 640), B(1050, 1300)), rr(-0.4, 0.4), 0.7, 0); if (a.on) a.rustle(0.16 * (1 - 0.6 * c.snow), rr(-0.2, 0.2), 0.95, a.ctx.currentTime + 2.3); } }
@@ -89,9 +90,9 @@ export class Journey {
     this.mood(dt, t, s, c, play);
 
     // 灯火：天灯、远钟、流星
-    this.lanT -= dt; if (this.lanT < 0) { this.lanT = rr(1.2, 3.4); const k = B(1350, 1500, 20); if (R() < k) { const d = rr(12, 85), sd = R() < 0.5 ? -1 : 1, z = bz - d; g.skyLamp(cx(z) + sd * (hw(z) + rr(2, 14)), 3.5, z); } }
+    this.lanT -= dt; if (this.lanT < 0) { this.lanT = rr(1.2, 3.4) * (g.alm.year || g.alm.moon ? 0.55 : 1); const k = g.alm.year || g.alm.moon ? B(1120, 1540, 40) * c.night : B(1350, 1500, 20); if (R() < k) { const d = rr(12, 85), sd = R() < 0.5 ? -1 : 1, z = bz - d; g.skyLamp(cx(z) + sd * (hw(z) + rr(2, 14)), 3.5, z); } }
     /* 近寺：一轮三声，一声比一声轻远，再静上半分钟 */ this.bellT -= dt; if (this.bellT < 0) { const n = this.bellN = ((this.bellN ?? -1) + 1) % 3; this.bellT = n < 2 ? rr(6.5, 8) : rr(24, 30); if (!(B(1530, 1650, 20) > 0.4 || B(1840, 1970, 20) > 0.4)) { this.bellT = 1.5; this.bellN = -1; } else if (play) { a.bell([0.5, 0.36, 0.24][n] * Math.max(B(1500, 1690, 60), 0.6 * B(1830, 1980, 40)), 0.35); const z = -Math.ceil((-bz - 1594) / L) * L - 1594, x = cx(z) + hw(z) + 40; void x; g.pulse(cur.x + 30, bz - 30, { sp: 11, k: 0.22, d: 8 }); } }
-    this.metT -= dt; const sk = Math.max(B(2110, 2330, 30), 0.35 * B(1190, 1260, 20)); if (this.metT < 0) { this.metT = rr(4, 10); if (R() < sk) { g.meteor(); if (s > 2150 && !b.guests.star.on) g.wait(1.5).then(() => g.welcome('star')).catch(() => {}); } }
+    this.metT -= dt; const sk = Math.max(B(2110, 2330, 30), 0.35 * B(1190, 1260, 20), g.alm.star ? 0.9 * c.night : 0); if (this.metT < 0) { this.metT = rr(4, 10); if (R() < sk) { g.meteor(); if (s > 2150 && !b.guests.star.on) g.wait(1.5).then(() => g.welcome('star')).catch(() => {}); } }
     this.stars(B(2110, 2330, 20) > 0.3); if (this.st) for (const q of this.st) { const y = q.az, Rr = 165; q.x = cur.x + Math.sin(y) * Math.cos(q.el) * Rr; q.y = Math.sin(q.el) * Rr; q.z = bz - Math.cos(y) * Math.cos(q.el) * Rr; q.lit *= Math.exp(-dt * 0.5); g.aura.push([q.x, q.y, q.z, 2.2 + q.lit * 3, '#cfe0ff', (0.42 + 0.2 * Math.sin(t * 1.7 + q.az * 40) + q.lit * 0.5) * sk]); }
 
     this.deerUp(dt, t, s, bz);
@@ -102,7 +103,7 @@ export class Journey {
     this.singT -= dt; if (this.singT < 0 && play) { this.singT = rr(10, 20); const o = this.papers.b.filter(p => p.phrase && Math.abs(p.z - bz) < 32); if (o.length) { const p = o[R() * o.length | 0]; p.gl = 1; g.touch.play(p.phrase, 0.24).catch(() => {}); } }
 
     // 最近的五盏灯真的照亮四周
-    const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 + p.gl) * p.k, 3, p]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4, p]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, 1 + l.gl * 1.5, 6, l]); } }
+    const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 + p.gl + (p.keep ? 0.5 : 0)) * p.k, 3, p]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4, p]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, (l.lit ? 1.55 : 0.85) + l.gl * 1.5, 6, l]); } } else for (const k of g.stream.near()) for (const l of k.lamps) if (l.lit) all.push([l.x, l.y, l.z, 1.55, 6, l]);
     this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); /* 每盏光跟定一盏灯：换灯时旧的先慢慢暗下去，新的再慢慢亮起来，水里的倒影不会一下子跳出来 */ const top = w.slice(0, 9);
     for (const q of this.L5) { const m = q.key && top.find(e => e[1][5] === q.key), l = m?.[1]; if (l) { q.p.set(l[0], l[1], l[2]); q.r = l[4]; } q.k = damp(q.k, l ? l[3] * N * smooth(46, 26, Math.sqrt(m[0])) : 0, l ? 1.3 : 2, dt); if (!l && q.k < 0.012) { q.k = 0; q.key = null; const n = w.slice(0, 5).find(e => !this.L5.some(o => o.key === e[1][5])); if (n) { q.key = n[1][5]; q.p.set(n[1][0], n[1][1], n[1][2]); q.r = n[1][4]; } } }
   }
@@ -135,8 +136,8 @@ export class Journey {
     if (this.dz > bz + 60) { m.visible = false; this.dit.dead = true; g.touch.sweep(); }
   }
   halo(G2, t) {
-    const N = this.g.env.cur.night, z0 = this.g.boat.pos.z; if (N < 0.02) return; const f = 0.92 + 0.08 * Math.sin(t * 5.1);
-    for (const [x, y, z, k, r] of this.lamps) { const far = smooth(118, 78, Math.abs(z - z0)); if (far <= 0) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * N * f * far); }
+    const N = this.g.env.cur.night, z0 = this.g.boat.pos.z; const f = 0.92 + 0.08 * Math.sin(t * 5.1);
+    for (const [x, y, z, k, r, o] of this.lamps) { const n = o?.lit ? Math.max(N, 0.5) : N; /* 点过的灯，白天也还亮着 */ if (n < 0.02) continue; const far = smooth(118, 78, Math.abs(z - z0)); if (far <= 0) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * n * f * far); }
   }
 }
 void THREE; void C;

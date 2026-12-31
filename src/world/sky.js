@@ -21,6 +21,7 @@ export class Sky {
         vec3 c=mix(vec3(.65,.78,1.),vec3(1.,.86,.66),h31(i+1.7));
         return c*exp(-r*r*(90.-50.*m))*tw*(.35+1.8*m*m); }
       void main(){
+        if(uUnder>.5){ vec3 u=normalize(vD); gl_FragColor=vec4(underCol(uCamPos.y+u.y*9.)+underRay(u),1.); return; }
         vec3 d=normalize(vD); vec3 sd=vec3(d.x,max(d.y,0.),d.z); vec3 c=skyBase(normalize(sd));
         float hz=smoothstep(.0,.16,d.y);
         // 云：横向拉长的水墨笔意

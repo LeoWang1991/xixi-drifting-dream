@@ -78,7 +78,7 @@ class Chunk {
       const push = g => { g.traverse(m => { if (m.isMesh) m.material = variant(m.material, 'PUSH'); }); this.veg.push(g); this.add(g); }; if (P.length) push(lotusPads(P)); yield; if (F.length) { const g = lotusFlowers(F); push(g); this.fresh.push(...g.userData.handles); } }
     this.done = true;
   }
-  lod(d, z) { this.d = d; this.far = d > (this.z0 < z ? 50 : 78) ? 1 : 0; this.set(this.far); if (!this.far) for (const g of this.veg) g.userData.trim?.(G.uCamPos.value.z - 53); }
+  lod(d, z) { this.d = d; this.far = d > (this.z0 < z ? 50 : 78) ? 1 : 0; this.set(this.far); if (!this.far) for (const g of this.veg) g.userData.trim?.(G.uCamPos.value.z - 53); const ahead = G.uFwd < -0.8 ? G.uCamPos.value.z + 3 : 1e9; for (const g of this.veg) g.userData.past?.(ahead); }
   set(k) { if (k === this.level) return; this.level = k; for (const g of this.veg) { g.userData.lod(k); if (g.userData.kind === 'grass') g.visible = !k; } }
   free() { for (const g of this.veg) g.userData.free(); this.own.forEach(g => g.dispose()); for (const k of [this.keep, this.keep2]) if (k) this.group.remove(k); this.group.removeFromParent(); this.group.clear(); }
 }

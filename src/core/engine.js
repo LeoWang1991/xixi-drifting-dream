@@ -29,7 +29,7 @@ export class Engine {
 
     this.post = {
       tNz: G.tNz,
-      tScene: { value: null }, tBloom: { value: null }, tDepth: { value: null },
+      tScene: { value: null }, tBloom: { value: null }, tDepth: { value: null }, tRay: { value: null },
       uRes: { value: new THREE.Vector2() }, uTime: G.uTime, uAspect: { value: 1 },
       uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
@@ -46,7 +46,7 @@ export class Engine {
       void main(){ vec3 c=s(0.,0.)*4.+2.*(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.); gl_FragColor=vec4(c/16.*w,1.); }` });
     this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
       precision highp float; varying vec2 vUv;
-      uniform sampler2D tScene,tBloom,tDepth; uniform vec2 uRes,uVeilC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
+      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
       uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
       ${NOISE}
       float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
@@ -67,8 +67,8 @@ export class Engine {
           c=mix(c,uInkCol,e*uEdge);
         }
         c+=texture2D(tBloom,uv).rgb*uBloom;
-        // 光柱：由日月处向外拖出的柔光
-        if(uSunUV.z>.01){ vec2 st=(uSunUV.xy-uv)/14.; vec2 p=uv+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec3 g=vec3(0.); float w=1.; for(int i=0;i<14;i++){ g+=min(max(texture2D(tBloom,p).rgb-.55,0.),vec3(.9))*w; w*=.93; p+=st; } c+=g/14.*uSunUV.z; }
+        // 光柱：由日月处向外拖出的柔光（在四分之一大小的画面里算好）
+        if(uSunUV.z>.01) c+=texture2D(tRay,uv).rgb*uSunUV.z;
         c*=uExposure*uTint;
         float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSat);
         // 柔和的胶片曲线，保留高光层次
@@ -90,6 +90,7 @@ export class Engine {
         }
         gl_FragColor=vec4(c,1.);
       }` });
+    this.mRay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: this.post.uSunUV }, vertexShader: FS, fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec3 s; void main(){ vec2 st=(s.xy-vUv)/18.; vec2 p=vUv+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec3 g=vec3(0.); float w=1.; for(int i=0;i<18;i++){ g+=min(max(texture2D(t,p).rgb-.55,0.),vec3(.9))*w; w*=.945; p+=st; } gl_FragColor=vec4(g/18.,1.); }` });
     this.mips = [];
     this.resize();
     addEventListener('resize', () => { this.dirty = true; });
@@ -103,13 +104,14 @@ export class Engine {
     const W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s));
     this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false);
     this.W = W; this.H = H;
-    this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.refl?.dispose(); this.mips.forEach(m => m.dispose());
+    this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.refl?.dispose(); this.ray?.dispose(); this.mips.forEach(m => m.dispose());
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
     this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.tier > 1 ? 2 : 4 });
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
     this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * (this.tier ? 0.75 : 1)), Math.round(H * this.reflScale * (this.tier ? 0.75 : 1)), o);
     this.mips = []; let mw = W, mh = H;
     for (let i = 0; i < 6; i++) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); this.mips.push(new THREE.WebGLRenderTarget(mw, mh, { ...o, depthBuffer: false })); }
+    this.ray = new THREE.WebGLRenderTarget(Math.max(2, W >> 2), Math.max(2, H >> 2), { ...o, depthBuffer: false }); this.post.tRay.value = this.ray.texture;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.post.uRes.value.set(W, H); this.post.uAspect.value = w / h;
     this.onResize?.(w, h);
@@ -120,16 +122,17 @@ export class Engine {
   }
 
   render() {
+    if (this.sleep) return; /* 伴睡到后半程：画面已全黑，不必再画 */
     /* 改尺寸会清空画布：一定放在画这一帧之前，不然会整屏黑闪一下 */ if (this.dirty) { this.dirty = false; this.resize(); this._q?.fill(1e9); }
     const r = this.renderer, cam = this.camera;
     r.info.reset();
     for (const f of this.preRender) f(this);
     cam.updateMatrixWorld();
-    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06; if (doRefl) q.set(E);
+    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06, under = G.uUnder.value > 0.5; if (doRefl && !under) q.set(E);
     if (this.wantShadow > 0.01 && (n === 0 || (n & 1) && (n >> 1) % (this.tier ? this.shadowEvery : this.shadowEvery - 1) === 0)) this.renderShadow(); G.uShB.value.z = (this.shYaw ?? G.uHull.value.z) - G.uHull.value.z; G.uShA.value = this.wantShadow; G.tShadow.value = this.wantShadow > 0.01 ? this.shRT.depthTexture : this.blank;
-    { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
+    { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); G.uFwd = f.z; const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
     // —— 倒影 ——
-    if (doRefl) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
+    if (doRefl && !under) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
     const R = new THREE.Matrix4().makeScale(1, -1, 1);
     m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
     m.matrixWorld.copy(R).multiply(cam.matrixWorld);
@@ -154,6 +157,7 @@ export class Engine {
       this.pass(this.mUp, M[i - 1], false);
     }
     this.post.tScene.value = this.rt.texture; this.post.tDepth.value = this.rt.depthTexture; this.post.tBloom.value = M[0].texture;
+    if (this.post.uSunUV.value.z > 0.01) { this.mRay.uniforms.t.value = M[1].texture; this.pass(this.mRay, this.ray); }
     this.pass(this.mComp, null);
   }
 

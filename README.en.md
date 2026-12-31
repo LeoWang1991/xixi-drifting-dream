@@ -15,12 +15,20 @@ Works on desktop and mobile. Headphones recommended.
 | | |
 |---|---|
 | ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes, with season, weather and time of day changing as you go. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
-| ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Ten strings across the water. Tap or sweep them; further right along a string sounds higher. At night, a distant flute sometimes answers. |
-| ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Keep the view as a picture, with the date and a red seal. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes, set the volume, or read the controls. |
+| ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. Or choose Sleep for 20 or 40 minutes: the picture dims and the sound thins out until only rain is left. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Ten strings across the water. Tap or sweep them; further right along a string sounds higher. At night, a distant flute sometimes answers. |
+| ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Keep the view as a picture, with the date and a red seal. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
+| ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Near pavilions, the tea stall, temples and Star Lake you can pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
+| ![Drift bottle](docs/ui-bottle.jpg)<br>**Drift bottles**<br>Play something on the zither and set it adrift; someone else will find it. Only the notes travel: no names, no text. | ![Clip](docs/water-town.jpg)<br>**录 · Clip**<br>Save the next fifteen seconds as a video, with sound. |
 
 ![Phone in landscape](docs/ui-phone.jpg)
 
 **On a phone**, use the joystick at the lower left, tap Tilt and hold steady for three seconds to steer by leaning the phone, or switch to landscape even with rotation locked.
+
+**Add it to your home screen**: on iPhone use Safari's Share, then Add to Home Screen; on Android use Add to home screen in Places. It opens full screen, and works offline once the sounds have been saved.
+
+Hold the water beside the boat and the camera sinks below the surface. Leave it alone and the camera slowly breathes.
+
+**The river remembers you**: lamps you lit stay lit on the next lap, and paper boats you folded wait at the bank. It knows the time too: mist in the morning, moonlight late at night, and something different on the winter solstice, Mid-Autumn and New Year's Eve.
 
 You have company on the way: a tabby cat on the canopy, ducks that paddle out of your way and dive, turtles, frogs, deer, a snow leopard, and two pandas asleep in the bamboo.
 

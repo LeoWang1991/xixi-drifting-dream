@@ -69,6 +69,7 @@ export class Floats {
       const f = Math.sin(b.x * 0.11 + t * 0.05 + p * 0.1) * 1.3 + Math.sin(b.z * 0.083 - t * 0.037) * 1.7 + Math.sin(p) * 0.9; let ax = Math.sin(f) * b.sp, az = -Math.cos(f) * b.sp * 0.55 - b.sp * 0.25;
       const dx = b.x - boat.pos.x, dz = b.z - boat.pos.z, d2 = dx * dx + dz * dz; if (d2 < 30) { const d = Math.sqrt(d2) || 1, q = (1 - d / 5.5) * (0.6 + boat.speed * 0.55); ax += dx / d * q; az += dz / d * q; b.w += (dx * boat.fwd.z - dz * boat.fwd.x > 0 ? 1 : -1) * q * dt * 0.5; }
       if (T) { const c = T.o.cx(b.z), h = T.o.hw(b.z) - 4.5, e = b.x - c; if (Math.abs(e) > h) ax -= Math.sign(e) * Math.min(1, Math.abs(e) - h) * 0.7; }
+      if (b.moor) { /* 停在岸边等着的，只轻轻晃 */ ax = clamp((b.moor[0] - b.x) * 0.5, -0.4, 0.4) + Math.sin(t * 0.4 + p) * 0.05; az = clamp((b.moor[1] - b.z) * 0.5, -0.4, 0.4); }
       b.vx = damp(b.vx, ax, 0.9, dt); b.vz = damp(b.vz, az, 0.9, dt); b.x += b.vx * dt; b.z += b.vz * dt; b.w = damp(b.w, Math.sin(t * 0.13 + p) * 0.12 + Math.sin(t * 0.31 + p * 2.1) * 0.09, 0.5, dt); b.yaw += b.w * dt; }
     this.b = this.b.filter(b => !(b.dead && b.k < 0.03) && b.z < boat.pos.z + 60);
     const L = this.l; L.set(this.b.map(b => ({ x: b.x, y: 0.015 + Math.sin(t * 1.25 + b.ph) * 0.03 + b.gl * 0.05, z: b.z, s: b.s * b.k, ry: b.yaw, rx: Math.sin(t * 0.83 + b.ph * 1.3) * 0.06, rz: Math.sin(t * 1.07 + b.ph) * 0.08, g: b.g + b.gl * 1.6 }))); const cc = this._c ??= new THREE.Color(); for (let i = 0; i < this.b.length; i++) L.m.setColorAt(i, cc.set(this.b[i].c)); L.m.instanceColor.needsUpdate = true;

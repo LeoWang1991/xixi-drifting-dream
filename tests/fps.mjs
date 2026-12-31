@@ -1,0 +1,5 @@
+// 真实播放时的帧率（不手动走帧）：node tests/fps.mjs <网页> <s…>
+import { chromium } from 'playwright-core';
+const [, , u, ...Q] = process.argv, br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+for (const s of Q) { const p = await br.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }); await p.goto(`file://${u}?dbg&s=${s}`); await p.waitForFunction(() => window.__g?.mode === 'play', null, { timeout: 40000 }); await p.waitForTimeout(6000); console.log(s, JSON.stringify(await p.evaluate(() => new Promise(r => { const D = []; let l = performance.now(); const f = t => { const n = performance.now(); D.push(n - l); l = n; if (D.length < 480) requestAnimationFrame(f); else { D.shift(); const S = [...D].sort((a, b) => a - b), e = __g.engine; r({ 平均帧率: +(1000 / (D.reduce((a, b) => a + b) / D.length)).toFixed(1), 中位: +S[240].toFixed(1), p95: +S[455].toFixed(1), 最慢: +S.at(-1).toFixed(1), 超25毫秒: D.filter(x => x > 25).length, 档: e.tier, 清晰: e.quality, 无接触影: !!e.noAO }); } }; requestAnimationFrame(f); })))); await p.close(); }
+await br.close();

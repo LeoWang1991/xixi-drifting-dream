@@ -1,0 +1,24 @@
+[Unit]
+Description=Drifting Dream bottles
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/boat/bottles.py
+Environment=PORT=8097 ORIGIN=__ORIGIN__
+DynamicUser=yes
+StateDirectory=boat-bottles
+Restart=on-failure
+RestartSec=3
+MemoryMax=80M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

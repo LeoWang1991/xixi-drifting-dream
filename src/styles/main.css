@@ -136,7 +136,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .zen .q .lnk{white-space:nowrap}.zen .q{position:absolute;bottom:calc(30px + var(--sb));display:flex;gap:18px;align-items:center;font-size:16px}
 /* —— 抚琴 —— */
 .qin{position:absolute;left:0;right:0;bottom:0;height:min(calc(44*var(--vh)),360px);opacity:0;visibility:hidden;transition:opacity 1.2s}
-.qin.on{opacity:1;visibility:visible;pointer-events:auto}.qin canvas{width:100%;height:100%;display:block;touch-action:none}.qin .lnk{position:absolute;right:calc(14px + var(--sr));bottom:100%}
+.qin.on{opacity:1;visibility:visible;pointer-events:auto}.qin canvas{width:100%;height:100%;display:block;touch-action:none}.qin .q{position:absolute;right:calc(14px + var(--sr));bottom:100%;display:flex;gap:14px}.qin .bt{opacity:0;visibility:hidden;transition:opacity 1s}.qin .bt.on{opacity:1;visibility:visible}
 /* —— 拓印 —— */
 .shot{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,9,18,.72);opacity:0;visibility:hidden;transition:opacity .9s}
 .shot.on{opacity:1;visibility:visible;pointer-events:auto}.shot img{max-width:calc(90*var(--vw));max-height:calc(100dvh - 150px);box-shadow:0 24px 80px rgba(0,0,0,.6);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
@@ -227,3 +227,14 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .guide section+section dl>div{grid-template-columns:2em 1fr}
 .touch .guide .pc,html:not(.touch) .guide .ph{display:none}
 .narrow .guide{grid-template-columns:1fr}
+/* 靠岸、伴睡、声音、录像 */
+.moor{position:absolute;left:0;right:0;bottom:calc(26px + var(--sb));display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 1.6s;pointer-events:none}.moor.on{opacity:.92;visibility:visible}.moor.on button{pointer-events:auto}
+.sleep{position:absolute;inset:0;visibility:hidden;touch-action:none}.sleep.on{visibility:visible;pointer-events:auto;cursor:none}
+.lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 28px;margin-top:14px;font-size:16px}.lvs label{display:flex;align-items:center;gap:12px;min-height:44px}.lvs label span{width:7.4em;white-space:nowrap}.lvs .en{margin-left:.6em;opacity:.6}.lvs input{flex:1;min-width:0;accent-color:var(--red)}.lvs p{grid-column:1/-1;margin:2px 0 0;font-size:14px;opacity:.7}
+.zen .nap{bottom:calc(118px + var(--sb))}.zen .nap>span{font:400 22px/1 var(--brush);text-shadow:var(--sh);opacity:.85;text-align:center}.zen .nap>span .en{display:block;margin-top:7px;font-size:11px}
+:where(.short) .zen .nap{bottom:auto;top:calc(8px + var(--st))}
+.vid video{max-width:calc(90*var(--vw));max-height:calc(100*var(--vh) - 150px);box-shadow:0 24px 80px rgba(0,0,0,.6);background:#0b0e15}
+.bar .clip.lit .en{color:#ffd28a}
+.moor button,.moor .en{color:#fffaf0;text-shadow:0 0 4px rgba(30,26,36,.85),0 1px 14px rgba(30,26,40,.8)}
+.lvs p .en{white-space:normal;letter-spacing:.04em}:where(.narrow) .lvs p .en{display:block;margin:4px 0 0}
+@media (max-height:480px){.bar{gap:0}.bar button.x{min-height:0;height:36px;line-height:1}}

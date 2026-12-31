@@ -27,7 +27,7 @@ export class Water {
       uWave: { value: 1 }, uGlit: { value: 1 }, uGlitCol: { value: new THREE.Color('#ffeccc') }, uReflK: { value: 1 }, uMirror: { value: 0 }, uLevel: { value: 0 },
       uFoamCol: { value: new THREE.Color('#dfeaf0') }, uTrail: { value: 0 }, uTrailCol: { value: new THREE.Color('#bcd8ff') }, uAlive: { value: 0 }, uSea: { value: 0 },
     };
-    const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: false, vertexShader: COMMON + /* glsl */`
+    const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
       varying vec3 vW; varying vec4 vP; uniform mat4 uReflM; uniform float uWave,uLevel,uSea;
       void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y=uLevel;
         float d=distance(w.xz,uCamPos.xz); float k=uSea*smoothstep(400.,30.,d);
@@ -41,6 +41,12 @@ export class Water {
       void main(){
         vec3 V=uCamPos-vW; float dist=length(V); V/=dist;
         vec2 p=vW.xz; float t=uTime;
+        if(uUnder>.5){ // 从水下仰望：头顶一圈亮天，外头是水自己的颜色
+          vec2 n=wn(p*vec2(.5,.8)+vec2(0.,t*.2),t*.25)*.16+wn(p*1.7-t*.3,t*.4)*.07; vec2 ru=(p-uRC)/${SPAN}.+.5; if(all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99)))){ float e=1./${N}.; n-=vec2(texture2D(tRip,ru+vec2(e,0.)).r-texture2D(tRip,ru-vec2(e,0.)).r,texture2D(tRip,ru+vec2(0.,e)).r-texture2D(tRip,ru-vec2(0.,e)).r)*1.4; }
+          vec3 I=-V; vec2 h=(I.xz+n*.9)*1.33; float hh=dot(h,h), w=smoothstep(1.08,.55,hh); vec3 D=vec3(h.x,sqrt(max(1.-hh,.0004)),h.y);
+          vec3 sk=skyBase(normalize(D))*1.05+uFlash*.4; float md=max(dot(normalize(D),uMoonDir),0.); sk+=uMoonCol*uMoonA*step(.02,uMoonDir.y)*(pow(md,90.)*1.1+pow(md,14.)*.22);
+          float gl=pow(max(1.-abs(vn(p*1.9+t*.6)-vn(p*2.6-t*.5+5.))*2.2,0.),9.); vec3 c=mix(underCol(.2)*1.25,sk*vec3(.62,.86,.88),w)+(uLightCol*.10+uMoonCol*uMoonA*uNight*.08)*gl*(.3+w); c*=.55+.45*shadowAt(vW,vec3(0.,1.,0.));
+          gl_FragColor=vec4(mix(c,underCol(uCamPos.y+I.y*9.),1.-exp(-dist*.085))+underRay(I)*(1.-exp(-dist*.16)),0.); return; }
         float near=smoothstep(260.,8.,dist);
         vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn(p*vec2(.55,.9)-vec2(t*.12,0.),-t*.17)*.32*near+wn(p*2.1+t*.2,t*.31)*.12*near*near;
         n*=.17*uWave*(1.-uMirror*.94);
