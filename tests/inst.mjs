@@ -1,0 +1,4 @@
+// 每件乐器在常用音区的响度（v=0.5，1.2 秒窗）
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] }); const pg = await br.newPage(); await pg.goto('http://localhost:5178/?dbg&manual&ch=winter'); await pg.waitForFunction(() => window.__g);
+console.log(JSON.stringify(await pg.evaluate(async () => { const a = window.__g.audio; if (!a.on) await a.start(); await a.ready; const o = {}; const f = b => { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * 1.2 | 0); let q = 0, p = 0; for (let i = 0; i < n; i++) { q += d[i] * d[i]; p = Math.max(p, Math.abs(d[i])); } return [+(10 * Math.log10(q / n)).toFixed(0), +p.toFixed(2)]; }; for (const k in a.B) o[k] = f(a.B[k]); return { o, amb: a.ambP }; }))); await br.close();

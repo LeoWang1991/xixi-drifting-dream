@@ -1,0 +1,68 @@
+import * as THREE from 'three';
+import { G } from '../core/glsl.js';
+import { skyU } from '../world/sky.js';
+import { lerp, clamp } from '../core/util.js';
+import { L } from '../world/river.js';
+
+const base = {
+  top: '#141f3c', mid: '#3e5080', low: '#b89aa6', midH: 0.32, sunAz: 0, sunEl: 0.02, sun: '#ffb890', glow: 0.8,
+  light: '#8fa0c8', lightAz: 0.6, lightEl: 0.7, amb: '#5a6a98', gnd: '#1c2438', fog: 0.0042, mistH: 10, mist: 0.65, snow: 0, frost: 0, wind: 1, ink: '#0e1422',
+  moonAz: 0, moonEl: -0.15, moonSize: 0.05, moonCol: '#fff2d8', moonA: 1, cloud: 0.5, cloudCol: '#c8b8c8', stars: 0.4, galaxy: 0, galRot: 0, aurora: 0,
+  deep: '#0c1c2c', shallow: '#23485a', wave: 1, glit: 1, glitCol: '#ffe8c0', reflK: 1, mirror: 0, foam: '#d8e4f0', trail: 0, trailCol: '#b0d0ff', alive: 0, sea: 0,
+  rain: 0, wet: 0, night: 0, rainbow: 0, petal: 0, leaf: 0, flake: 0, fly: 0, dust: 0, shadow: 0.85, ray: 0.3, ao: 0.9,
+  exposure: 1, bloom: 0.75, sat: 1.05, tint: '#ffffff', paper: 0.32, edge: 0.28, vig: 0.5, pulse: '#ffd8a0',
+};
+const E = o => ({ ...base, ...o });
+
+/** 白昼的底子：天光足，阴影清楚，不发暗 */
+const D = o => E({ top: '#5a93cf', mid: '#a4c6e2', low: '#e6ebe4', midH: 0.34, sun: '#fff0cc', glow: 0.7, light: '#fff0d6', amb: '#9db4d2', gnd: '#5c6450', moonA: 0, moonEl: -0.3, stars: 0, cloud: 0.7, cloudCol: '#ffffff', deep: '#2c5560', shallow: '#6f9a90', glit: 0, glitCol: '#fff0c8', wave: 0.7, fog: 0.0018, mist: 0.35, mistH: 9, ray: 0.35, shadow: 0.9, exposure: 1.12, bloom: 0.45, sat: 1.1, vig: 0.28, paper: 0.25, edge: 0.18, ...o });
+const NIGHT = { night: 1, moonAz: 0.12 };
+/**
+ * 天色沿河走：[位置, 画意]。相邻两处之间全程连续过渡，走到 2400 又回到 0。
+ * 一圈 = 一昼夜 = 一年。
+ */
+export const SKY = [
+  [0, D({ top: '#7fa6d4', mid: '#e2c8cc', low: '#ffdcb8', midH: 0.3, sunAz: 0.42, sunEl: 0.09, sun: '#ffc890', glow: 1, light: '#ffdcb4', lightAz: 0.42, lightEl: 0.42, amb: '#b0b8d4', gnd: '#6a6664', cloudCol: '#ffe4d0', cloud: 0.6, deep: '#3c5c68', shallow: '#86a4a0', fog: 0.0034, mist: 0.82, mistH: 12, exposure: 1.2, bloom: 0.55, ray: 0.45, fly: 0 })],
+  [120, D({ top: '#6a9fd4', mid: '#bcd2e2', low: '#f6e6d4', sunAz: 0.55, sunEl: 0.42, light: '#ffeccb', lightAz: 0.6, lightEl: 0.66, fog: 0.0022, mist: 0.5, petal: 0.7 })],
+  [290, D({ sunAz: 0.7, sunEl: 0.8, lightAz: 0.75, lightEl: 0.85, petal: 1, wind: 1.1 })],
+  [405, D({ top: '#7898b8', mid: '#b4c4cc', low: '#e4e6dc', sunAz: 0.8, sunEl: 0.9, light: '#f4ecd8', lightAz: 0.8, lightEl: 0.95, amb: '#9fb0c2', cloud: 0.95, cloudCol: '#d8dee2', rain: 0.32, wet: 0.7, petal: 0.55, rainbow: 0.2, ray: 0.2, shadow: 0.7, mist: 0.5 })],
+  [462, D({ top: '#5f95c8', mid: '#a8cad8', low: '#e8f0e0', sunAz: 0.8, sunEl: 1, lightAz: 0.7, lightEl: 1.05, light: '#fdf4d4', wet: 0.75, rainbow: 1, petal: 0.1, cloud: 0.8 })],
+  [545, D({ top: '#5c9cc4', mid: '#a6cebc', low: '#dcecc8', sunAz: 0.4, sunEl: 1.1, lightAz: 0.35, lightEl: 1.1, light: '#f6f6c8', amb: '#8fb29c', gnd: '#4a6040', deep: '#22483c', shallow: '#5c8c66', wet: 0.35, mist: 0.5, ray: 0.4, dust: 1, wind: 1.3, cloud: 0.5 })],
+  [650, D({ top: '#5a8cc4', mid: '#c2ccc8', low: '#fbe2b4', sunAz: 0.1, sunEl: 0.42, sun: '#ffd890', glow: 0.9, lightAz: 0.05, lightEl: 0.5, light: '#ffe2ac', amb: '#a4aec0', dust: 0.3, wave: 0.8 })],
+  [742, D({ top: '#4c62a0', mid: '#e09478', low: '#ec9660', midH: 0.33, sunAz: -0.08, sunEl: 0.1, sun: '#ee6030', glow: 0.42, lightAz: -0.1, lightEl: 0.36, light: '#f4a878', amb: '#a48ca4', gnd: '#5a4a48', cloud: 0.8, cloudCol: '#ff9e78', deep: '#33404c', shallow: '#6c6c70', glit: 0.9, glitCol: '#ff9a58', moonAz: -0.08, moonEl: 0.1, moonA: 1, moonSize: 0.05, moonCol: '#ffd9a0', ray: 0.55, exposure: 1.1, bloom: 0.38, night: 0.25 })],
+  [806, E({ top: '#3a4468', mid: '#8a7080', low: '#c89884', midH: 0.34, sunAz: -0.1, sunEl: 0.0, sun: '#e08860', glow: 0.6, light: '#c8a898', lightAz: -0.1, lightEl: 0.5, amb: '#7c80a0', gnd: '#3c3c48', moonA: 0, moonEl: -0.02, moonAz: -0.08, stars: 0, cloud: 0.95, cloudCol: '#a88c90', deep: '#22303e', shallow: '#546468', glit: 0, wave: 0.7, fog: 0.004, mist: 0.6, rain: 0.12, wet: 0.3, wind: 1.6, night: 0.45, ray: 0, exposure: 1.12 })],
+  [868, E({ top: '#33404e', mid: '#5c707c', low: '#96a4a4', midH: 0.36, sunEl: -0.05, sun: '#c8c0b0', glow: 0.25, light: '#aebfc8', lightAz: 0.2, lightEl: 0.8, amb: '#72869a', gnd: '#34423e', moonA: 0, moonEl: -0.2, stars: 0, cloud: 0.95, cloudCol: '#7c8a96', deep: '#1a2e36', shallow: '#486864', glit: 0, wave: 0.6, fog: 0.0058, mist: 0.75, rain: 0.92, wet: 1, wind: 1.8, shadow: 0.45, ray: 0, exposure: 1.16, sat: 1.12, night: 0.6 })],
+  [945, E({ top: '#2e3a58', mid: '#5c6888', low: '#a49aa4', midH: 0.34, sunEl: -0.04, sun: '#d8a898', glow: 0.4, light: '#a4aecc', lightAz: 0.2, lightEl: 0.7, amb: '#6a7aa0', gnd: '#30384a', moonA: 0, moonEl: -0.2, stars: 0, cloud: 0.85, cloudCol: '#8c8a9c', deep: '#182a3c', shallow: '#40606c', glit: 0, wave: 0.55, fog: 0.0046, mist: 0.7, rain: 0.35, wet: 1, wind: 1.1, shadow: 0.5, ray: 0, exposure: 1.18, night: 0.75, fly: 0.2 })],
+  [1015, E({ top: '#16204c', mid: '#4c4a88', low: '#c88498', midH: 0.28, sunAz: 0, sunEl: -0.03, sun: '#e88888', glow: 0.7, light: '#a49cd8', lightAz: 0.2, lightEl: 0.6, amb: '#646cac', gnd: '#282c4a', moonAz: 0.12, moonEl: -0.12, moonA: 0, stars: 0.45, cloud: 0.5, cloudCol: '#a078a4', deep: '#141e40', shallow: '#345078', glit: 0, wave: 0.5, fog: 0.0036, mist: 0.6, wet: 0.7, shadow: 0.55, exposure: 1.2, fly: 1, night: 0.9 })],
+  [1110, E({ top: '#101a40', mid: '#38508c', low: '#a88ca8', sunEl: -0.08, sun: '#c89ca0', glow: 0.35, light: '#a8b4e0', lightAz: 0.12, lightEl: 0.4, amb: '#5a6cac', gnd: '#262c4c', moonEl: 0.035, moonSize: 0.07, moonCol: '#ffdca0', stars: 0.5, cloud: 0.4, cloudCol: '#9a90b0', deep: '#0e1e3c', shallow: '#2a4c70', glit: 1.1, glitCol: '#ffdc9c', wave: 0.65, fog: 0.0028, mist: 0.5, exposure: 1.24, fly: 0.7, wet: 0.2, ...NIGHT })],
+  [1225, E({ top: '#0c1838', mid: '#2c4c8c', low: '#8098c0', sunEl: -0.12, sun: '#a8b8e8', glow: 0.3, light: '#c0d0ff', lightAz: 0.12, lightEl: 0.5, amb: '#5470ac', gnd: '#1e2a48', moonEl: 0.2, moonSize: 0.062, moonCol: '#fff4dc', stars: 0.6, cloud: 0.4, cloudCol: '#a0b0d4', deep: '#0a1c38', shallow: '#245078', glit: 1.2, glitCol: '#ffeccc', wave: 0.7, fog: 0.0025, mist: 0.45, exposure: 1.26, ray: 0.35, wind: 1.3, fly: 0.15, ...NIGHT })],
+  [1400, E({ top: '#0a1430', mid: '#243c68', low: '#6a7490', midH: 0.34, sunEl: -0.14, sun: '#9a98b0', glow: 0.3, light: '#a4b8e4', lightAz: 0.1, lightEl: 0.62, amb: '#485c8c', gnd: '#282a3c', moonEl: 0.42, moonSize: 0.046, moonCol: '#f4f2ea', stars: 0.7, cloud: 0.35, cloudCol: '#8490ac', deep: '#0a1628', shallow: '#1f3c54', glit: 0.6, glitCol: '#ffe8c0', wave: 0.55, fog: 0.003, mist: 0.6, exposure: 1.32, bloom: 0.8, ...NIGHT })],
+  [1510, E({ top: '#121c3e', mid: '#34507c', low: '#98909c', midH: 0.33, sunAz: 0.35, sunEl: -0.06, sun: '#d8a090', glow: 0.4, light: '#a0b4dc', lightAz: 0.3, lightEl: 0.6, amb: '#54689a', gnd: '#2c2e40', moonEl: 0.5, moonSize: 0.044, moonA: 0.6, moonCol: '#f4f2ea', stars: 0.4, cloud: 0.4, cloudCol: '#a094a8', deep: '#102038', shallow: '#2c4a60', glit: 0.2, wave: 0.5, fog: 0.0036, mist: 0.75, mistH: 9, exposure: 1.3, frost: 0.4, leaf: 0.4, night: 0.8, moonAz: 0.12 })],
+  [1592, D({ top: '#7a94ba', mid: '#d4b8b0', low: '#ffd0a0', midH: 0.3, sunAz: 0.3, sunEl: 0.08, sun: '#ffb878', glow: 1, light: '#ffd0a0', lightAz: 0.35, lightEl: 0.42, amb: '#a8a8c0', gnd: '#64544c', cloudCol: '#ffd8bc', cloud: 0.6, deep: '#3a4a54', shallow: '#847c70', fog: 0.0036, mist: 0.8, mistH: 10, exposure: 1.15, ray: 0.5, frost: 0.5, leaf: 1, night: 0.2, bloom: 0.55, moonAz: 0.12, moonEl: 0.5, moonA: 0 })],
+  [1668, D({ top: '#8a9aac', mid: '#c0c4c6', low: '#e2dcd0', sunAz: 0.4, sunEl: 0.35, sun: '#ffe4c0', glow: 0.5, light: '#e8dcc8', lightAz: 0.4, lightEl: 0.65, amb: '#a0a8b8', gnd: '#66605a', cloud: 0.9, cloudCol: '#c4c8cc', deep: '#46565e', shallow: '#84908c', fog: 0.0034, mist: 0.75, frost: 0.4, leaf: 0.8, flake: 0.06, shadow: 0.7, ray: 0.15, sat: 1, exposure: 1.18, wind: 1.4 })],
+  [1755, D({ top: '#a4b0be', mid: '#ccd2d8', low: '#e6e6e2', midH: 0.4, sunEl: 0.6, sun: '#ffffff', glow: 0.15, light: '#dce0e8', lightAz: 0.4, lightEl: 0.85, amb: '#a4aebc', gnd: '#767c84', cloud: 0.8, cloudCol: '#ccd2d8', deep: '#54646e', shallow: '#8e9ca2', snow: 0.65, fog: 0.005, mist: 0.85, mistH: 14, flake: 0.8, shadow: 0.5, ray: 0, wave: 0.45, exposure: 1.2, bloom: 0.2, sat: 0.95, vig: 0.24, night: 0.15, ink: '#1c2028', edge: 0.35, leaf: 0 })],
+  [1880, D({ top: '#b0bcc8', mid: '#d6dbe0', low: '#ebeae5', midH: 0.4, sunEl: 0.6, sun: '#ffffff', glow: 0.12, light: '#e0e4ec', lightAz: 0.3, lightEl: 0.9, amb: '#a8b2c0', gnd: '#808890', cloud: 0.5, cloudCol: '#d4d9de', deep: '#5c6c78', shallow: '#97a4aa', snow: 1, fog: 0.0056, mist: 0.9, mistH: 15, flake: 1, shadow: 0.45, ray: 0, wave: 0.35, exposure: 1.17, bloom: 0.15, sat: 0.95, vig: 0.24, night: 0.3, ink: '#1c2028', edge: 0.45, wind: 0.8 })],
+  [1990, D({ top: '#6a86b4', mid: '#c0c4d8', low: '#ffd6c0', midH: 0.32, sunAz: -0.2, sunEl: 0.08, sun: '#ffc0a0', glow: 0.7, light: '#ffdccc', lightAz: -0.25, lightEl: 0.42, amb: '#9caacc', gnd: '#70788c', cloud: 0.5, cloudCol: '#ffd8d0', deep: '#4a5c78', shallow: '#8c9cb0', snow: 1, fog: 0.0026, mist: 0.5, flake: 0.12, shadow: 0.8, ray: 0.35, wave: 0.35, exposure: 1.1, bloom: 0.4, night: 0.5, moonAz: 0, moonEl: -0.3 })],
+  [2075, E({ top: '#101c48', mid: '#3a508c', low: '#b48ca4', midH: 0.3, sunAz: -0.2, sunEl: -0.04, sun: '#d898a8', glow: 0.5, light: '#98a8dc', lightAz: -0.1, lightEl: 0.7, amb: '#586ca8', gnd: '#2c3658', moonA: 0, moonEl: -0.3, stars: 0.8, galaxy: 0.12, cloud: 0.25, cloudCol: '#a08cb0', deep: '#142448', shallow: '#345480', wave: 0.3, mirror: 0.35, glit: 0, snow: 0.6, fog: 0.0026, mist: 0.4, exposure: 1.22, night: 1 })],
+  [2160, E({ top: '#070d28', mid: '#182858', low: '#4a5890', midH: 0.35, sun: '#7888c8', glow: 0.3, sunEl: -0.12, light: '#90a4e4', lightEl: 0.9, lightAz: 0, amb: '#40508c', gnd: '#1a2040', moonA: 0, moonEl: -0.3, stars: 1, galaxy: 0.47, galRot: 0.15, cloud: 0.1, cloudCol: '#4a5890', deep: '#060c22', shallow: '#142650', wave: 0.2, mirror: 0.85, glit: 0, trail: 0.5, trailCol: '#a8c8ff', fog: 0.0018, mist: 0.25, exposure: 1.26, bloom: 0.95, edge: 0.1, sat: 1.15, night: 1, snow: 0.05 })],
+  [2265, E({ top: '#060b22', mid: '#14204c', low: '#3a4888', midH: 0.3, sun: '#8890d8', glow: 0.25, sunEl: -0.1, light: '#a0b0f0', lightEl: 0.9, lightAz: 0.2, amb: '#48589c', gnd: '#242a58', moonA: 0, moonEl: -0.3, stars: 1.15, galaxy: 0.8, galRot: 0.5, cloud: 0.05, cloudCol: '#4a5890', deep: '#050a20', shallow: '#102048', wave: 0.14, mirror: 0.95, glit: 0, trail: 0.7, trailCol: '#b8d0ff', fog: 0.0018, mist: 0.2, exposure: 1.24, bloom: 0.95, edge: 0.08, sat: 1.1, night: 1 })],
+  [2345, E({ top: '#2c447c', mid: '#8a86b4', low: '#f4b8a4', midH: 0.3, sunAz: 0.4, sunEl: 0.0, sun: '#ffa888', glow: 0.7, light: '#d0b8d0', lightAz: 0.4, lightEl: 0.5, amb: '#8088b8', gnd: '#48486a', moonA: 0, moonEl: -0.3, stars: 0.3, galaxy: 0.15, galRot: 0.6, cloud: 0.5, cloudCol: '#f0b4b0', deep: '#243c58', shallow: '#5c7c90', wave: 0.4, mirror: 0.3, glit: 0, trail: 0.1, fog: 0.003, mist: 0.65, exposure: 1.18, bloom: 0.7, night: 0.5 })],
+];
+
+const dir = (az, el) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+const COLS = new Set(['top', 'mid', 'low', 'sun', 'light', 'amb', 'gnd', 'ink', 'moonCol', 'cloudCol', 'deep', 'shallow', 'glitCol', 'foam', 'trailCol', 'tint', 'pulse']);
+
+const P = SKY.map(([s, o]) => { const r = {}; for (const k in o) r[k] = COLS.has(k) ? new THREE.Color(o[k]) : o[k]; return [s, r]; });
+
+/** 环境：由舟在河上的位置决定，处处连续 */
+export class Env {
+  constructor(engine, water) { this.engine = engine; const w = water.u, p = engine.post; this.cur = {}; for (const k in P[0][1]) { const v = P[0][1][k]; this.cur[k] = v.isColor ? v.clone() : v; }
+    this.map = { top: G.uSkyTop, mid: G.uSkyMid, low: G.uSkyLow, midH: G.uMidH, sun: G.uSunCol, glow: G.uGlow, light: G.uLightCol, amb: G.uAmbCol, gnd: G.uGndCol, fog: G.uFogD, mistH: G.uMistH, mist: G.uMistA, snow: G.uSnow, frost: G.uFrost, wind: G.uWind, rain: G.uRain, wet: G.uWet, ink: G.uInkCol, pulse: G.uPulseCol, night: G.uNight,
+      moonSize: skyU.uMoonSize, moonCol: skyU.uMoonCol, moonA: skyU.uMoonA, cloud: skyU.uCloud, cloudCol: skyU.uCloudCol, stars: skyU.uStars, galaxy: skyU.uGalaxy, galRot: skyU.uGalRot, aurora: skyU.uAurora, rainbow: skyU.uRainbow,
+      deep: w.uDeep, shallow: w.uShallow, wave: w.uWave, glit: w.uGlit, glitCol: w.uGlitCol, reflK: w.uReflK, mirror: w.uMirror, foam: w.uFoamCol, trail: w.uTrail, trailCol: w.uTrailCol, alive: w.uAlive, sea: w.uSea,
+      exposure: p.uExposure, bloom: p.uBloom, sat: p.uSat, tint: p.uTint, paper: p.uPaper, edge: p.uEdge, vig: p.uVig };
+    this.at(0); this.apply();
+  }
+  at(s) { let i = P.length - 1; while (i > 0 && P[i][0] > s) i--; const [s0, a] = P[i], [s1, b] = i + 1 < P.length ? P[i + 1] : [P[0][0] + L, P[0][1]], q = clamp((s - s0) / (s1 - s0)), k = q * q * (3 - 2 * q), c = this.cur; for (const n in c) { if (c[n].isColor) c[n].lerpColors(a[n], b[n], k); else c[n] = lerp(a[n], b[n], k); } }
+  apply() { const c = this.cur, en = this.engine; en.wantShadow = c.shadow; en.rayK = c.ray; en.post.uAO.value = en.noAO ? 0 : c.ao; en.rayDir = c.moonEl > 0.02 && c.moonA > 0.5 && c.sunEl < 0.05 ? skyU.uMoonDir.value : null; for (const k in this.map) { const u = this.map[k]; if (c[k].isColor) u.value.copy(c[k]); else u.value = c[k]; } G.uSunDir.value.copy(dir(c.sunAz, c.sunEl)); G.uLightDir.value.copy(dir(c.lightAz, c.lightEl)); skyU.uMoonDir.value.copy(dir(c.moonAz, c.moonEl)); }
+}

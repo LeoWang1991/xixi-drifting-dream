@@ -1,0 +1,19 @@
+import './styles/fonts.css';
+import './styles/main.css';
+import { Game } from './game/game.js';
+
+async function boot() {
+  const el = document.getElementById('boot');
+  const cv = document.getElementById('stage');
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) { el.innerHTML = '<p>此处水墨难以晕开<br><small>需要支持 WebGL2 的浏览器</small></p>'; return; }
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  try { await Promise.race([Promise.all([document.fonts.load('40px "Ma Shan Zheng"', '游船清梦'), document.fonts.load('40px "Zhi Mang Xing"', '游船清梦'), document.fonts.load('16px "LXGW WenKai"', '游船清梦')]).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 6000))]); } catch { /* 字体失败则用系统字体 */ }
+  const g = new Game(cv); const q = new URLSearchParams(location.search);
+  if (q.has('dbg')) window.__g = g;
+  if (q.has('manual')) g.manual = true;
+  const c = q.get('s');
+  if (c != null) g.go(c, { instant: true }); else g.title(); g.audio.warm();
+  g.run(); el.classList.add('gone'); setTimeout(() => el.remove(), 1600);
+}
+boot();

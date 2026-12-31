@@ -1,0 +1,3 @@
+// 快速看能不能启动：node tests/ping.mjs [查询串]
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); const p = await br.newPage(); const e = new Set(); p.on('pageerror', x => e.add(x.stack.slice(0, 400))); p.on('console', m => m.type() === 'error' && e.add(m.text().slice(0, 500))); await p.goto('http://localhost:5178/?dbg&s=250&' + (process.argv[2] || '')); await p.waitForTimeout(6000); console.log(await p.evaluate(() => window.__g?.mode), [...e].slice(0, 4)); await br.close();

@@ -1,0 +1,28 @@
+{
+  "name": "manchuan-qingmeng",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "游船清梦 — 一叶小舟，碰到什么，什么就响",
+  "scripts": {
+    "fonts": "node scripts/subset-fonts.mjs",
+    "dev": "vite --host",
+    "build": "vite build",
+    "build:web": "vite build --mode web",
+    "deploy": "bash scripts/deploy.sh",
+    "preview": "vite preview --host --port 4173",
+    "start": "npm run build && npm run preview"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/ma-shan-zheng": "^6.0.0",
+    "@fontsource/zhi-mang-xing": "^6.0.0",
+    "lxgw-wenkai-webfont": "^1.7.0",
+    "playwright-core": "^1.66.1",
+    "subset-font": "^2.10.0",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

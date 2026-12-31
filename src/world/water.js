@@ -1,0 +1,112 @@
+import * as THREE from 'three';
+import { G, COMMON } from '../core/glsl.js';
+import { skyU } from './sky.js';
+
+const N = 256, SPAN = 72; // 涟漪网格：72 米见方，随舟移动
+const FS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
+
+export class Water {
+  constructor(engine) {
+    this.engine = engine;
+    const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false };
+    this.a = new THREE.WebGLRenderTarget(N, N, o); this.b = new THREE.WebGLRenderTarget(N, N, o);
+    this.center = new THREE.Vector2(); this.prev = new THREE.Vector2();
+    this.drops = []; this.acc = 0;
+    this.sim = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: FS,
+      uniforms: { t: { value: null }, uShift: { value: new THREE.Vector2() }, uDrops: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uC: { value: this.center } },
+      fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 uShift,uC; uniform vec4 uDrops[10];
+      void main(){ vec2 u=vUv+uShift; vec2 p=vec2(1./${N}.,0.);
+        vec4 s=texture2D(t,u); float h=(texture2D(t,u+p.xy).r+texture2D(t,u-p.xy).r+texture2D(t,u+p.yx).r+texture2D(t,u-p.yx).r)*.5-s.g;
+        h*=.985; vec2 w=(vUv-.5)*${SPAN}.+uC; float foam=s.b*.982;
+        for(int i=0;i<10;i++){ vec4 d=uDrops[i]; if(d.w!=0.){ float r=length(w-d.xy)/d.z; float k=exp(-r*r*2.); h+=d.w*k; foam+=abs(d.w)*k*.9; } }
+        vec2 e=smoothstep(vec2(.5),vec2(.44),abs(vUv-.5)); h*=e.x*e.y; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.){ h=0.; s.r=0.; }
+        gl_FragColor=vec4(clamp(h,-2.,2.),s.r,min(foam,1.5),1.); }` });
+    this.u = {
+      ...G, ...skyU, tRefl: { value: null }, tRip: { value: null }, uRC: { value: this.center }, uRes: engine.post.uRes,
+      uDeep: { value: new THREE.Color('#0e2230') }, uShallow: { value: new THREE.Color('#2a5560') },
+      uWave: { value: 1 }, uGlit: { value: 1 }, uGlitCol: { value: new THREE.Color('#ffeccc') }, uReflK: { value: 1 }, uMirror: { value: 0 }, uLevel: { value: 0 },
+      uFoamCol: { value: new THREE.Color('#dfeaf0') }, uTrail: { value: 0 }, uTrailCol: { value: new THREE.Color('#bcd8ff') }, uAlive: { value: 0 }, uSea: { value: 0 },
+    };
+    const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: false, vertexShader: COMMON + /* glsl */`
+      varying vec3 vW; varying vec4 vP; uniform mat4 uReflM; uniform float uWave,uLevel,uSea;
+      void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y=uLevel;
+        float d=distance(w.xz,uCamPos.xz); float k=uSea*smoothstep(400.,30.,d);
+        w.y+=k*(sin(w.x*.09+uTime*.7)*.16+sin(w.z*.13-uTime*.9+w.x*.04)*.14);
+        vW=w.xyz; vP=uReflM*vec4(w.x,-w.y,w.z,1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: COMMON + /* glsl */`
+      varying vec3 vW; varying vec4 vP; uniform sampler2D tRefl,tRip; uniform vec2 uRC,uRes;
+      uniform vec3 uDeep,uShallow,uGlitCol,uFoamCol,uMoonDir,uMoonCol,uTrailCol; uniform float uWave,uGlit,uReflK,uMirror,uTrail,uAlive,uMoonA,uSea;
+      vec2 wn(vec2 p,float t){ // 噪声梯度
+        float e=.12; float a=vn(p+t),b=vn(p+vec2(e,0.)+t),c=vn(p+vec2(0.,e)+t); return vec2(a-b,a-c)/e; }
+      void main(){
+        vec3 V=uCamPos-vW; float dist=length(V); V/=dist;
+        vec2 p=vW.xz; float t=uTime;
+        float near=smoothstep(260.,8.,dist);
+        vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn(p*vec2(.55,.9)-vec2(t*.12,0.),-t*.17)*.32*near+wn(p*2.1+t*.2,t*.31)*.12*near*near;
+        n*=.17*uWave*(1.-uMirror*.94);
+        // 雨点：格子里此起彼伏的小圆圈
+        if(uRain>.01&&dist<70.){ float rk=smoothstep(46.,12.,dist)*min(uRain*1.4,1.); for(int k=0;k<3;k++){ vec2 q=p*(.95+float(k)*.37)+float(k)*17.3, id=floor(q); float h=h21(id+.5), tt=uTime*(.9+h*.5)+h*7.; float cyc=fract(tt), on=step(h21(id+floor(tt)*3.7),uRain*.85); vec2 c0=vec2(h21(id+floor(tt)+2.1),h21(id+floor(tt)+7.7))*.5+.25; vec2 dv=fract(q)-c0; float L=length(dv), R=cyc*.42; float wv=sin((L-R)*46.)*exp(-pow((L-R)*13.,2.))*(1.-cyc)*on; n+=dv/max(L,.02)*wv*.42*rk; } }
+        vec2 ru=(p-uRC)/${SPAN}.+.5; vec4 rp=vec4(0.);
+        if(all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99)))){
+          float e=1./${N}.; float hk=smoothstep(48.,18.,uCamPos.y); rp=texture2D(tRip,ru)*hk;
+          vec2 g=vec2(texture2D(tRip,ru+vec2(e,0.)).r-texture2D(tRip,ru-vec2(e,0.)).r,texture2D(tRip,ru+vec2(0.,e)).r-texture2D(tRip,ru-vec2(0.,e)).r);
+          n-=g*.9*hk*smoothstep(90.,15.,dist); }
+        // 钟声涟漪
+        float pu=0.; for(int i=0;i<4;i++){ float w=uPulse[i].w; if(w>.001){ vec2 dv=p-uPulse[i].xy; float L=length(dv),d=L-uPulse[i].z; float k=w*exp(-d*d*.03); pu+=k; n+=dv/max(L,.1)*k*sin(d*1.1)*.22; } }
+        vec3 N3=normalize(vec3(n.x,1.,n.y));
+        vec2 su=vP.xy/vP.w*.5+.5;
+        vec2 off=vec2(-n.x,n.y)*vec2(.55,1.1)*(.35+.65*smoothstep(0.,40.,dist));
+        vec2 ruv=abs(su+off); ruv=clamp(1.-abs(1.-ruv),.002,.998);
+        vec3 refl=texture2D(tRefl,ruv).rgb;
+        float bl=.0035+.012*uWave*(1.-uMirror); refl=refl*.5+.25*(texture2D(tRefl,clamp(ruv+vec2(0.,bl),.002,.998)).rgb+texture2D(tRefl,clamp(ruv-vec2(0.,bl*.7),.002,.998)).rgb);
+        float fr=pow(1.-max(dot(V,N3),0.),4.); fr=mix(.10,1.,fr); fr=mix(fr,1.,uMirror*.86)*uReflK;
+        float mo=fbm(p*.018+vec2(0.,t*.02)); // 墨色浓淡
+        vec3 body=mix(uDeep,uShallow,smoothstep(.3,.75,mo)*.7);
+        vec2 wob=vec2(sin(p.y*1.7+t*1.1+sin(p.x*.9-t*.6)*1.3),sin(p.x*1.9-t*.9+sin(p.y*1.1+t*.7)*1.2))*.13*(.45+.55*uWave)*(1.-uMirror*.7)+n*.55; float sh=dist<90.?shadowSoft(vW,wob):shadowAt(vW,vec3(0.,1.,0.));
+        // 船底贴水的一圈柔影，同样随波轻晃
+        if(uHull.w>.5){ vec2 hd=p+wob*.8-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); float lz=dot(hd,fw), lx=abs(dot(hd,vec2(-fw.y,fw.x))), hw0=.95*sqrt(max(0.,1.-pow(min(abs(lz)/4.1,1.),2.4))), dd=max(lx-hw0,0.)+max(abs(lz)-4.,0.); sh*=1.-.5*smoothstep(1.1,0.,dd); body*=1.-.35*smoothstep(.8,0.,dd); }
+         body*=(uAmbCol+uLightCol*.35*sh)*1.1*(.62+.38*sh); refl*=.90+.10*sh; refl+=uFlash*vec3(.10,.12,.17);
+        body+=mix(uShallow,vec3(1.),.2)*pointLights(vW,vec3(0.,1.,0.))*.32;
+        vec3 c=mix(body,refl,clamp(fr,0.,1.));
+        // 月光碎金：以高频法线求镜面
+        if(uGlit>.01){
+          vec2 hn=n*1.5+wn(p*vec2(1.1,2.6)+vec2(0.,t*.5),t*.4)*.075*near+wn(p*vec2(.22,.8),t*.3)*.10;
+          vec3 H=normalize(V+uMoonDir); vec3 gn=normalize(vec3(hn.x,1.,hn.y)); float s=pow(max(dot(gn,H),0.),260.)*1.5+pow(max(dot(gn,H),0.),50.)*.12;
+          c+=uGlitCol*s*sh*uGlit*uMoonA*smoothstep(-.03,.06,uMoonDir.y); }
+        // 点光碎影
+        for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(n.x*2.2,1.,n.y*2.2)),H),0.),90.); c+=uPC[i]*s*1.1/(1.+d2*.006); }
+        float fo=smoothstep(.10,.9,rp.b)*(.3+.7*vn(p*4.+t)); c+=uFoamCol*(uAmbCol+uLightCol*.5)*fo*.17;
+        c+=uTrailCol*smoothstep(.03,1.,rp.b)*uTrail*(.5+.7*vn(p*3.-t));
+        c+=uPulseCol*pu*.17;
+        // 灵息：水下微光
+        if(uAlive>.01){ float a=smoothstep(.62,.95,vn(p*.5+t*.12)*vn(p*1.3-t*.2)*1.9); c+=uTrailCol*a*uAlive*near; }
+        gl_FragColor=vec4(applyFog(c,vec3(vW.x,vW.y,vW.z)),0.);
+      }` });
+    const geo = new THREE.PlaneGeometry(2400, 2400, 160, 160); geo.rotateX(-Math.PI / 2);
+    // 中心加密
+    const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const f = v => Math.sign(v) * Math.pow(Math.abs(v) / 1200, 2.2) * 1200; P.setX(i, f(P.getX(i))); P.setZ(i, f(P.getZ(i))); }
+    this.mesh = new THREE.Mesh(geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0.5; engine.scene.add(this.mesh);
+    engine.hideInRefl.push(this.mesh); this.mesh.layers.set(1);
+    engine.preRender.push(e => this.step(e));
+  }
+  drop(x, z, r = 0.6, s = 0.25) { if (this.drops.length < 40) this.drops.push([x, z, r, s]); }
+  update(dt, cx, cz) {
+    this.acc = Math.min(this.acc + dt, 0.05);
+    this.next = [cx, cz];
+    this.mesh.position.set(Math.round(cx / 4) * 4, 0, Math.round(cz / 4) * 4);
+  }
+  step(e) {
+    this.u.tRefl.value = e.refl.texture;
+    let n = 0; const cell = SPAN / N;
+    while (this.acc >= 1 / 60 && n < 3) {
+      this.acc -= 1 / 60; n++;
+      const nx = Math.round(this.next[0] / cell) * cell, nz = Math.round(this.next[1] / cell) * cell;
+      this.sim.uniforms.uShift.value.set((nx - this.center.x) / SPAN, (nz - this.center.y) / SPAN);
+      this.center.set(nx, nz);
+      const D = this.sim.uniforms.uDrops.value; for (let i = 0; i < 10; i++) { const d = this.drops.shift(); if (d) D[i].set(d[0], d[1], d[2], d[3]); else D[i].set(0, 0, 1, 0); }
+      this.sim.uniforms.t.value = this.a.texture; e.pass(this.sim, this.b); [this.a, this.b] = [this.b, this.a];
+    }
+    this.u.tRip.value = this.a.texture;
+  }
+  clear(e) { for (const t of [this.a, this.b]) { e.renderer.setRenderTarget(t); e.renderer.clear(); } }
+}

@@ -1,0 +1,6 @@
+// 船影：相隔几帧连拍，看是否贴着船、边缘是否柔和：node tests/shade.mjs [s]
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), errs = [], s = process.argv[2] || 330;
+const p = await br.newPage({ viewport: { width: 1200, height: 700 } }); p.on('pageerror', e => errs.push(e.message)); p.on('console', q => q.type() === 'error' && errs.push(q.text().slice(0, 500))); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=${s}`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length);
+await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } for (let i = 0; i < 120; i++) g.step(1 / 30); }); await p.waitForTimeout(6000);
+for (let k = 1; k <= 4; k++) { console.log(await p.evaluate(k => { const g = __g; for (let i = 0; i < (k > 2 ? 24 : 1); i++) { g.step(1 / 60); g.engine.render(); } return [g.engine.wantShadow, g.engine.post.uAO.value]; }, k)); await p.screenshot({ path: `tests/out/h${k}.png`, clip: { x: 380, y: 300, width: 440, height: 340 } }); } console.log(errs); await br.close();

@@ -1,0 +1,117 @@
+import * as THREE from 'three';
+import { V3, C, TAU, clamp, lerp, damp, smooth } from '../core/util.js';
+import { G } from '../core/glsl.js';
+import { Birds, Drift } from '../world/life.js';
+import { Floats, paperBoatGeo, lotusLampGeo, boxLampGeo } from '../world/things.js';
+import { deer, frogGeo } from '../world/critters.js';
+import { solidMaterial, fadeIn } from '../core/glsl.js';
+import { swayer } from '../world/flora.js';
+import { terrain, L, sOf, band, cx, hw, way, height, BRIDGE } from '../world/river.js';
+
+const R = Math.random, rr = (a, b) => a + (b - a) * R();
+const PAPER = ['#fffaf0', '#fffaf0', '#fdf3e0', '#f7e4d8', '#e6eef4', '#f4d6d2', '#efe6c8', '#dbe6df'];
+
+/** 沿途会遇见的一切：都由“舟在哪里”决定，没有剧本，也没有切换 */
+export class Journey {
+  constructor(g) {
+    this.g = g; const S = g.scene, m = g.engine.mobile;
+    this.lotusL = new Floats(46, lotusLampGeo()); this.boxL = new Floats(46, boxLampGeo()); this.papers = new Floats(m ? 90 : 150, paperBoatGeo()); for (const f of [this.lotusL, this.boxL, this.papers]) S.add(f.mesh);
+    this.egret = new Birds(20, { color: '#f4f2ec', tip: '#8a8478', size: 0.8 }); this.geese = new Birds(13, { color: '#4a4640', tip: '#2a2826', size: 0.8 }); this.bfly = new Birds(9, { color: '#f6e0a0', tip: '#e8a860', size: 0.13 }); for (const b of [this.egret, this.geese, this.bfly]) S.add(b.mesh);
+    const D = (k, n, o) => { const d = new Drift(k, Math.round(n * (m ? 0.55 : 1)), o); d.mesh.visible = false; S.add(d.mesh); return d; };
+    this.dr = { petal: D('petal', 520, { c1: '#ffd0dc', c2: '#fff0f0', size: 0.11, fall: 0.55, flow: [0.6, 0.25] }), leaf: D('leaf', 260, { c1: '#c8401c', c2: '#e8982c', size: 0.17, fall: 0.6, flow: [0.7, 0.2] }), flake: D('snow', 2200, { box: [60, 24, 60], c1: '#ffffff', size: 0.075, fall: 1.1, flow: [0.5, 0.3] }), fly: D('fly', 240, { box: [80, 7, 80], c1: '#d8ff80', c2: '#ffe888', size: 0.2 }), dust: D('dust', 260, { box: [40, 16, 40], c1: '#fff0c0', size: 0.05, fall: 0.05, flow: [0.15, 0.05] }) };
+    this.deer = deer(); this.deer.visible = false; S.add(this.deer); this.frogs = []; this.lamps = []; this.L5 = Array.from({ length: 5 }, () => g.light(V3(0, -99, 0), '#ff9a48', 0, 4.5)); this.reset();
+  }
+  reset() { const z = this.g.boat.pos.z; for (const f of [this.lotusL, this.boxL, this.papers]) { f.b.forEach(b => { if (b.it) b.it.dead = true; }); f.b = []; } this.g.touch.sweep(); this.stars(false); this.spz = z + 24; this.flockAt = null; this.gooseT = 6; this.fishT = 4; this.gustT = 6; this.boltT = 8; this.metT = 4; this.bellT = 6; this.lanT = 2; this.dripT = 0; this.ds = 0; this.deer.visible = false; this.singT = 8; this.geese.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.egret.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.bfly.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); }
+
+  // —— 与河段同来同去 ——
+  adopt(c) {
+    const pads = c.veg.find(v => v.userData.kind === 'pad'); if (!pads || c.s0 < 740) return; let n = 0;
+    for (const h of pads.userData.handles) { if (n >= 3 || h.y > 0.3 || h.s < 0.75 || Math.abs(h.x - way(h.z)) < 3.6 || Math.abs(h.x - way(h.z)) > 11 || R() < 0.7) continue; n++; const m = new THREE.Mesh(frogGeo(), solidMaterial()); m.scale.setScalar(rr(1.2, 1.8)); m.position.set(h.x, 0.07, h.z); m.rotation.y = R() * TAU; c.group.add(m); const f = { m, c, h, st: 0, t: 0, v: V3() }; this.frogs.push(f); f.it = this.g.touch.add({ kind: 'frog', c, x: h.x, y: 0.2, z: h.z, r: 0.45, pri: 6, deg: 2 + n, on: (v, own) => this.hop(f, own) }); }
+  }
+  drop(c) { this.frogs = this.frogs.filter(f => f.c !== c); }
+  hop(f, own) {
+    if (f.st) return; f.st = 1; const g = this.g, a = g.audio, b = g.boat; f.it.dead = true; g.touch.sweep(); a.shot('tib_1', { v: 0.12, rate: 0.55 }); swayer.kick(f.h, 1); f.m.removeFromParent(); g.scene.add(f.m);
+    const s = f.m.position.clone(), aboard = false, an = R() * TAU, e0 = V3(s.x + Math.cos(an) * 1.9, -0.15, s.z + Math.sin(an) * 1.9), dur = aboard ? 1 : 0.55, H = aboard ? 2.2 : 0.75;
+    g.tween(dur, k => { const e = e0; f.m.position.lerpVectors(s, e, k); f.m.position.y += Math.sin(k * Math.PI) * H; f.m.rotation.set(0.9 * Math.cos(k * Math.PI), Math.atan2(-(e.x - s.x), -(e.z - s.z)), 0, 'YXZ'); }, x => x).then(() => { { g.water.drop(e0.x, e0.z, 0.5, 0.8); a.splash(0.22, 0.1, 0); } }).catch(() => {}).finally(() => f.m.removeFromParent());
+  }
+
+  // —— 水上漂的 ——
+  spawn(z) {
+    const s = sOf(z), g = this.g, w = hw(z) * 0.72, put = (F, kind, o) => { const x = cx(z) + rr(-w, w); if (height(x, z) > -0.8) return; const b = F.add(x, z + rr(-2, 2), o); if (b) b.it = g.touch.add({ kind, o: b, x: b.x, y: 0.3, z: b.z, r: 0.75 * b.s, pri: 3, deg: clamp(Math.round(9 - Math.abs(x - cx(z)) / w * 6 + rr(-1, 1)), 0, 11) }); return b; };
+    const dl = 0.95 * band(s, 1120, 1330, 50) + 0.75 * band(s, 1330, 1530, 30) + 0.25 * band(s, 2100, 2330, 40), dp = 0.95 * band(s, 2110, 2340, 40) + 0.28 * Math.max(band(s, 20, 330, 20), 0.6 * band(s, 440, 640, 30)) + 0.08 * band(s, 1330, 1500);
+    if (R() < dl) R() < 0.55 ? put(this.lotusL, 'float', { s: rr(0.8, 1.15), c: ['#ffffff', '#ffe8e0', '#fff0d0'][R() * 3 | 0] }) : put(this.boxL, 'float', { s: rr(0.75, 1), c: ['#ffffff', '#ffd8c8', '#fff4d8'][R() * 3 | 0] });
+    if (R() < dp) { const P = g.save.phrases; put(this.papers, 'paper', { s: rr(0.55, 0.95), c: PAPER[R() * PAPER.length | 0], phrase: s > 2000 && P.length && R() < 0.5 ? P[R() * P.length | 0] : null, cand: s > 1300 && R() < 0.6 }); }
+  }
+  /** 你弹的那句，折成纸船放下去 */
+  paper(phrase) { const g = this.g, b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 1 - f.z * 2.3 * sd, z = b.pos.z + f.z * 1 + f.x * 2.3 * sd; const p = this.papers.add(x, z, { s: 0.6, c: PAPER[R() * PAPER.length | 0], phrase, cand: G.uNight.value > 0.5, yaw: b.yaw + rr(-0.6, 0.6), gl: 1, vx: -f.z * 0.8 * sd, vz: f.x * 0.8 * sd + f.z * b.speed * 0.7, sp: 0.5 }); if (!p) return; p.it = g.touch.add({ kind: 'paper', o: p, x, y: 0.3, z, r: 0.6, pri: 3 }); g.water.drop(x, z, 0.6, 0.5); g.audio.drop(0.12, sd * 0.2, 0, 0.5); }
+
+  stars(on) { if (on === !!this.st) return; const g = this.g; if (on) { this.st = []; for (let i = 0; i < 26; i++) this.st.push(g.touch.add({ kind: 'star', az: rr(-0.95, 0.95), el: rr(0.16, 0.62), x: 0, y: 0, z: 0, r: 3.4, deg: i % 8, lit: 0 })); } else { this.st.forEach(i => i.dead = true); this.st = null; g.touch.sweep(); } }
+
+  update(dt, t, s) {
+    const g = this.g, a = g.audio, b = g.boat, bz = b.pos.z, c = g.env.cur, play = g.mode === 'play', near = (x, r = 60) => band(s, x - r, x + r, 20), cur = b.pos;
+    while (this.spz > bz - 135) { this.spz -= 3.4; for (let i = 0, n = Math.max(1, Math.round(hw(this.spz) / 11)); i < n; i++) this.spawn(this.spz); }
+    for (const f of [this.lotusL, this.boxL, this.papers]) { const n0 = f.b.length; for (const p of f.b) if (p.z > bz + 58 && p.it) p.it.dead = true; f.update(dt, t, b, terrain); if (f.b.length !== n0) g.touch.sweep(); }
+    for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; d.speed = 0.75 + 0.35 * c.wind; d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
+
+    // 声景：每一层随位置起落
+    const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain, zone = s < 60 || s > 2360 ? 'mist' : s < 440 ? 'peach' : s < 645 ? 'bamboo' : s < 1050 ? 'lotus' : s < 1325 ? 'reed' : s < 1530 ? 'town' : s < 1715 ? 'maple' : s < 2070 ? 'snow' : 'star'; a.setKey(zone);
+    if ((this.ambT = (this.ambT || 0) - dt) < 0) { this.ambT = 0.4; const N = c.night, day = 1 - N; a.setAmb({ lap: 0.34 - 0.12 * rain, brook: 0.34 * B(440, 640) + 0.12 * B(1700, 1760), woods: 0.42 * B(40, 420) * (1 - rain) + 0.2 * B(1560, 1660), dawn: 0.5 * Math.max(B(0, 60, 60), B(2340, 2400, 40)), wind: 0.05 + 0.12 * B(1060, 1290) + 0.26 * B(1690, 2050) + 0.18 * (this.gA || 0), rain: rain * 0.6, leafrain: rain * 0.5 * Math.max(B(700, 1010), B(400, 480)), frog: 0.34 * B(880, 1110) * (1 - 0.5 * rain), cricket: 0.24 * B(1010, 1500, 60) * (1 - rain), night: 0.22 * B(1080, 1540, 60), cicada: 0.16 * B(560, 750, 40), birds: day * (0.75 * B(0, 640, 60) + 0.3 * B(1560, 1680) + 0.4 * B(2350, 2400)) * (1 - rain), owl: 0.5 * B(1500, 1570) + 0.4 * B(1100, 1290), crane: 0.6 * B(1090, 1290) + 0.25 * B(700, 800), gust: B(460, 640) * 0.7 + B(1060, 1290) * 0.7 + 0.2 }); }
+    a.setEcho(smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2))); a.setMuffle(0.28 * B(1760, 1950, 60));
+
+    // 一阵一阵的风，看得见它从草木上走过去
+    this.gustT -= dt; if (this.gustT < 0) { this.gustT = rr(11, 22); this.gz = bz + 34; this.gt = 0; if (play) { a.rustle(0.2 + 0.25 * Math.max(B(450, 640), B(1050, 1300)), rr(-0.4, 0.4), 0.7, 0); } }
+    if (this.gt != null) { this.gt += dt; this.gz -= dt * 13; this.gA = smooth(0, 1.5, this.gt) * smooth(12, 8, this.gt) * (1 - 0.6 * c.snow); G.uGust.value.set(this.gz, this.gA * 1.5); if (this.gt > 12) { this.gt = null; this.gA = 0; } }
+
+    // 花随舟开
+    for (const k of g.stream.near()) for (let i = k.fresh.length - 1; i >= 0; i--) { const h = k.fresh[i], d = bz - h.z; if (d > 62) continue; k.fresh.splice(i, 1); if (h.bloom < 0.9 && (h.key ?? R()) < 0.92) { const b0 = h.bloom; g.wait(R() * 5).then(() => g.tween(rr(3, 6), q => { h.bloom = Math.max(h.bloom, lerp(b0, 1, q)); })).catch(() => {}); } }
+
+    // 鱼
+    this.fishT -= dt; if (this.fishT < 0) { this.fishT = rr(5, 13) * (1 + 3 * c.snow); const d = rr(9, 24), x = way(bz - d) + rr(-0.6, 0.6) * hw(bz - d); if (play && c.snow < 0.3) { g.fish(x, bz - d, 0); if (R() < 0.3) g.wait(rr(0.3, 0.9)).then(() => g.fish(x + rr(-2, 2), bz - d + rr(-2, 2), 0)).catch(() => {}); } }
+
+    // 鹭：歇在浅滩，舟近了便起飞
+    if (!this.flockAt) for (const q of [772, 985, 1128, 1196, 1268]) { const d = ((q - s) % L + L) % L; if (d < 95 && d > 25) { const z0 = bz - d, sd = R() < 0.5 ? -1 : 1, P = []; for (let i = 0; i < 20; i++) { let x, z, k = 0; do { z = z0 + rr(-9, 9); x = cx(z) + sd * (hw(z) + rr(-7, 1)); } while ((height(x, z) > 0.5 || height(x, z) < -1.6) && k++ < 12); if (i < (q === 772 ? 7 : 20)) this.egret.perch(i, x, Math.max(height(x, z), 0) + 0.34, z, R() * TAU); else { this.egret.b[i].mode = 'off'; this.egret.b[i].p.y = -50; } P.push([x, z]); } this.flockAt = { q, x: cx(z0) + sd * hw(z0), z: z0, sd }; this.flockAt.it = g.touch.add({ kind: 'bird', x: this.flockAt.x, y: 0.5, z: z0, r: 5, deg: 6, on: () => { if (this.flockAt) this.flockAt.go = true; } }); break; } }
+    if (this.flockAt) { const f = this.flockAt, d = Math.hypot(f.x - cur.x, f.z - bz); if (!f.gone && (f.go || d < 21)) { f.gone = true; f.it.dead = true; g.touch.sweep(); this.egret.b.forEach((q, i) => { if (q.mode === 'perch') { this.egret.takeoff(i, V3(-f.sd * rr(0.3, 0.9), 0, -rr(0.5, 1)).normalize(), R() * 1.6); g.wait(R() * 1.2).then(() => g.water.drop(q.p.x, q.p.z, 0.5, 0.4)).catch(() => {}); } }); if (play) { a.wings(9, 0.3, f.sd * 0.4); a.any('crane', 2, { v: 0.13, pan: f.sd * 0.4, out: a.sfx }); } } if (f.z > bz + 70) { f.it.dead = true; g.touch.sweep(); this.flockAt = null; } }
+    // 春燕与秋雁共用一队
+    const sw = B(60, 420, 30), ge = Math.max(B(1130, 1290, 30), B(1560, 1680, 30)); this.gooseT -= dt;
+    if (sw > 0.5) this.geese.b.forEach((q, i) => { if (i < 6 && q.mode !== 'circle') { q.s = 0.32; this.geese.circle(i, V3(), rr(7, 17), rr(2.2, 6.5), rr(0.45, 0.8) * (i % 2 ? 1 : -1)); } if (q.mode === 'circle') { q.c.x = damp(q.c.x || cur.x, cur.x, 0.4, dt); q.c.z = damp(q.c.z || bz, bz - 14, 0.4, dt); } }); else if (this.geese.b[0].mode === 'circle') this.geese.b.forEach((q, i) => { if (q.mode === 'circle') this.geese.takeoff(i, V3(rr(-1, 1), 0, -1).normalize()); });
+    if (ge > 0.5 && this.gooseT < 0) { this.gooseT = rr(38, 60); const sd = R() < 0.5 ? -1 : 1, v = V3(-sd * 5.5, 0, -3.4), n = v.clone().normalize(), o = V3(cur.x + sd * 60, 30, bz - 55); this.geese.b.forEach((q, i) => { const r = (i + 1) >> 1, e = i % 2 ? 1 : -1; q.s = 0.85; q.mode = 'line'; q.v.copy(v); q.p.copy(o).addScaledVector(n, -r * 2.3).add(V3(-n.z * e * r * 1.7, r * 0.1, n.x * e * r * 1.7)); q.life = 34; }); if (play) { a.shot('crane_2', { v: 0.07, lp: 1800, pan: sd * 0.5, out: a.sfx }); } }
+    // 蝶
+    const bf = B(70, 400, 25); this.bfly.b.forEach((q, i) => { if (bf > 0.5 && (q.mode === 'off' || q.p.z > bz + 22)) { const z = bz - rr(6, 30), sd = i % 2 ? 1 : -1; q.mode = 'flit'; q.o = V3(cx(z) + sd * (hw(z) - rr(1, 7)), rr(1, 2.4), z); q.p.copy(q.o); } else if (bf <= 0.5 && q.mode === 'flit') { q.mode = 'off'; q.p.y = -50; } });
+    this.egret.update(dt, t); this.geese.update(dt, t); this.bfly.update(dt, t);
+
+    // 雨、雷
+    // 船穿过荷丛：叶子擦着船舷让开，沙沙地响，花苞一路跟着开
+    if (play && B(820, 935, 10) > 0.02 && b.lift < 0.5) { this.brT = (this.brT || 0) - dt; this.brN = (this.brN || 0) - dt; const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), act = clamp(Math.abs(b.speed) / 2.5); for (const k of g.stream.near()) if (Math.abs(k.z0 - 30 - bz) < 50) for (const v of k.veg) { const kd = v.userData.kind; if (kd !== 'pad' && kd !== 'lotus') continue; for (const h of v.userData.handles) { const dx = h.x - cur.x, dz = h.z - bz; if (dx * dx + dz * dz > 80) continue; const lz = -dx * sy - dz * cy, lx = dx * cy - dz * sy, al = Math.abs(lx); if (kd === 'lotus' && h.bloom < 0.7 && !h.op && lz < 7 && al < 6) { h.op = 1; const b0 = h.bloom; g.tween(rr(3, 5), q => { h.bloom = Math.max(h.bloom, b0 + (1 - b0) * q); }).catch(() => {}); }
+      if (h.br || lz > 4.2 || lz < 0 || al > 1.3 + (h.s || 0.6) * 0.75) continue; h.br = 1; const pn = clamp(lx * 0.3, -0.6, 0.6), sz = clamp(h.s || 0.6); swayer.kick(h, 0.3 * act); if (this.brT < 0) { this.brT = rr(0.16, 0.42); a.rustle(0.05 + 0.07 * sz * act, pn, 0.6); if (h.y > 0.3 && R() < 0.5) a.leafDrop(sz, 0.06, pn, 0); } if (this.brN < 0 && (kd === 'lotus' || sz > 0.7)) { this.brN = rr(0.9, 1.9); a.inst(kd === 'lotus' ? 'zheng' : 'harp', a.deg(clamp(Math.round(9.5 - sz * 6), 0, 10)), { v: 0.13, pan: pn }); } } } }
+    if (rain > 0.12) { this.dripT -= dt; if (this.dripT < 0) { this.dripT = 0.05 + (1 - rain) * 0.2; const P = g.touch.items.filter(i => i.kind === 'pad' && Math.abs(i.z - bz) < 26); if (P.length) { const p = P[R() * P.length | 0]; swayer.kick(p.h, 0.12); const pn = clamp((p.x - cur.x) / 24, -0.8, 0.8); if (R() < 0.6) a.leafDrop(p.r, rr(0.05, 0.13), pn); if (play && R() < 0.045) a.inst('harp', a.deg(p.deg), { v: 0.13, pan: pn }); } } }
+    this.boltT -= dt; if (this.boltT < 0) { this.boltT = rr(13, 26); if (rain > 0.6) { const k = R(); g.flash(0.25 + 0.5 * (1 - k)); g.wait(0.6 + k * 2.2).then(() => a.thunder(0.5 - 0.25 * k, k, rr(-0.5, 0.5))).catch(() => {}); } }
+
+    // 灯火：天灯、远钟、流星
+    this.lanT -= dt; if (this.lanT < 0) { this.lanT = rr(1.2, 3.4); const k = B(1350, 1500, 20); if (R() < k) { const d = rr(12, 85), sd = R() < 0.5 ? -1 : 1, z = bz - d; g.skyLamp(cx(z) + sd * (hw(z) + rr(2, 14)), 3.5, z); } }
+    this.bellT -= dt; if (this.bellT < 0) { this.bellT = rr(15, 21); if (play && (B(1530, 1650, 20) > 0.4 || B(1840, 1970, 20) > 0.4)) { a.bell(0.5 * Math.max(B(1500, 1690, 60), 0.6 * B(1830, 1980, 40)), 0.35); const z = -Math.ceil((-bz - 1594) / L) * L - 1594, x = cx(z) + hw(z) + 40; void x; g.pulse(cur.x + 30, bz - 30, { sp: 11, k: 0.22, d: 8 }); } }
+    this.metT -= dt; const sk = Math.max(B(2110, 2330, 30), 0.35 * B(1190, 1260, 20)); if (this.metT < 0) { this.metT = rr(4, 10); if (R() < sk) { g.meteor(); if (s > 2150 && !b.guests.star.on) g.wait(1.5).then(() => g.welcome('star')).catch(() => {}); } }
+    this.stars(B(2110, 2330, 20) > 0.3); if (this.st) for (const q of this.st) { const y = q.az, Rr = 165; q.x = cur.x + Math.sin(y) * Math.cos(q.el) * Rr; q.y = Math.sin(q.el) * Rr; q.z = bz - Math.cos(y) * Math.cos(q.el) * Rr; q.lit *= Math.exp(-dt * 0.5); g.aura.push([q.x, q.y, q.z, 2.2 + q.lit * 3, '#cfe0ff', (0.42 + 0.2 * Math.sin(t * 1.7 + q.az * 40) + q.lit * 0.5) * sk]); }
+
+    this.deerUp(dt, t, s, bz);
+
+    // 住下来的客人
+    if (play) { const W = id => { if (!b.guests[id].on) g.welcome(id); }; const S = (id, on) => { const q = b.guests[id]; q.want = on ? 1 : 0; }; /* 应时的客人：季节过了就走，雪人是自己化掉的 */ S('snowman', c.snow > 0.35); S('leaf', s > 760 && s < 1320); { const u = b.guests.umbrella; u.want = rain > (u.want ? 0.12 : 0.3) ? 1 : 0; } S('petals', s < 640 || s > 2300); if (s > 1000 && s < 1040) W('leaf'); if ((g.save.cnt.lamp || 0) >= 5) W('lamp'); if (s > 1930 && s < 1960) W('snowman'); const wantCape = c.snow > 0.5; b.cape.visible = wantCape; }
+    // 有旧句子的纸船，靠近了会自己哼出来
+    this.singT -= dt; if (this.singT < 0 && play) { this.singT = rr(10, 20); const o = this.papers.b.filter(p => p.phrase && Math.abs(p.z - bz) < 32); if (o.length) { const p = o[R() * o.length | 0]; p.gl = 1; g.touch.play(p.phrase, 0.24).catch(() => {}); } }
+
+    // 最近的五盏灯真的照亮四周
+    const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 + p.gl) * p.k, 3]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, 1 + l.gl * 1.5, 6]); } }
+    this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); this.L5.forEach((q, i) => { const l = w[i]?.[1]; if (l) { q.p.set(l[0], l[1], l[2]); q.r = l[4]; q.k = l[3] * N * smooth(60, 40, Math.sqrt(w[i][0])); } else q.k = 0; });
+  }
+  /** 雪岸上的鹿：先站着看你，再沿岸陪你走一段 */
+  deerUp(dt, t, s, bz) {
+    const m = this.deer, g = this.g; if (!m.visible) { if (s > 1770 && s < 1830) { this.dz = bz - 62; this.dsd = R() < 0.5 ? -1 : 1; m.visible = true; fadeIn(m, 3); this.dv = 0; this.dw = 0; this.dit = g.touch.add({ kind: 'deer', o: m.position, x: 0, y: 1, z: 0, r: 1.6, pri: 4, deg: 3, on: (v, own) => { if (own) { this.dw = 0; this.dv = 3.4; } } }); } else return; }
+    const d = bz - this.dz, wk = d < 13 && this.dw < 52; this.dv = damp(this.dv, wk ? Math.max(1.4, g.boat.speed * 0.92) : 0, 0.7, dt); this.dz -= this.dv * dt; this.dw += this.dv * dt; const f = z => cx(z) + this.dsd * (hw(z) + 4.4), x = f(this.dz), y = Math.max(0.4, height(x, this.dz)); m.position.set(x, y - 0.05, this.dz); const face = this.dv > 0.25 ? Math.atan2(-(f(this.dz - 1) - f(this.dz + 1)), 2) : Math.atan2(-(g.boat.pos.x - x), -(bz - this.dz)); let q = (face - m.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; m.rotation.y += q * (1 - Math.exp(-1.4 * dt)); this.ph = (this.ph || 0) + this.dv * dt * 2.1; m.userData.leg.forEach((l, i) => { l.rotation.x = Math.sin(this.ph + [0, Math.PI, Math.PI * 0.9, Math.PI * 1.9][i]) * 0.42 * clamp(this.dv / 1.5); });
+    if (this.dz > bz + 60) { m.visible = false; this.dit.dead = true; g.touch.sweep(); }
+  }
+  halo(G2, t) {
+    const N = this.g.env.cur.night, z0 = this.g.boat.pos.z; if (N < 0.02) return; const f = 0.92 + 0.08 * Math.sin(t * 5.1);
+    for (const [x, y, z, k, r] of this.lamps) { if (Math.abs(z - z0) > 170) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * N * f); }
+  }
+}
+void THREE; void C;

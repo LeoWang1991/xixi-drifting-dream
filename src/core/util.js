@@ -1,0 +1,102 @@
+import * as THREE from 'three';
+
+export const TAU = Math.PI * 2;
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+export const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+export const easeOut = t => 1 - Math.pow(1 - t, 3);
+export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+
+export function rng(seed = 1) {
+  let s = seed >>> 0;
+  const f = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  f.range = (a, b) => a + (b - a) * f();
+  f.int = (a, b) => Math.floor(f.range(a, b + 1));
+  f.pick = arr => arr[Math.floor(f() * arr.length)];
+  f.sign = () => f() < 0.5 ? -1 : 1;
+  return f;
+}
+
+const hash2 = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export function noise2(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return lerp(lerp(hash2(xi, yi), hash2(xi + 1, yi), u), lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v);
+}
+export function fbm(x, y, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * noise2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= 0.5; } return s; }
+export function ridge(x, y, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(noise2(x, y) * 2 - 1); s += a * n * n; x = x * 2.07 + 7.3; y = y * 2.07 + 3.1; a *= 0.5; } return s; }
+
+export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const C = h => new THREE.Color(h);
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+export function mat(px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+  return M.clone().compose(V3(px, py, pz), Q.setFromEuler(E.set(rx, ry, rz)).clone(), V3(sx, sy, sz));
+}
+
+/** 几何合并器：把许多带颜色/摆动/自发光的部件合成一个 BufferGeometry */
+export class GeoBuilder {
+  constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.k = []; this.uv = []; this.idx = []; this.v = 0; }
+  /** fx: [sway, emissive, stroke, snowAccept] */
+  add(geo, m, color, { sway = 0, emis = 0, stroke = 0.5, snow = 1, shade = null, center = null, keepNormal = null } = {}) {
+    const g = geo; const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, K = g.attributes.color;
+    const col = color.isColor ? color : new THREE.Color(color);
+    const nm = new THREE.Matrix3().getNormalMatrix(m); const v = V3(), n = V3();
+    const flip = m.determinant() < 0;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i); const ly = v.y; v.applyMatrix4(m);
+      if (keepNormal) n.copy(keepNormal); else n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+      this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z);
+      const s = shade ? shade(v, ly) : 1;
+      if (K) this.c.push(col.r * s * K.getX(i), col.g * s * K.getY(i), col.b * s * K.getZ(i)); else this.c.push(col.r * s, col.g * s, col.b * s);
+      this.f.push(typeof sway === 'function' ? sway(v) : sway, emis, stroke, snow);
+      if (center) this.k.push(center.x, center.y, center.z); else this.k.push(v.x, v.y, v.z);
+      if (U) this.uv.push(U.getX(i), U.getY(i)); else this.uv.push(0, 0);
+    }
+    const I = g.index; const cnt = I ? I.count : P.count;
+    for (let i = 0; i < cnt; i += 3) {
+      const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, c = I ? I.getX(i + 2) : i + 2;
+      if (flip) this.idx.push(this.v + a, this.v + c, this.v + b); else this.idx.push(this.v + a, this.v + b, this.v + c);
+    }
+    this.v += P.count; return this;
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 4));
+    g.setAttribute('aCenter', new THREE.Float32BufferAttribute(this.k, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.idx); g.computeBoundingSphere(); return g;
+  }
+}
+
+/** 常用基元缓存 */
+const cache = {};
+export const prim = {
+  box: () => cache.box ??= new THREE.BoxGeometry(1, 1, 1),
+  cyl: (n = 8) => cache['cyl' + n] ??= new THREE.CylinderGeometry(1, 1, 1, n, 1),
+  cylOpen: (n = 8) => cache['cylo' + n] ??= new THREE.CylinderGeometry(1, 1, 1, n, 1, true),
+  taper: (n = 6, t = 0.7) => cache['tp' + n + t] ??= new THREE.CylinderGeometry(t, 1, 1, n, 1, true),
+  cone: (n = 10) => cache['cone' + n] ??= new THREE.ConeGeometry(1, 1, n, 1),
+  sphere: (a = 12, b = 8) => cache['sp' + a + b] ??= new THREE.SphereGeometry(1, a, b),
+  quad: () => cache.quad ??= new THREE.PlaneGeometry(1, 1),
+};
+/** 两点之间的圆柱 */
+export function stick(b, a, c, r0, r1, color, opt = {}) {
+  const d = c.clone().sub(a), L = d.length(); const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize());
+  const m = new THREE.Matrix4().compose(a.clone().add(c).multiplyScalar(0.5), q, V3(r0, L, r0));
+  b.add(prim.taper(opt.n || 6, +(r1 / r0).toFixed(2)), m, color, opt); return b;
+}
+
+export function disposeGroup(g) {
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    ms.forEach(m => { if (!m.userData?.shared) m.dispose(); });
+    if (o.isInstancedMesh) o.dispose();
+  });
+}

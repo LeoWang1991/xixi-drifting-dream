@@ -1,0 +1,177 @@
+import { view } from './view.js';
+import * as THREE from 'three';
+import { G, NOISE } from './glsl.js';
+import { clamp } from './util.js';
+
+const FS = /* glsl */`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
+
+export class Engine {
+  constructor(canvas) {
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
+    r.autoClear = false; r.info.autoReset = false;
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping;
+    this.canvas = canvas;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.3, 2600); this.camera.layers.enable(1); this.camera.layers.enable(3); // 第 1 层：只看，不投影；第 3 层：连倒影也不画
+    this.mirror = new THREE.PerspectiveCamera();
+    const touch = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+    this.mobile = touch;
+    this.quality = 1; this.minQ = 0.78;          // 动态分辨率：只小幅让步，也会恢复，绝不糊成一片
+    this.tier = 0; this.shadowEvery = touch ? 3 : 2; this.shN = 0; this.hideInShadow = []; this.shC = new THREE.Vector3(); this.wantShadow = 1;
+    const sz = touch ? 1024 : 2048; const srt = this.shRT = new THREE.WebGLRenderTarget(sz, sz, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); srt.depthTexture = new THREE.DepthTexture(sz, sz, THREE.UnsignedIntType); srt.depthTexture.minFilter = srt.depthTexture.magFilter = THREE.NearestFilter; this.shCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420); G.uShPx.value = 1 / sz;
+    this.blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.blank.needsUpdate = true; G.tShadow.value = this.blank;
+    this.reflScale = touch ? 0.4 : 0.5;
+        this.reflMat = new THREE.Matrix4();
+    this.hideInRefl = [];                        // 反射中不绘制的物体
+    this.preRender = [];                         // 每帧离屏任务（涟漪等）
+    this.fsScene = new THREE.Scene(); this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.fsQuad.frustumCulled = false; this.fsScene.add(this.fsQuad);
+
+    this.post = {
+      tScene: { value: null }, tBloom: { value: null }, tDepth: { value: null },
+      uRes: { value: new THREE.Vector2() }, uTime: G.uTime, uAspect: { value: 1 },
+      uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
+      uVeil: { value: 1 }, uVeilCol: { value: new THREE.Color('#0b0e15') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
+      uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
+    };
+    this.mDown = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, vertexShader: FS,
+      fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst;
+      vec3 s(vec2 o){ vec3 c=min(texture2D(t,vUv+o*px).rgb,vec3(12.)); if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.72,1.5,l); } return c; }
+      void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.))+2.*(s(vec2(0.,-1.4))+s(vec2(0.,1.4))+s(vec2(1.4,0.))+s(vec2(-1.4,0.))); gl_FragColor=vec4(c/16.,1.); }` });
+    this.mUp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 } }, vertexShader: FS,
+      fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float w;
+      vec3 s(float x,float y){ return texture2D(t,vUv+vec2(x,y)*px).rgb; }
+      void main(){ vec3 c=s(0.,0.)*4.+2.*(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.); gl_FragColor=vec4(c/16.*w,1.); }` });
+    this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
+      precision highp float; varying vec2 vUv;
+      uniform sampler2D tScene,tBloom,tDepth; uniform vec2 uRes,uVeilC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
+      uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
+      ${NOISE}
+      float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
+      void main(){
+        vec2 uv=vUv; vec2 q=(uv-.5)*vec2(uAspect,1.);
+        vec3 c=texture2D(tScene,uv).rgb; c=vec3(c.x<60.?c.x:60.,c.y<60.?c.y:60.,c.z<60.?c.z:60.);
+        // 接触阴影：物与物、物与地相接处自然变深
+        if(uAO>.01){ float d0=lin(uv); if(d0<110.){ float R=clamp(.55/d0,.002,.07), a0=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))), oc=0.;
+          // 成对取样：平面（水面、地面）两侧相消，只有真正凹进去的地方才变深
+          for(int i=0;i<6;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/6.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float df=d0-2./(1./lin(u1)+1./lin(u2)); oc+=smoothstep(.02,.22,df)*smoothstep(2.,.5,df)*.85; }
+          c*=1.-min(oc/9.*1.25,.72)*uAO*mix(.25,1.,clamp(texture2D(tScene,uv).a,0.,1.))*smoothstep(110.,45.,d0); /* 水面少用颗粒状的接触影 */ } }
+        // 墨线：深度不连续处勾勒，飞白由噪声控制
+        if(uEdge>.01){
+          vec2 px=1.15/uRes; float d=lin(uv);
+          float a=lin(uv+vec2(px.x,0.))+lin(uv-vec2(px.x,0.))-2.*d, b=lin(uv+vec2(0.,px.y))+lin(uv-vec2(0.,px.y))-2.*d;
+          float e=smoothstep(.02,.09,max(a,b)/d)*smoothstep(130.,12.,d);
+          e*=smoothstep(.18,.6,vn(uv*uRes*.035)+.15);
+          c=mix(c,uInkCol,e*uEdge);
+        }
+        c+=texture2D(tBloom,uv).rgb*uBloom;
+        // 光柱：由日月处向外拖出的柔光
+        if(uSunUV.z>.01){ vec2 st=(uSunUV.xy-uv)/14.; vec2 p=uv+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec3 g=vec3(0.); float w=1.; for(int i=0;i<14;i++){ g+=min(max(texture2D(tBloom,p).rgb-.55,0.),vec3(.9))*w; w*=.93; p+=st; } c+=g/14.*uSunUV.z; }
+        c*=uExposure*uTint;
+        float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSat);
+        // 柔和的胶片曲线，保留高光层次
+        c=max(c,0.); c=c*(1.+c*.16)/(1.+c*.62)*1.12;
+        c=pow(clamp(c,0.,1.),vec3(1./2.2));
+        c=mix(c,vec3(.5),uLift);
+        // 宣纸纹理
+        float gr=h21(floor(vUv*uRes)+fract(uTime)*61.);
+        c+=(gr-.5)*.018;
+        float v=dot(q,q); c*=1.-uVig*smoothstep(.16,1.25,v);
+        c+=uBreath*.05*exp(-v*3.)*vec3(1.,.95,.85);
+        // 墨晕转场
+        if(uVeil>.001){
+          vec2 r=(vUv-uVeilC)*vec2(uAspect,1.);
+          float n=fbm(vUv*vec2(uAspect,1.)*3.2+3.)*.62+fbm(vUv*vec2(uAspect,1.)*11.)*.2+(1.-length(r)*.62)*.42;
+          float k=smoothstep(n-.13,n+.13,uVeil*1.62-.22);
+          float rim=k*(1.-k)*4.;
+          c=mix(c,uVeilCol,k); c=mix(c,uVeilCol*.6,rim*.35*(1.-step(.999,uVeil)));
+        }
+        gl_FragColor=vec4(c,1.);
+      }` });
+    this.mips = [];
+    this.resize();
+    addEventListener('resize', () => this.resize());
+    this.ft = 16; this.slow = 0; this.fast = 0;
+  }
+
+  resize() {
+    const w = view.w, h = view.h;
+    const dpr = Math.min(devicePixelRatio || 1, this.mobile ? 2 : 1.75);
+    let s = dpr * this.quality; const maxPx = this.mobile ? 1.5e6 : 2.1e6; const px = w * h * s * s; if (px > maxPx) s *= Math.sqrt(maxPx / px);
+    const W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s));
+    this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false);
+    this.W = W; this.H = H;
+    this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.refl?.dispose(); this.mips.forEach(m => m.dispose());
+    const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
+    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.tier > 1 ? 2 : 4 });
+    this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
+    this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * (this.tier ? 0.75 : 1)), Math.round(H * this.reflScale * (this.tier ? 0.75 : 1)), o);
+    this.mips = []; let mw = W, mh = H;
+    for (let i = 0; i < 6; i++) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); this.mips.push(new THREE.WebGLRenderTarget(mw, mh, { ...o, depthBuffer: false })); }
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.post.uRes.value.set(W, H); this.post.uAspect.value = w / h;
+    this.onResize?.(w, h);
+  }
+
+  pass(mat, target, clear = true) {
+    this.fsQuad.material = mat; this.renderer.setRenderTarget(target); if (clear) this.renderer.clear(); this.renderer.render(this.fsScene, this.fsCam);
+  }
+
+  render() {
+    const r = this.renderer, cam = this.camera;
+    r.info.reset();
+    for (const f of this.preRender) f(this);
+    cam.updateMatrixWorld();
+    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06; if (doRefl) q.set(E);
+    if (this.wantShadow > 0.01 && (n === 0 || (n & 1) && (n >> 1) % (this.tier ? this.shadowEvery : this.shadowEvery - 1) === 0)) this.renderShadow(); G.uShB.value.z = (this.shYaw ?? G.uHull.value.z) - G.uHull.value.z; G.uShA.value = this.wantShadow; G.tShadow.value = this.wantShadow > 0.01 ? this.shRT.depthTexture : this.blank;
+    { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
+    // —— 倒影 ——
+    if (doRefl) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
+    const R = new THREE.Matrix4().makeScale(1, -1, 1);
+    m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
+    m.matrixWorld.copy(R).multiply(cam.matrixWorld);
+    // 保持手性：在相机空间再翻一次 x，采样时镜像 u
+    m.matrixWorld.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
+    m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    G.uReflM.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse); G.uCamPos.value.setFromMatrixPosition(m.matrixWorld); G.uClip.value = 1;
+    const vis = this.hideInRefl.map(o => o.visible); this.hideInRefl.forEach(o => o.visible = false); this.onPass?.('refl');
+    r.setRenderTarget(this.refl); r.clear(); r.render(this.scene, m);
+    this.hideInRefl.forEach((o, i) => o.visible = vis[i]); }
+    // —— 主画面 ——
+    G.uCamPos.value.setFromMatrixPosition(cam.matrixWorld); G.uClip.value = 0; this.onPass?.('main');
+    r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
+    // —— 泛光 ——
+    const M = this.mips; let src = this.rt;
+    for (let i = 0; i < M.length; i++) {
+      this.mDown.uniforms.t.value = src.texture; this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mDown.uniforms.uFirst.value = i ? 0 : 1;
+      this.pass(this.mDown, M[i]); src = M[i];
+    }
+    for (let i = M.length - 1; i > 0; i--) {
+      this.mUp.uniforms.t.value = M[i].texture; this.mUp.uniforms.px.value.set(1 / M[i].width, 1 / M[i].height); this.mUp.uniforms.w.value = 0.82;
+      this.pass(this.mUp, M[i - 1], false);
+    }
+    this.post.tScene.value = this.rt.texture; this.post.tDepth.value = this.rt.depthTexture; this.post.tBloom.value = M[0].texture;
+    this.pass(this.mComp, null);
+  }
+
+  /** 以小舟前方为中心的一张平行光深度图；每两三帧刷新一次 */
+  renderShadow() {
+    const r = this.renderer, c = this.shCam, D = G.uLightDir.value, S = this.mobile ? 38 : 48, k = this.shC; const L = this._l ??= new THREE.Vector3(); L.copy(D); if (L.y < 0.38) { L.y = 0.38; } L.normalize();
+    c.left = c.bottom = -S; c.right = c.top = S; c.updateProjectionMatrix(); c.up.set(0, 1, 0); c.position.set(0, 0, 0); c.lookAt(-L.x, -L.y, -L.z); c.updateMatrixWorld(); // 对齐到像素，避免阴影抖动
+    const p = this._p ??= new THREE.Vector3(); p.copy(k).applyQuaternion(c.quaternion.clone().invert()); const t = 2 * S / this.shRT.width; p.x = Math.round(p.x / t) * t; p.y = Math.round(p.y / t) * t; p.applyQuaternion(c.quaternion); c.position.copy(p).addScaledVector(L, 180); c.updateMatrixWorld();
+    const vis = this.hideInShadow.map(o => o.visible); this.hideInShadow.forEach(o => o.visible = false); G.tShadow.value = this.blank; G.uClip.value = 2; this.onPass?.('shadow'); r.setRenderTarget(this.shRT); r.clear(); r.render(this.scene, c); G.uClip.value = 0; this.hideInShadow.forEach((o, i) => o.visible = vis[i]);
+    G.uShM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.shYaw = G.uHull.value.z; G.uShB.value.set(G.uHull.value.x, G.uHull.value.y, 0);
+  }
+
+  /** 帧时间过长时先降次要效果，最后才小幅降分辨率；流畅了再升回来 */
+  adapt(dtms) {
+    if (dtms > 120 || (this.hold = (this.hold || 0) - dtms) > 0) return;
+    this.ft += (dtms - this.ft) * 0.05;
+    if (this.ft > 19.5) { this.slow++; this.fast = 0; } else if (this.ft < 17.6) { this.fast++; this.slow = Math.max(0, this.slow - 1); } else { this.slow = Math.max(0, this.slow - 1); this.fast = 0; }
+    if (this.slow > 90) { this.slow = 0; this.fast = 0; this.hold = 1200; if (this.tier < 2) { this.tier++; if (this.tier > 1) this.noAO = true; } else if (this.quality > this.minQ) { this.quality = Math.max(this.minQ, this.quality * 0.9); this.fell = (this.fell || 0) + 1; } else { this.noAO = true; return; } this.resize(); this.ft = 18; }
+    if (this.fast > 600 && this.quality < 1 && (this.fell || 0) < 4) { this.fast = 0; this.hold = 1200; this.quality = Math.min(1, this.quality / 0.9); this.resize(); }
+  }
+  /** 换景时编译着色器会卡顿，这段时间不计入 */
+  rest(ms = 3500) { this.hold = ms; this.slow = 0; this.ft = 17; }
+}
