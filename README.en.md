@@ -40,7 +40,7 @@ Hold the water beside the boat and the camera sinks below the surface. Leave it 
 
 **The river remembers you**: lamps you lit stay lit on the next lap, and paper boats you folded wait at the bank. It knows the time too: mist in the morning, moonlight late at night, and something different on the winter solstice, Mid-Autumn and New Year's Eve.
 
-You have company on the way: a tabby cat on the canopy, ducks that paddle out of your way and dive, little grebes, turtles, frogs, dragonflies resting on lotus buds, deer, a snow leopard, and two pandas asleep in the bamboo.
+You have company on the way: a tabby cat on the canopy, cranes in the shallows, pairs of swans, ducks that paddle out of your way and dive, little grebes, turtles, frogs, dragonflies resting on lotus buds, deer, a snow leopard, and two pandas asleep in the bamboo.
 
 **The longer you drift**, the more the river changes: notes you played return in a far flute, a wind chime, a bird; a sapling on the bank grows and one day blossoms; ducklings grow up; the cat brings back a leaf or a feather; people on shore begin to wave. Now and then fog settles for a minute or so, with frogs on your left, a bell on your right and someone rowing ahead.
 
@@ -50,7 +50,8 @@ You have company on the way: a tabby cat on the canopy, ducks that paddle out of
 
 | | |
 |---|---|
-| ![Fog](docs/fog.jpg)<br>A patch of fog | ![Washing](docs/washing.jpg)<br>Taking in the washing at dusk |
+| ![Swans](docs/swans.jpg)<br>Swans: now and then they bow to each other and their necks draw a heart | ![Cranes in the mist](docs/cranes.jpg)<br>Red-crowned cranes in the morning shallows; tap one and it calls |
+| ![Cranes in the snow](docs/cranes-snow.jpg)<br>By the snowy bank, one calls and the other lifts its head | ![The cat](docs/cat.jpg)<br>The tabby on the canopy |
 
 ## Skies
 
@@ -76,7 +77,7 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 | | |
 |---|---|
-| ![Bamboo way](docs/bamboo-way.jpg)<br>Bamboo way: the canes meet overhead | ![Cliff Buddha](docs/cliff-buddha.jpg)<br>Cliff Buddha: Northern Wei style, slender and faintly smiling, cut from the same stone as the cliff |
+| ![Bamboo way](docs/bamboo-way.jpg)<br>Bamboo way: the canes meet overhead | ![Cliff Buddha](docs/cliff-buddha.jpg)<br>Cliff Buddha: Northern Wei style, cut from the same stone as the cliff; at night the offering lamps cast a faint glow up from the lotus seat |
 | ![Grottoes](docs/grottoes.jpg)<br>Grottoes: plank walks along the rock, small lamps in the niches | ![The weir](docs/weir.jpg)<br>The weir, after Dujiangyan: bamboo cages, timber tripods, a bamboo rope bridge |
 
 ## Controls

@@ -38,7 +38,7 @@
 
 **河会记得你**：点过的灯下一圈还亮着，折过的纸船会停在某处岸边等你。它也认得时间：清晨打开是晨雾，深夜打开是月夜，冬至、中秋、除夕各有不同。二十四节气也在悄悄换：清明多细雨，晴时有孩子在岸上放沙燕；惊蛰有雷，白露多雾，霜降的清早草上有霜。
 
-一路上还有邻居：船篷上的狸花猫、会让船会扎猛子的鸭子、小䴙䴘、乌龟、青蛙、歇在花苞上的蜻蜓、鹿、雪豹，竹林里睡着两只熊猫。
+一路上还有邻居：船篷上的狸花猫、浅水里的仙鹤、成对的天鹅、会让船会扎猛子的鸭子、小䴙䴘、乌龟、青蛙、歇在花苞上的蜻蜓、鹿、雪豹，竹林里睡着两只熊猫。
 
 **走得久了**，河会慢慢变：你弹过的几个音，会从远处的箫、檐下的风铃、鸟叫里冒出来；岸边的小树苗一圈圈长高、开花；小鸭长成大鸭；猫会叼回一片叶子、一根羽毛；岸上有人开始朝你招手。院子里的人也有自己的日子：早晨喂鸡，黄昏在石桌边喝茶，下雨了赶紧把笸箩端回屋。偶尔起一小段大雾，一分多钟就散，左边有蛙，右边有钟，前面有人摇橹。
 
@@ -48,7 +48,8 @@
 
 | | |
 |---|---|
-| ![大雾](docs/fog.jpg)<br>一小段雾 | ![收衣](docs/washing.jpg)<br>傍晚收衣的人 |
+| ![天鹅](docs/swans.jpg)<br>天鹅：偶尔低头相对，颈子弯成一颗心 | ![晨雾里的鹤](docs/cranes.jpg)<br>仙鹤：晨雾里站在浅水中，点一下会应一声 |
+| ![雪岸的鹤](docs/cranes-snow.jpg)<br>雪岭水边，一只鸣，另一只跟着仰头 | ![狸花猫](docs/cat.jpg)<br>船篷上的狸花猫 |
 
 ## 天色
 
@@ -68,7 +69,7 @@
 
 | | |
 |---|---|
-| ![竹廊](docs/bamboo-way.jpg)<br>竹廊：两岸竹梢在头顶合拢 | ![江崖立佛](docs/cliff-buddha.jpg)<br>江崖大佛：北魏样式，面容清瘦含笑，和石壁同色同纹 |
+| ![竹廊](docs/bamboo-way.jpg)<br>竹廊：两岸竹梢在头顶合拢 | ![江崖大佛夜景](docs/cliff-buddha.jpg)<br>江崖大佛：北魏样式，和石壁同色同纹；入夜后，莲座前的供灯往上淡淡映着 |
 | ![石窟](docs/grottoes.jpg)<br>石窟：木栈道贴着壁，龛里点着小灯 | ![鱼嘴长堤](docs/weir.jpg)<br>江心长堤：取意都江堰，竹笼、杩槎、竹木索桥 |
 
 **会自己省力**：手机发热、画面变慢时，会一档一档减掉远处看不清的细节，缓过来再加回去。
@@ -113,7 +114,7 @@ npm run fonts    # 改过任何中文后要先跑，字体只内嵌了用到的�
 npm run build    # 生成 dist/index.html
 ```
 
-河的走向在 `src/world/river.js`，分段加载在 `src/world/stream.js`，沿途遇见的事在 `src/game/journey.js`，什么东西发什么声在 `src/game/touch.js`，鸭、龟、蛙、鱼群、雪豹、烟花在 `src/game/wild.js`，沿岸的路、人家、山亭和古寺在 `src/world/shore.js`，猫在 `src/world/cat.js`，时辰与节令在 `src/game/almanac.js`，河的记性在 `src/game/memory.js`，靠岸、煮茶、水下、伴睡在 `src/game/moments.js`，漂流瓶在 `src/game/bottle.js`，信在 `src/game/letter.js`，船票在 `src/game/post.js`，木构件在 `src/world/timber.js`，渡口在 `src/world/landings.js`，瀑布在 `src/world/fall.js`，雾、香、猫的盒子、学会的琴声在 `src/game/years.js`，远处的船灯在 `src/game/company.js`（服务端都在 `server/bottles.py`），节气在 `src/game/terms.js` 和 `src/game/seasons.js`，院里的人在 `src/world/dwell.js`，瀑布后面在 `src/game/cave.js`，天色与天气在 `src/game/env.js`，声音在 `src/audio/audio.js`。地址后加 `?s=1345` 可直接到河上某处（0–2400），加 `?now=2026-12-31T23:59` 可假装是某个时刻。
+河的走向在 `src/world/river.js`，分段加载在 `src/world/stream.js`，沿途遇见的事在 `src/game/journey.js`，什么东西发什么声在 `src/game/touch.js`，仙鹤和天鹅在 `src/game/fowl.js`，鸭、龟、蛙、鱼群、雪豹、烟花在 `src/game/wild.js`，沿岸的路、人家、山亭和古寺在 `src/world/shore.js`，猫在 `src/world/cat.js`，时辰与节令在 `src/game/almanac.js`，河的记性在 `src/game/memory.js`，靠岸、煮茶、水下、伴睡在 `src/game/moments.js`，漂流瓶在 `src/game/bottle.js`，信在 `src/game/letter.js`，船票在 `src/game/post.js`，木构件在 `src/world/timber.js`，渡口在 `src/world/landings.js`，瀑布在 `src/world/fall.js`，雾、香、猫的盒子、学会的琴声在 `src/game/years.js`，远处的船灯在 `src/game/company.js`（服务端都在 `server/bottles.py`），节气在 `src/game/terms.js` 和 `src/game/seasons.js`，院里的人在 `src/world/dwell.js`，瀑布后面在 `src/game/cave.js`，天色与天气在 `src/game/env.js`，声音在 `src/audio/audio.js`。地址后加 `?s=1345` 可直接到河上某处（0–2400），加 `?now=2026-12-31T23:59` 可假装是某个时刻。
 
 测试用本机 Chrome；除 `real` 和 `long` 外都要先 `npm run dev`：
 
