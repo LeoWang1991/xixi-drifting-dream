@@ -59,6 +59,10 @@ export class Water {
           float e=1./${N}.; float hk=smoothstep(48.,18.,uCamPos.y); rp=texture2D(tRip,ru)*hk;
           vec2 g=vec2(texture2D(tRip,ru+vec2(e,0.)).r-texture2D(tRip,ru-vec2(e,0.)).r,texture2D(tRip,ru+vec2(0.,e)).r-texture2D(tRip,ru-vec2(0.,e)).r);
           n-=g*.9*hk*smoothstep(90.,15.,dist); }
+        // 船舷贴水处：到水线的距离，与船身同一条曲线
+        float hdd=99.; if(uHull.w>.5){ vec2 hd=p-uHull.xy; if(dot(hd,hd)<34.){ vec2 fw=-vec2(sin(uHull.z),cos(uHull.z)), sd=vec2(-fw.y,fw.x); float lz=dot(hd,fw), lx=dot(hd,sd), at=min(abs(lz)/4.,1.), kl=-.32+.62*pow(at,3.2), k=clamp((uDraft-kl)/(.74+.62*(pow(at,2.6)-pow(at,3.2))),0.,1.), s=pow(k,.435);
+          hdd=max(abs(lx)-(.98*pow(max(0.,1.-pow(at,2.8)),.62)+.05)*sin(s*1.5708)*(1.+.05*s),0.)+max(abs(lz)-3.4,0.);
+          float go=uHull.w-1.; n+=(sd*sign(lx)*sin(hdd*21.-t*2.6+sin(lz*1.7+t)*.9)+fw*sin(lz*4.6+t*3.*go)*.35)*exp(-hdd*3.4)*(.045+.075*go); } }
         // 钟声涟漪
         float pu=0.; for(int i=0;i<4;i++){ float w=uPulse[i].w; if(w>.001){ vec2 dv=p-uPulse[i].xy; float L=length(dv),d=L-uPulse[i].z; float k=w*exp(-d*d*.03); pu+=k; n+=dv/max(L,.1)*k*sin(d*1.1)*.22; } }
         vec3 N3=normalize(vec3(n.x,1.,n.y));
@@ -74,6 +78,7 @@ export class Water {
         // 船底贴水的一圈柔影，同样随波轻晃
         if(uHull.w>.5){ vec2 hd=p+wob*.8-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); float lz=dot(hd,fw), lx=abs(dot(hd,vec2(-fw.y,fw.x))), hw0=.95*sqrt(max(0.,1.-pow(min(abs(lz)/4.1,1.),2.4))), dd=max(lx-hw0,0.)+max(abs(lz)-4.,0.); sh*=1.-.5*smoothstep(1.1,0.,dd); body*=1.-.35*smoothstep(.8,0.,dd); }
          body*=(uAmbCol+uLightCol*.35*sh)*1.1*(.62+.38*sh); refl*=.90+.10*sh; refl+=uFlash*vec3(.10,.12,.17);
+        { float su=smoothstep(.46,.0,hdd); body=mix(body,vec3(.115,.072,.045)*(uAmbCol+uLightCol*.5*sh),su*su*.72); fr*=1.-.55*su; } // 水下的船身，越深越隐在水色里
         body+=mix(uShallow,vec3(1.),.2)*pointLights(vW,vec3(0.,1.,0.))*.32;
         vec3 c=mix(body,refl,clamp(fr,0.,1.));
         // 月光碎金：以高频法线求镜面
@@ -84,6 +89,7 @@ export class Water {
         // 点光碎影
         for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(n.x*2.2,1.,n.y*2.2)),H),0.),90.); c+=uPC[i]*s*1.1/(1.+d2*.006); }
         float fo=smoothstep(.10,.9,rp.b)*(.3+.7*vn(p*4.+t)); c+=uFoamCol*(uAmbCol+uLightCol*.5)*fo*.17;
+        c+=uFoamCol*(uAmbCol+uLightCol*.5)*smoothstep(.034,.006,hdd)*smoothstep(.42,.75,vn(p*5.+t*.5))*.085; // 水线上断续的一丝亮
         c+=uTrailCol*smoothstep(.03,1.,rp.b)*uTrail*(.5+.7*vn(p*3.-t));
         c*=1.-.13*gu; c+=uPulseCol*pu*.17;
         // 灵息：水下微光

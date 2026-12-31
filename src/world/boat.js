@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, V3, C, TAU, clamp, damp, angDiff, rng, lerp, smooth } from '../core/util.js';
-import { solidMaterial } from '../core/glsl.js';
+import { G, solidMaterial } from '../core/glsl.js';
 import { make } from './things.js';
 import { lotusPads } from './flora.js';
 import { Cat } from './cat.js';
 import { blob, el, limb } from '../core/blob.js';
 
+/* 吃水线在船身上的高度 */
+const WL = 0.05;
 function hullGeo(L, B, color, up = 1, bare = false) {
-  const U = 28, S = 12; const pos = [], idx = []; const hw = t => B * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.8)), 0.62) + 0.05, sheer = t => 0.42 + 0.62 * up * Math.pow(Math.abs(t), 2.6), keel = t => -0.32 + 0.62 * Math.pow(Math.abs(t), 3.2);
+  const U = 28, S = bare ? 24 : 12; const pos = [], idx = []; const hw = t => B * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.8)), 0.62) + 0.05, sheer = t => 0.42 + 0.62 * up * Math.pow(Math.abs(t), 2.6), keel = t => -0.32 + 0.62 * Math.pow(Math.abs(t), 3.2);
   for (let j = 0; j <= U; j++) { const t = j / U * 2 - 1; for (let i = 0; i <= S; i++) { const s = i / S * 2 - 1; const x = hw(t) * Math.sin(s * Math.PI / 2) * (1 + 0.05 * Math.abs(s)); const y = keel(t) + (sheer(t) - keel(t)) * Math.pow(Math.abs(s), 2.3); pos.push(x, y, -t * L / 2); } }
   for (let j = 0; j < U; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i, b = a + S + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   for (const j of [0, U]) for (let i = 0; i < S / 2; i++) { const a = j * (S + 1) + i, b = j * (S + 1) + S - i; idx.push(a, a + 1, b, a + 1, b - 1, b); } // 船头船尾封口，舱里的灯光不从缝里漏出去
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const gb = new GeoBuilder(); gb.add(g, mat(), color, { stroke: 0.65, snow: bare ? 0 : 1, shade: v => 0.82 + 0.3 * Math.abs(Math.sin(v.y * 13)) });
+  const gb = new GeoBuilder(); gb.add(g, mat(), color, { stroke: 0.65, snow: bare ? 0 : 1, shade: v => (0.82 + 0.3 * Math.abs(Math.sin(v.y * 13))) * (bare ? lerp(0.42, 1, smooth(WL - 0.02, WL + 0.15, v.y + 0.02 * Math.sin(v.z * 5.3) + 0.012 * Math.sin(v.z * 13))) : 1) /* 贴水的一圈是湿的 */ });
   if (!bare) for (const sd of [-1, 1]) for (let j = 0; j < U; j++) { const t = j / U * 2 - 1, t2 = (j + 1) / U * 2 - 1; stick(gb, V3(sd * hw(t) * 1.05, sheer(t), -t * L / 2), V3(sd * hw(t2) * 1.05, sheer(t2), -t2 * L / 2), 0.05, 0.05, C('#6a4e34'), { n: 5, stroke: 0.4 }); }
   return { gb, hw, sheer, keel };
 }
@@ -74,7 +76,8 @@ export class Boat {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, a2 = (i + 1) / 16 * TAU, R = 0.17 - k * 0.03, y = 0.47 + k * 0.034; stick(gb, V3(0.36 + Math.cos(a) * R, y, 3.1 + Math.sin(a) * R), V3(0.36 + Math.cos(a2) * R, y, 3.1 + Math.sin(a2) * R), 0.02, 0.02, C(i % 2 ? '#c0a468' : '#a48a54'), { n: 5, ...soft }); }
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -0.8 + i * 0.46; stick(gb, V3(s * 1.02, 0.42, z), V3(s * 1.05, 0.84, z), 0.017, 0.015, C('#b48c50'), { n: 5, ...dry }); if (i < 5) stick(gb, V3(s * 1.05, 0.82, z), V3(s * 1.05, 0.82, z + 0.46), 0.018, 0.018, C('#b48c50'), { n: 5, ...dry }); }
     gb.add(blob([el(1.1, 0.62, 0.9, 0.065, 0.075, 0.065, 0.03), el(1.1, 0.74, 0.9, 0.042, 0.045, 0.042, 0.03)], 0.018, () => [1, 1, 1]), mat(), C('#d89c48'), soft);
-    this.hull = add(gb.build());
+    this.hull = add(gb.build()); this.hull.renderOrder = 0.3; // 先船壳，再隔水面，再水
+    { /* 舱里的隔水面：只占深度、不着色，水就画不进船里 */ const U = 40, pos = [], ix = []; for (let j = 0; j <= U; j++) { const t = (j / U * 2 - 1) * 0.915, k = clamp((WL + 0.10 - keel(t)) / (sheer(t) - keel(t))), s = Math.pow(k, 1 / 2.3), x = Math.max(0, hw(t) * Math.sin(s * Math.PI / 2) * (1 + 0.05 * s) - 0.012); pos.push(-x, 0, -t * 4, x, 0, -t * 4); if (j < U) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); this.plug = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); this.plug.position.y = WL + 0.12; /* 比船最沉、最晃时的水位还高一点 */ this.plug.renderOrder = 0.4; this.plug.layers.set(1); this.plug.castShadow = false; this.tilt.add(this.plug); }
     // 灯：船头一盏，篷后左右各一盏小的
     this.lantern = new THREE.Group(); this.lantern.position.set(0, 2.24, -4.08); this.tilt.add(this.lantern); const lg = lanternGeo(); lg.translate(0, -0.42, 0); add(lg, this.lantern); this.lampPos = V3(); this.cabin = V3();
     this.small = [-0.7, 0.7].map(x => { const g = new THREE.Group(); g.position.set(x, 1.28, zB + 0.1); this.tilt.add(g); const q = lanternGeo('#ff9a4a', 0.5); q.translate(0, -0.2, 0); add(q, g); return g; });
@@ -136,7 +139,7 @@ export class Boat {
     for (const b of blockers) { const dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), R = b.r + 1.4; if (d < R && d > 0.01) { nx = b.x + dx / d * R; nz = b.z + dz / d * R; this.hit = 0.5; } }
     this.pos.x = nx; this.pos.z = nz;
     // 起伏
-    const bob = Math.sin(t * 1.05) * 0.045 + Math.sin(t * 1.7 + 1) * 0.02; this.pos.y = bob + 0.12 + this.lift;
+    const bob = Math.sin(t * 1.05) * 0.045 + Math.sin(t * 1.7 + 1) * 0.02; this.pos.y = bob - WL + this.lift; G.uDraft.value = -this.pos.y; this.plug.visible = this.lift < 0.05;
     this.bank = damp(this.bank, -this.turn * 0.12 * Math.min(1, this.speed / 4), 2, dt);
     this.root.rotation.y = this.yaw; this.tilt.rotation.z = Math.sin(t * 0.8) * 0.018 + this.bank; this.tilt.rotation.x = Math.sin(t * 0.93 + 2) * 0.012 + this.speed * 0.0022 + (this.pitch || 0);
     // 摇橹
