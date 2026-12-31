@@ -238,3 +238,6 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .moor button,.moor .en{color:#fffaf0;text-shadow:0 0 4px rgba(30,26,36,.85),0 1px 14px rgba(30,26,40,.8)}
 .lvs p .en{white-space:normal;letter-spacing:.04em}:where(.narrow) .lvs p .en{display:block;margin:4px 0 0}
 @media (max-height:480px){.bar{gap:0}.bar button.x{min-height:0;height:36px;line-height:1}}
+
+.zen .nap{bottom:calc(168px + var(--sb))}.zen .nap.two{bottom:calc(102px + var(--sb))}.zen .o:has(~.nap){transform:translateY(-6vh)}
+:where(.short) .zen .nap{bottom:auto;top:calc(8px + var(--st))}:where(.short) .zen .nap{transform:translateX(-58%)}:where(.short) .zen .nap.two{top:calc(8px + var(--st));transform:translateX(64%)}:where(.short) .zen .nap .lnk{padding-left:8px;padding-right:8px}

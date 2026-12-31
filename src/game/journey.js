@@ -55,8 +55,7 @@ export class Journey {
     for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; d.speed = 0.75 + 0.35 * c.wind + 1.1 * (this.gA || 0); d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
 
     // 声景：每一层随位置起落
-    const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain, zone = s < 60 || s > 2360 ? 'mist' : s < 440 ? 'peach' : s < 645 ? 'bamboo' : s < 1050 ? 'lotus' : s < 1325 ? 'reed' : s < 1530 ? 'town' : s < 1715 ? 'maple' : s < 2070 ? 'snow' : 'star'; a.setKey(zone);
-    if ((this.ambT = (this.ambT || 0) - dt) < 0) { this.ambT = 0.4; const N = c.night, day = 1 - N; a.setAmb({ lap: 0.34 - 0.12 * rain, brook: 0.34 * B(440, 640) + 0.12 * B(1700, 1760), woods: 0.42 * B(40, 420) * (1 - rain) + 0.2 * B(1560, 1660), dawn: 0.5 * Math.max(B(0, 60, 60), B(2340, 2400, 40)), wind: 0.05 + 0.12 * B(1060, 1290) + 0.26 * B(1690, 2050) + 0.18 * (this.gA || 0), rain: rain * 0.6, leafrain: rain * 0.5 * Math.max(B(700, 1010), B(400, 480)), frog: 0.34 * B(880, 1110) * (1 - 0.5 * rain), cricket: 0.24 * B(1010, 1500, 60) * (1 - rain), night: 0.22 * B(1080, 1540, 60), cicada: 0.16 * B(560, 750, 40), birds: day * (0.75 * B(0, 640, 60) + 0.3 * B(1560, 1680) + 0.4 * B(2350, 2400)) * (1 - rain), owl: 0.5 * B(1500, 1570) + 0.4 * B(1100, 1290), crane: 0.6 * B(1090, 1290) + 0.25 * B(700, 800), gust: B(460, 640) * 0.7 + B(1060, 1290) * 0.7 + 0.2 }); }
+    const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain; if ((this.ambT = (this.ambT || 0) - dt) < 0) { this.ambT = 0.4; this.sound(s, c); }
     a.setEcho(smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2))); { const u = G.uUnder.value; a.setMuffle(u ? 2 : 0.28 * B(1760, 1950, 60), u || this.wasU ? 0.12 : 2); this.wasU = u; }
 
     // 一阵一阵的风，看得见它从草木上走过去
@@ -104,8 +103,13 @@ export class Journey {
 
     // 最近的五盏灯真的照亮四周
     const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 + p.gl + (p.keep ? 0.5 : 0)) * p.k, 3, p]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4, p]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, (l.lit ? 1.55 : 0.85) + l.gl * 1.5, 6, l]); } } else for (const k of g.stream.near()) for (const l of k.lamps) if (l.lit) all.push([l.x, l.y, l.z, 1.55, 6, l]);
-    this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); /* 每盏光跟定一盏灯：换灯时旧的先慢慢暗下去，新的再慢慢亮起来，水里的倒影不会一下子跳出来 */ const top = w.slice(0, 9);
+    if (g.co?.on) all.push([g.co.p.x, 0.9, g.co.p.z, 0.9 + g.co.gl, 5, g.co]); this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); /* 每盏光跟定一盏灯：换灯时旧的先慢慢暗下去，新的再慢慢亮起来，水里的倒影不会一下子跳出来 */ const top = w.slice(0, 9);
     for (const q of this.L5) { const m = q.key && top.find(e => e[1][5] === q.key), l = m?.[1]; if (l) { q.p.set(l[0], l[1], l[2]); q.r = l[4]; } q.k = damp(q.k, l ? l[3] * N * smooth(46, 26, Math.sqrt(m[0])) : 0, l ? 1.3 : 2, dt); if (!l && q.k < 0.012) { q.k = 0; q.key = null; const n = w.slice(0, 5).find(e => !this.L5.some(o => o.key === e[1][5])); if (n) { q.key = n[1][5]; q.p.set(n[1][0], n[1][1], n[1][2]); q.r = n[1][4]; } } }
+  }
+  /** 河上 s 处此刻该有的声音 */
+  sound(s, c) {
+    const a = this.g.audio; const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain, zone = s < 60 || s > 2360 ? 'mist' : s < 440 ? 'peach' : s < 645 ? 'bamboo' : s < 1050 ? 'lotus' : s < 1325 ? 'reed' : s < 1530 ? 'town' : s < 1715 ? 'maple' : s < 2070 ? 'snow' : 'star'; a.setKey(zone);
+    const N = c.night, day = 1 - N; a.setAmb({ lap: 0.34 - 0.12 * rain, brook: 0.34 * B(440, 640) + 0.12 * B(1700, 1760), woods: 0.42 * B(40, 420) * (1 - rain) + 0.2 * B(1560, 1660), dawn: 0.5 * Math.max(B(0, 60, 60), B(2340, 2400, 40)), wind: 0.05 + 0.12 * B(1060, 1290) + 0.26 * B(1690, 2050) + 0.18 * (this.gA || 0), rain: rain * 0.6, leafrain: rain * 0.5 * Math.max(B(700, 1010), B(400, 480)), frog: 0.34 * B(880, 1110) * (1 - 0.5 * rain), cricket: 0.24 * B(1010, 1500, 60) * (1 - rain), night: 0.22 * B(1080, 1540, 60), cicada: 0.16 * B(560, 750, 40), birds: day * (0.75 * B(0, 640, 60) + 0.3 * B(1560, 1680) + 0.4 * B(2350, 2400)) * (1 - rain), owl: 0.5 * B(1500, 1570) + 0.4 * B(1100, 1290), crane: 0.6 * B(1090, 1290) + 0.25 * B(700, 800), gust: B(460, 640) * 0.7 + B(1060, 1290) * 0.7 + 0.2 });
   }
   /** 天气的前后脚、桥洞里、放手发呆的时候：都不提示，留意了才觉得到 */
   mood(dt, t, s, c, play) {

@@ -2,14 +2,41 @@
 """漂流瓶：只存一串音（第几个音、隔多少毫秒），不存名字、文字、来处。
 GET  /boat/api/bottle → {"b":[{"i":编号,"n":[[音,毫秒],…]},…]} 随手捞几只
 POST /boat/api/bottle  {"n":[[音,毫秒],…]} → {"i":编号}
-来访地址只在内存里用来限速，不落盘。"""
+来访地址只在内存里用来限速，不落盘。
+POST /boat/api/river   {"i":随机号,"g":0|1} → {"w":有没有人作伴,"y":对方为你亮过几次灯}
+只在内存里记着此刻在河上的人，四十五秒没有音信就忘掉，不写盘、不记位置。"""
 import json, os, random, secrets, sys, threading, time
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get('PORT', 8097)); FILE = os.path.join(os.environ.get('STATE_DIRECTORY', '.'), 'bottles.jsonl')
-ORIGIN = os.environ.get('ORIGIN', ''); PATH = '/boat/api/bottle'; KEEP = 3000
+ORIGIN = os.environ.get('ORIGIN', ''); PATH = '/boat/api/bottle'; RIVER = '/boat/api/river'; KEEP = 3000
 lock = threading.Lock(); bottles = []; seen = defaultdict(deque); total = deque()
+
+here = {}; polls = defaultdict(deque)
+def river(i, glow, now):
+    """两两作伴：谁走了，另一个就再等下一位"""
+    for k in [k for k, v in here.items() if now - v['t'] > 45]:
+        m = here.pop(k).get('m')
+        if m in here: here[m]['m'] = None
+    me = here.get(i)
+    if not me:
+        if len(here) >= 2000: return {'w': 0, 'y': 0}
+        me = here[i] = {'t': now, 'm': None, 'y': 0, 'g': 0.0}
+    me['t'] = now
+    if not me['m']:
+        free = [k for k, v in here.items() if k != i and not v['m']]
+        if free: k = random.choice(free); me['m'] = k; here[k]['m'] = i
+    if glow and me['m'] and now - me['g'] > 0.8: me['g'] = now; here[me['m']]['y'] += 1
+    return {'w': 1 if me['m'] else 0, 'y': me['y']}
+
+def often(who, now):
+    d = polls[who]
+    while d and now - d[0] > 60: d.popleft()
+    if len(polls) > 5000:
+        for k in [k for k, q in polls.items() if not q or now - q[-1] > 60]: del polls[k]
+    if len(d) >= 90: return False
+    d.append(now); return True
 
 def clean(n):
     """只收 4–48 个音；音高 -5…30，间隔 0…4000 毫秒，合计不过 60 秒"""
@@ -61,11 +88,18 @@ class H(BaseHTTPRequestHandler):
         self.out(200, {'b': b})
     def do_POST(self):
         self.close_connection = True
-        if self.path != PATH: return self.out(404, {})
+        if self.path not in (PATH, RIVER): return self.out(404, {})
         if ORIGIN and self.headers.get('Origin') != ORIGIN: return self.out(403, {})
         try: size = int(self.headers.get('Content-Length', ''))
         except ValueError: return self.out(411, {})
         if not 0 < size <= 1200: return self.out(413, {})
+        if self.path == RIVER:
+            try: q = json.loads(self.rfile.read(size)); i = q['i']
+            except (ValueError, KeyError, TypeError, RecursionError): i = None
+            if not isinstance(i, str) or len(i) != 16 or any(c not in '0123456789abcdef' for c in i): return self.out(400, {})
+            now = time.monotonic()
+            with lock: r = river(i, q.get('g') == 1, now) if often('p' + (self.headers.get('X-Forwarded-For') or self.client_address[0]).split(',')[-1].strip(), now) else None
+            return self.out(200, r) if r else self.out(429, {})
         try: n = clean(json.loads(self.rfile.read(size))['n'])
         except (ValueError, KeyError, TypeError, RecursionError): n = None
         if not n: return self.out(400, {})

@@ -21,7 +21,7 @@ export const G = {
   uFogD: { value: 0.004 }, uMistH: { value: 9 }, uMistA: { value: 0.6 },
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uUnder: { value: 0 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
+  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uFar: { value: 330 }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -45,7 +45,7 @@ float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i
 
 export const COMMON = /* glsl */`
 precision highp float;
-uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder; uniform vec2 uGust;
+uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder,uLate; uniform vec2 uGust;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
 uniform vec4 uHull; uniform vec3 uShB; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
@@ -244,7 +244,7 @@ export function solidMaterial() {
       g=vGlow;
       #endif
       float fl=.88+.12*sin(uTime*3.1+vW.x)+.06*sin(uTime*11.+vW.z);
-      float em=vFx.y<0.?-vFx.y*(.06+.94*uNight):vFx.y; vec3 e=vC*em*g*fl;
+      float ey=vFx.y, bed=0.; if(ey<-9.){ bed=floor(-ey*.1); ey+=bed*10.; } /* 十位是几更熄灯 */ float em=ey<0.?-ey*(.06+.94*uNight)*(bed<.5?1.:1.-.94*smoothstep(bed*.1-.012,bed*.1+.012,uLate)):ey; vec3 e=vC*em*g*fl;
       c=mix(c,c*.4+e,step(.001,em)*min(1.,em*3.));
       vec3 f=applyFog(c,vW);
       f=mix(f,max(f,e*.75),step(.001,em)*g*(1.-smoothstep(uFar*.5,uFar*.8,distance(vW,uCamPos))));

@@ -39,9 +39,11 @@ function horse(b, x, z, y0, d, top, steps, wc, c) {
   const n = steps * 2 - 1, w = (d + 0.7) / n; for (let i = 0; i < n; i++) { const k = Math.abs(i - (steps - 1)), h = top - k * 0.62, zz = z + (i - (steps - 1)) * w; box(b, x, y0 + (h - y0) / 2, zz, 0.3, h - y0, w + 0.01, wc, { stroke: 0.35, snow: 0, shade: v => 0.8 + 0.2 * Math.min(1, (v.y + 0.3) / 1.6) }); box(b, x, h + 0.06, zz, 0.62, 0.1, w + 0.16, c, dull); box(b, x, h + 0.16, zz, 0.3, 0.12, w + 0.1, C(c).multiplyScalar(0.8), dull); if (i === 0 || i === n - 1) stick(b, V3(x, h + 0.16, zz), V3(x, h + 0.5, zz + (i ? 1 : -1) * w * 0.62), 0.09, 0.04, C(c), { n: 4, snow: 3 }); }
 }
 /** 木格窗：窗纸在格子后面，夜里透光 */
+/** 每扇窗几更熄灯：1…9，0 是整夜亮着 */
+const bed = (x, y, z) => { const q = Math.abs(Math.sin(x * 12.9 + y * 7.3 + z * 31.7) * 4375.85) % 1; return q < 0.16 ? 0 : 1 + Math.floor((q - 0.16) / 0.84 * 8.99); };
 function win(b, x, y, z, w, h, wood, r, lit, side = 0) {
   const wc = C(wood), ry = side ? side * Math.PI / 2 : 0, at = (u, v, o) => side ? [x + side * o, y + v, z - side * u] : [x + u, y + v, z + o]; const put = (u, v, o, ww, hh, dd, c, op) => { const p = at(u, v, o); box(b, p[0], p[1], p[2], ww, hh, dd, c, op, 0, ry); };
-  put(0, 0, 0.03, w, h, 0.04, lit ? '#ffc27a' : '#8a8070', { emis: lit ? -r.range(0.65, 1.25) : 0, ...Z0 }); const nx = Math.max(3, Math.round(w / 0.24)), ny = Math.max(3, Math.round(h / 0.26));
+  put(0, 0, 0.03, w, h, 0.04, lit ? '#ffc27a' : '#8a8070', { emis: lit ? -r.range(0.65, 1.25) - 10 * bed(x, y, z) : 0, ...Z0 }); const nx = Math.max(3, Math.round(w / 0.24)), ny = Math.max(3, Math.round(h / 0.26));
   for (let i = 1; i < nx; i++) put(-w / 2 + w * i / nx, 0, 0.065, 0.03, h, 0.03, wc, Z0); for (let i = 1; i < ny; i++) put(0, -h / 2 + h * i / ny, 0.065, w, 0.03, 0.03, wc, Z0);
   for (const s of [-1, 1]) { put(s * w / 2, 0, 0.07, 0.09, h + 0.1, 0.1, wc, Z0); put(0, s * h / 2, 0.07, w + 0.14, 0.09, 0.1, wc, Z0); } put(0, -h / 2 - 0.08, 0.12, w + 0.26, 0.07, 0.2, C(wood).multiplyScalar(0.8), dull);
 }

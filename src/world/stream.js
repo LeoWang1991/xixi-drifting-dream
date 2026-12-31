@@ -100,7 +100,7 @@ export class Stream {
   /** 一次造完眼前所有（开场、跳转时用） */
   fill(z) { for (let i = 0; i < 40; i++) { this.update(z, 400); if (!this.job && this.want(z).every(n => this.map.has(n))) break; } }
   /** 分遍裁剪：阴影只画舟边，倒影只画近岸且用简模，主画面才用全细节 */
-  pass(kind) { for (const c of this.map.values()) if (c.done) { c.group.visible = kind === 'shadow' ? c.d < 34 : kind === 'refl' ? c.d < 175 : true; c.set(kind === 'main' ? (c.far) : 1); if (c.props) c.props.visible = kind === 'main' || c.d < 24; /* 人与牲口：远了不画，也不进远处的影子和倒影 */ const v = kind === 'main' ? c.d < 116 : c.d < 30; if (c.small && c.sv !== v) { c.sv = v; for (const m of c.small) m.visible = v; } } }
+  pass(kind) { for (const c of this.map.values()) if (c.done) { c.group.visible = kind === 'shadow' ? c.d < 34 : c.d < Math.min(this.vis ?? 1e9, kind === 'refl' ? 175 : 1e9); c.set(kind === 'main' ? (c.far) : 1); if (c.props) c.props.visible = kind === 'main' || c.d < 24; /* 人与牲口：远了不画，也不进远处的影子和倒影 */ const v = kind === 'main' ? c.d < 116 : c.d < 30; if (c.small && c.sv !== v) { c.sv = v; for (const m of c.small) m.visible = v; } } }
   *near() { for (const c of this.map.values()) if (c.done) yield c; }
 
   /* —— 远山：沿河错落排布，绕圈时从身后挪到前方 —— */

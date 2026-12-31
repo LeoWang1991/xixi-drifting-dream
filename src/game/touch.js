@@ -43,6 +43,7 @@ export class Touch {
     else if (k === 'bottle') { kind = 'bell'; a.any('tap', 5, { v: v * 0.16, rate: 1.8, pan: pn }); a.inst('bell', m, { v: v * 0.2, pan: pn }); p.gl = 1; g.water.drop(p.x, p.z, 0.7, 0.4); }
     else if (k === 'paper') { kind = 'harp'; if (p.phrase && own) this.play(p.phrase, 0.42).catch(() => {}); else a.inst('harp', m, { v: v * 0.8, pan: pn }); a.any('rustle', 3, { v: v * 0.12, rate: 1.9, pan: pn }); p.gl = 1; p.w += (Math.random() - 0.5) * 2.6; p.vz -= 0.7; p.vx += (Math.random() - 0.5) * 0.8; g.water.drop(p.x, p.z, 0.6, 0.4); }
     else if (k === 'star') { kind = 'bell'; a.inst('bell', a.deg(d + 5), { v: v * 0.26, pan: pn }); a.inst('harp', a.deg(d + 5), { v: v * 0.3, pan: pn }); it.lit = 1; if (own) { if (this.lastStar && !this.lastStar.dead && this.lastStar !== it && now - this.lastStar.at < 9) this.links.push({ a: this.lastStar, b: it, t: 0 }); it.at = now; this.lastStar = it; } }
+    else if (k === 'mate') { kind = 'bell'; a.inst('bell', m, { v: v * 0.2, pan: pn }); }
     else if (k === 'duck') { kind = 'zheng'; a.inst('zheng', m, { v: v * 0.45, pan: pn }); g.water.drop(p.x, p.z, 0.6, 0.45); }
     else if (k === 'turtle') { kind = 'yin'; a.any('tap', 5, { v: v * 0.2, rate: 0.9, pan: pn }); a.inst('yin', m, { v: v * 0.5, pan: pn }); }
     else if (k === 'leopard' || k === 'panda') { kind = 'yin'; a.inst('yin', m, { v: v * 0.55, pan: pn }); a.inst('harp', a.deg(d + 4), { v: v * 0.3, pan: pn, t: T + 0.2 }); }
@@ -69,7 +70,7 @@ export class Touch {
   fold(q) {
     const g = this.g, pat = Array(16).fill(null), t0 = q[0].t; q.forEach(n => { const i = Math.round((n.t - t0) / 0.42); if (i < 16) pat[i] = n.d; }); if (pat.filter(x => x != null).length < 3) return; const ph = { k: q[q.length - 1].kind, p: pat };
     const ks = this.near(50).filter(i => i.kind !== 'rock' && i.kind !== 'house' && i.kind !== 'paper'); g.wait(0.6).then(() => this.play(ph, 0.3, i => (ks.length ? ks[(i * 7 + (g.time * 10 | 0)) % ks.length] : null))).catch(() => {});
-    g.life.paper(ph); g.save.phrases.push(ph); if (g.save.phrases.length > 40) g.save.phrases.shift(); g.persist(); g.count('phrase');
+    g.yr.learn(ph); g.life.paper(ph); g.save.phrases.push(ph); if (g.save.phrases.length > 40) g.save.phrases.shift(); g.persist(); g.count('phrase');
   }
   /** 奏一句；at(i) 指定由谁来响 */
   play(ph, v, at) { const g = this.g; let t = 0, i = 0, n = 0; return g.until(() => i >= 16, dt => { t += dt; while (i < 16 && t >= i * 0.42) { const d = ph.p[i]; if (d != null) { const it = at?.(n++); if (it && !it.dead) { it.cd = 0; this.hit(it, v, { deg: it.kind === 'star' ? d % 7 : d }); } else g.audio.inst(ph.k, g.audio.deg(d), { v: v * 0.6, pan: (Math.random() - 0.5) * 0.8 }); } i++; } }); }

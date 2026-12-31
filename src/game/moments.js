@@ -52,13 +52,24 @@ export class Moments {
   }
 
   // —— 伴睡：前一半画面渐暗、别的声音渐远，后一半只剩雨 ——
-  sleep(min) { const g = this.g; g.ui.closeAll(); this.sl = { t0: performance.now(), L: min * 60, k: 0, end: 0 }; g.ui.sleep(true); g.audio.keepOn = true; navigator.wakeLock?.request('screen').then(w => { if (this.sl) this.lock = w; else w.release(); }).catch(() => {}); clearInterval(this.st); this.st = setInterval(() => this.sleepTick(), 1000); }
-  wake() { if (!this.sl) return; this.sl = null; clearInterval(this.st); this.lock?.release().catch(() => {}); this.lock = null; const g = this.g; g.audio.keepOn = false; g.audio.setSleep(0, 0); g.ui.sleep(false); g.engine.sleep = false; this.up = 1; }
+  sleep(min, listen = false) { const g = this.g; g.ui.closeAll(); this.sl = { t0: performance.now(), L: min * 60, k: 0, end: 0, listen, s: g.s, last: performance.now() }; if (listen) this.hold(true); g.ui.sleep(true, listen); g.audio.keepOn = true; if (!listen) navigator.wakeLock?.request('screen').then(w => { if (this.sl) this.lock = w; else w.release(); }).catch(() => {}); clearInterval(this.st); this.st = setInterval(() => this.sleepTick(), 1000); }
+  wake() { if (!this.sl) return; if (this.sl.listen) this.hold(false); this.sl = null; clearInterval(this.st); this.lock?.release().catch(() => {}); this.lock = null; const g = this.g; g.audio.keepOn = false; g.audio.setSleep(0, 0); g.ui.sleep(false); g.engine.sleep = false; this.up = 1; }
   /** 用钟表算，不靠画面：锁屏或切到后台时声音照样按时淡下去 */
-  sleepTick() { const q = this.sl; if (!q) return; const t = (performance.now() - q.t0) / 1000; q.k = smooth(0, q.L * 0.5, t); q.end = smooth(q.L - 60, q.L, t); this.g.audio.setSleep(q.k, q.end); if (document.hidden) this.g.audio.mix(); this.g.engine.sleep = q.k > 0.999; }
+  sleepTick() { const q = this.sl; if (!q) return; const t = (performance.now() - q.t0) / 1000; q.k = q.listen ? smooth(3.5, 8, t) : smooth(0, q.L * 0.5, t); q.end = smooth(q.L - (q.listen ? 25 : 60), q.L, t); this.g.audio.setSleep(q.listen ? 0 : q.k, q.end); if (q.listen) this.listen(q); if (document.hidden) this.g.audio.mix(); this.g.engine.sleep = q.k > 0.999; }
+  /** 只听：画面全黑。切到后台或锁屏时没有画面来推着船走，就按钟表算它到了哪，声音照着那里的来 */
+  listen(q) {
+    const g = this.g, a = g.audio, now = performance.now(), dt = Math.min(5, (now - q.last) / 1000); q.last = now; if (!document.hidden) { if (q.hid) { q.hid = 0; let d = q.s - g.s; if (d < -L / 2) d += L; if (Math.abs(d) > 40 && q.k > 0.99) g.place(q.s); } else q.s = g.s; return; }
+    q.hid = 1; q.s = (q.s + 2.9 * dt) % L; const c = g.env.cur; g.env.at(q.s); g.alm.env(c); g.life.sound(q.s, c); a.tick(dt); if ((q.oar = (q.oar || 0) - dt) < 0) { q.oar = rr(3, 5); a.oar(0.07, rr(-0.15, 0.15)); } if (R() < dt * 0.02) a.splash(rr(0.1, 0.2), rr(-0.6, 0.6)); if (R() < dt * 0.012) a.bell(0.14, rr(-0.6, 0.6)); g.yr.echo(dt, q.s);
+  }
+  /** 让手机把它当成正在放的音乐：锁屏后尽量不停 */
+  hold(on) {
+    const n = navigator; try { if (n.audioSession) n.audioSession.type = on ? 'playback' : 'auto'; } catch { /* 旧系统没有 */ } this.g.audio.keep('listen', on);
+    if (on && !this.au) { const N = 8000, b = new DataView(new ArrayBuffer(44 + N)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + N, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, N, true); for (let i = 0; i < N; i++) b.setUint8(44 + i, 128); this.au = new window.Audio(URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }))); this.au.loop = true; }
+    if (on) this.au.play().catch(() => {}); else this.au?.pause(); const m = n.mediaSession; if (!m) return; try { m.metadata = on ? new MediaMetadata({ title: '游船清梦', artist: 'Drifting Dream' }) : null; m.playbackState = on ? 'playing' : 'none'; m.setActionHandler('pause', on ? () => this.wake() : null); } catch { /* 不支持也无妨 */ }
+  }
   dark() { if (this.sl) this.dk = this.sl.k; else this.dk = damp(this.dk || 0, 0, 1.4, 0.016); return this.dk; }
 
-  env(c) { const q = this.sl ? 0.5 * smooth(0.05, 0.5, this.sl.k) * (1 - clamp(c.snow * 3)) : 0, r = Math.max(this.rainK * 0.55, q); if (r > 0.01) { c.rain = Math.max(c.rain, r); c.wet = Math.max(c.wet, r); c.cloud = Math.max(c.cloud, r * 1.4); c.ray *= 1 - r; c.shadow *= 1 - r * 0.6; } if (G.uUnder.value) { c.edge = 0; c.ray = 0.5; } const d = this.dark(); if (d > 0.004) { c.exposure *= 1 - 0.75 * d; c.bloom *= 1 - 0.5 * d; } }
+  env(c) { const q = this.sl && !this.sl.listen ? 0.5 * smooth(0.05, 0.5, this.sl.k) * (1 - clamp(c.snow * 3)) : 0, r = Math.max(this.rainK * 0.55, q); if (r > 0.01) { c.rain = Math.max(c.rain, r); c.wet = Math.max(c.wet, r); c.cloud = Math.max(c.cloud, r * 1.4); c.ray *= 1 - r; c.shadow *= 1 - r * 0.6; } if (G.uUnder.value) { c.edge = 0; c.ray = 0.5; } const d = this.dark(); if (d > 0.004) { c.exposure *= 1 - 0.75 * d; c.bloom *= 1 - 0.5 * d; } }
   update(dt, t, s) {
     const g = this.g; this.cool = (this.cool || 0) - dt; this.rainK = damp(this.rainK, this.at?.q[4] === 'rain' && this.at.t > this.at.T ? 1 : 0, 0.22, dt);
     if (this.at) { if (g.input.axis().some(q => Math.abs(q) > 0.3) || g.mode !== 'play') this.leave(); else this.moored(dt, t); }

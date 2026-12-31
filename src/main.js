@@ -1,3 +1,4 @@
+import * as River from './world/river.js';
 import './styles/fonts.css';
 import './styles/main.css';
 import { Game } from './game/game.js';
@@ -11,7 +12,7 @@ async function boot() {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   try { await Promise.race([Promise.all([document.fonts.load('40px "Ma Shan Zheng"', '游船清梦'), document.fonts.load('40px "Zhi Mang Xing"', '游船清梦'), document.fonts.load('16px "LXGW WenKai"', '游船清梦')]).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 6000))]); } catch { /* 字体失败则用系统字体 */ }
   const q = new URLSearchParams(location.search); if (q.has('now')) setNow(q.get('now')); const g = new Game(cv);
-  if (q.has('dbg')) window.__g = g;
+  if (q.has('dbg')) { window.__g = g; window.__R = River; }
   if (q.has('manual')) g.manual = true;
   const c = q.get('s');
   if (c != null) g.go(c, { instant: true }); else g.title(); g.audio.warm();
