@@ -67,12 +67,12 @@ def often(who, now, most=90):
     d.append(now); return True
 
 def clean(n):
-    """只收 4–48 个音；音高 -5…30，间隔 0…4000 毫秒，合计不过 60 秒"""
+    """只收 4–48 个音；音高 -5…30（五声音级）或 100…159（十二律），间隔 0…4000 毫秒，合计不过 60 秒"""
     if not isinstance(n, list) or not 4 <= len(n) <= 48: return None
     out = []
     for q in n:
         if not isinstance(q, list) or len(q) != 2 or any(type(v) is not int for v in q): return None
-        if not (-5 <= q[0] <= 30 and 0 <= q[1] <= 4000): return None
+        if not ((-5 <= q[0] <= 30 or 100 <= q[0] <= 159) and 0 <= q[1] <= 4000): return None
         out.append([q[0], q[1]])
     return out if sum(q[1] for q in out) <= 60000 else None
 

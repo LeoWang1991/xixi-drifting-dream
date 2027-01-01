@@ -7,6 +7,8 @@ import { deer, frogGeo } from '../world/critters.js';
 import { solidMaterial, fadeIn } from '../core/glsl.js';
 import { swayer } from '../world/flora.js';
 import { AIR } from '../world/folk.js';
+import { Falls } from './falls.js';
+import { SEA } from './weather.js';
 import { terrain, L, sOf, band, still, cx, hw, way, height, BRIDGE } from '../world/river.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R();
@@ -19,7 +21,8 @@ export class Journey {
     this.lotusL = new Floats(46, lotusLampGeo()); this.boxL = new Floats(46, boxLampGeo()); this.papers = new Floats(m ? 90 : 150, paperBoatGeo()); for (const f of [this.lotusL, this.boxL, this.papers]) S.add(f.mesh);
     this.egret = new Birds(20, { color: '#f4f2ec', tip: '#8a8478', size: 0.8 }); this.geese = new Birds(13, { color: '#4a4640', tip: '#2a2826', size: 0.8 }); this.bfly = new Birds(9, { color: '#f6e0a0', tip: '#e8a860', size: 0.13 }); for (const b of [this.egret, this.geese, this.bfly]) S.add(b.mesh);
     const D = (k, n, o) => { const d = new Drift(k, Math.round(n * (m ? 0.55 : 1)), o); d.mesh.visible = false; S.add(d.mesh); return d; };
-    this.dr = { petal: D('petal', 520, { c1: '#ffd0dc', c2: '#fff0f0', size: 0.11, fall: 0.55, flow: [0.6, 0.25] }), leaf: D('leaf', 260, { c1: '#c8401c', c2: '#e8982c', size: 0.17, fall: 0.6, flow: [0.7, 0.2] }), flake: D('snow', 3600, { box: [60, 24, 60], c1: '#ffffff', size: 0.075, fall: 1.1, flow: [0.5, 0.3] }), fly: D('fly', 240, { box: [80, 7, 80], c1: '#d8ff80', c2: '#ffe888', size: 0.2 }), dust: D('dust', 260, { box: [40, 16, 40], c1: '#fff0c0', size: 0.05, fall: 0.05, flow: [0.15, 0.05] }) };
+    this.falls = new Falls(i => D('fall', 300, { box: [46, 14, 46], flow: [0.65, 0.2], seed: 7 + i * 5 }));
+    this.dr = { flake: D('snow', 3600, { box: [60, 24, 60], c1: '#ffffff', size: 0.075, fall: 1.1, flow: [0.5, 0.3] }), fly: D('fly', 240, { box: [80, 7, 80], c1: '#d8ff80', c2: '#ffe888', size: 0.2 }), dust: D('dust', 260, { box: [40, 16, 40], c1: '#fff0c0', size: 0.05, fall: 0.05, flow: [0.15, 0.05] }) };
     this.deer = deer(); this.deer.visible = false; S.add(this.deer); this.frogs = []; this.lamps = []; this.L5 = Array.from({ length: 5 }, () => g.light(V3(0, -99, 0), '#ff9a48', 0, 4.5)); this.reset();
   }
   reset() { const z = this.g.boat.pos.z; for (const f of [this.lotusL, this.boxL, this.papers]) { f.b.forEach(b => { if (b.it) b.it.dead = true; }); f.b = []; } this.g.touch.sweep(); this.stars(false); this.spz = z + 24; this.flockAt = null; this.gooseT = 6; this.fishT = 4; this.gustT = 6; this.gz = null; this.gA = 0; this.beam = null; this.beamT = undefined; G.uGust.value.y = 0; this.boltT = 8; this.metT = rr(30, 90); this.bellT = 6; this.bellN = -1; this.lanT = 2; this.dripT = 0; this.ds = 0; this.deer.visible = false; this.singT = 8; this.geese.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.egret.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.bfly.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); }
@@ -74,6 +77,7 @@ export class Journey {
     const g = this.g, a = g.audio, b = g.boat, bz = b.pos.z, c = g.env.cur, play = g.mode === 'play', near = (x, r = 60) => band(s, x - r, x + r, 20), cur = b.pos;
     while (this.spz > bz - 135) { this.spz -= 3.4; for (let i = 0, n = Math.max(1, Math.round(hw(this.spz) / 11)); i < n; i++) this.spawn(this.spz); }
     for (const f of [this.lotusL, this.boxL, this.papers]) { const n0 = f.b.length; for (const p of f.b) if (p.z > bz + 58 && p.it) p.it.dead = true; f.update(dt, t, b, terrain, g.blk); if (f.b.length !== n0) g.touch.sweep(); }
+    { const S = 0.75 + 0.35 * c.wind + 2.4 * (this.gA || 0), sn = this.fs0 == null || Math.abs(s - this.fs0) > 20 && Math.abs(s - this.fs0) < 2380; this.fs0 = s; this.falls.update(dt, s, c, G.uQtr.value, SEA.sum, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12), S, sn); }
     for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; if (k === 'flake') d.u.uSize.value = (d.s0 ??= d.u.uSize.value) * (0.75 + 0.95 * v * v); d.speed = 0.75 + 0.35 * c.wind + 2.4 * (this.gA || 0); d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
 
     // 声景：每一层随位置起落

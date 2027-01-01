@@ -14,8 +14,8 @@ const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 const MODES = { gong: [0, 2, 4, 7, 9], shang: [0, 2, 5, 7, 10], zhi: [0, 2, 5, 7, 9], yu: [0, 3, 5, 7, 10] };
 /** 各河段的调：相邻两段只差一两个音，转调时像光线变了 */
 export const KEYS = {
-  mist: { root: 50, mode: 'gong', bar: 7.6 }, peach: { root: 50, mode: 'gong', bar: 6.4 }, bamboo: { root: 57, mode: 'yu', bar: 7.4 }, lotus: { root: 57, mode: 'zhi', bar: 6.8 },
-  reed: { root: 52, mode: 'yu', bar: 7.6 }, town: { root: 52, mode: 'shang', bar: 7 }, maple: { root: 52, mode: 'yu', bar: 8 }, snow: { root: 54, mode: 'shang', bar: 9.5 }, star: { root: 50, mode: 'gong', bar: 8.4 },
+  mist: { root: 50, mode: 'gong', bar: 7.6 }, peach: { root: 50, mode: 'gong', bar: 6.4 }, bamboo: { root: 57, do: 36, mode: 'yu', bar: 7.4 }, lotus: { root: 57, mode: 'zhi', bar: 6.8 },
+  reed: { root: 52, mode: 'yu', bar: 7.6 }, town: { root: 52, mode: 'shang', bar: 7 }, maple: { root: 52, mode: 'yu', bar: 8 }, snow: { root: 54, do: 40, mode: 'shang', bar: 9.5 }, star: { root: 50, mode: 'gong', bar: 8.4 },
 };
 /** 稀疏的乐句：[音级, 拍位]，留白比音多 */
 const PHRASES = [[[5, 0], [7, .9], [8, 1.7]], [[9, 0], [8, .7], [7, 1.3], [5, 2.4]], [[3, 0], [5, 1], [6, 1.6], [8, 3]], [[10, 0], [8, 1.2]], [[7, 0], [8, .35], [7, .8], [5, 1.6], [3, 2.8]], [[5, 0], [8, 1.4], [10, 2.6]], [[12, 0], [10, .6], [9, 1.1], [7, 2.2]], [[6, 0], [5, .8], [3, 2]]];
@@ -160,10 +160,11 @@ export class Audio {
   // —— 环境：由河的位置决定，每半秒缓缓靠拢 ——
   setAmb(p) { this.ambP = p; }
   setKey(k) { this.want = k; }
-  deg(d, oct = 0) { const S = this.S, m = MODES[S.mode], o = Math.floor(d / 5); return S.root + m[((d % 5) + 5) % 5] + 12 * (o + oct); }
+  /** 音级 → midi。100 起是抚琴用的十二律：100 是最低那根弦的 do，每加一高半音 */
+  deg(d, oct = 0) { const S = this.S; if (d >= 100) return (S.do || 38) + d - 100 + 12 * oct; const m = MODES[S.mode], o = Math.floor(d / 5); return S.root + m[((d % 5) + 5) % 5] + 12 * (o + oct); }
   gliss(up = true, n = 9, v = 0.14, kind = 'harp', gap = 0.075) { if (!this.on) return; const t = this.ctx.currentTime; for (let i = 0; i < n; i++) this.inst(kind, this.deg(up ? i + 3 : n + 2 - i), { t: t + i * gap + i * i * 0.002, v: v * (0.55 + 0.45 * i / n), pan: -0.5 + i / n }); }
   /** 第 i 根弦，按在第 k 个徽位：每往右一格高一个音，都落在五声里 */
-  string(i, v = 0.6, k = 0) { this.inst('zheng', this.deg(i + k), { v: v * 0.7, pan: -0.4 + i * 0.09 }); }
+  string(d, v = 0.6, t = 0) { this.inst('zheng', this.deg(d), { v: v * 0.7, pan: -0.35 + 0.7 * ((d - 100) % 12) / 11, t: t && this.ctx ? this.ctx.currentTime + t : 0 }); }
 
   tick(dt = 0.016) {
     this.energy *= Math.exp(-dt * 1.4); if (!this.on) return; const c = this.ctx, now = c.currentTime, r = this.seed; if (c.state !== 'running') { this.wakeT = (this.wakeT || 0) + dt; if (this.wakeT > 1.5) { this.wakeT = 0; this.wake(); } return; }

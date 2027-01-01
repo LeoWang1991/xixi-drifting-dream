@@ -48,7 +48,7 @@ export class Letters {
     const b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 2 - f.z * 2.2 * sd, z = b.pos.z + f.z * 2 + f.x * 2.2 * sd; this.f.add(x, z, { s: 0.55, gl: 1.2, gone: 30, vx: -f.z * sd, vz: f.x * sd + f.z * b.speed * 0.8, sp: 0.6 }); g.water.drop(x, z, 0.8, 0.5); g.audio.drop(0.2, sd * 0.3, 0, 0.2); [4, 7, 9].forEach((d, k) => g.audio.inst('harp', g.audio.deg(d), { v: 0.24, t: (g.audio.ctx?.currentTime || 0) + 0.25 + k * 0.22 })); g.ui.hint(to ? '回信漂走了，对方再来时会收到¦Your answer is on its way. They will get it when they return' : '信漂走了，会有人捞到的¦Your letter is adrift. Someone will find it', 5);
   }
   /* —— 回信 —— */
-  /** 听完瓶子里的琴声，可以回一封；过一会儿就算了 */
+  /** 听完竹筒里的琴声，可以回一封；过一会儿就算了 */
   offer(q) { this.offered = q; clearTimeout(this.oT); this.g.ui.on(this.ans, q); if (q) this.oT = setTimeout(() => this.offer(null), 15000); }
   async getMail() { if (!this.on) return; const r = await this.g.post.ask('mail'); if (r.ok && Array.isArray(r.d.m)) this.mail = r.d.m.filter(q => typeof q?.t === 'string' && typeof q.n === 'string' && typeof q.r === 'string').map(q => ({ ...q, back: 1 })); this.news(); }
   news() { const n = this.mail.filter(q => !q.s).length; this.e.querySelector('.bx').innerHTML = en(n ? `信匣 · ${n} 封新的` : '信匣', n ? `Letter box, ${n} new` : 'Letter box'); }

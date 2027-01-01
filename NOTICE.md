@@ -1,7 +1,7 @@
 # 署名与第三方内容 · Credits and third-party material
 
-游船清梦 / Drifting Dream © 2026–2027 caozenx，采用 [CC BY 4.0](LICENSE)。
-Drifting Dream © 2026–2027 caozenx, licensed under [CC BY 4.0](LICENSE).
+游船清梦 / Drifting Dream © 2026–2027 caozenx，采用 [CC BY-NC 4.0](LICENSE)。
+Drifting Dream © 2026–2027 caozenx, licensed under [CC BY-NC 4.0](LICENSE).
 
 以下内容不在此协议之内，各按原来的协议：
 The following are not covered by that licence and keep their own:

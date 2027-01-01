@@ -238,8 +238,13 @@ const VERT_HEAD = /* glsl */`
 attribute vec4 aFx; attribute vec3 aCenter;
 varying vec3 vW,vN,vC,vL,vLN; varying vec4 vFx; varying vec2 vUv; varying float vCl;
 vec3 swayF(vec3 w,float s,float ph){
+  #ifdef SPAN
+  /* 索桥：整座桥一道长长的缓波，只看沿桥走到哪里，同一块板处处一样，所以不扭；风来时整体往一边让一点 */
+  float q=min(s/3.4,1.); q=q*q*(3.-2.*q); float T=uTime, gz0=(w.z-uGust.x+w.x*.25)/16., g0=exp(-gz0*gz0)*uGust.y, k=.35+.9*uAirK;
+  w.y+=q*k*(.085*sin(T*1.02-w.x*.15)+.035*sin(T*1.63+w.x*.24)); w.z+=q*(uAir.y*(.16*uAirK+.20*g0)+.07*k*sin(T*.58)); return w;
+  #endif
   float t=uTime; float a=sin(t*.9+w.x*.13+w.z*.09+ph)+.5*sin(t*2.1+w.z*.31+ph*2.);
-  w.y+=max(s-1.2,0.)*.055*sin(t*1.25+w.x*.19)*uWind; /* 只有索桥这样大的晃动才起伏 */ w.x+=a*s*.13*uWind; w.z+=cos(t*.7+w.x*.11)*s*.08*uWind; { float ls=min(s,1.3)*uAirK*(.62+.13*a); w.xz+=uAir.xy*ls; w.y-=ls*.2*uAirK; } /* 顺着风往下风处倾 */
+  w.y+=max(s-1.2,0.)*.055*sin(t*1.25+w.x*.19)*uWind; w.x+=a*s*.13*uWind; w.z+=cos(t*.7+w.x*.11)*s*.08*uWind; { float ls=min(s,1.3)*uAirK*(.62+.13*a); w.xz+=uAir.xy*ls; w.y-=ls*.2*uAirK; } /* 顺着风往下风处倾 */
   float gz=(w.z-uGust.x+w.x*.25)/11.; float gg=exp(-gz*gz)*uGust.y; w.xz+=uAir.xy*gg*s*(.42+.1*sin(t*9.+w.x*2.)); w.y-=gg*s*.10; return w; }
 `;
 /* 鸭：脖子一节一节地弯。uDuck=(转头,低头,伸长,前探) uDuck2=(摆尾,头自己的俯仰,歪头,喘息) */
@@ -359,6 +364,7 @@ export function solidMaterial() {
           for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); float h=h21(ip+g); vec2 dv=g+vec2(h,h21(ip+g+7.3))-fp; float dd=length(dv)*(.75+.6*h21(ip+g+3.1)); if(dd<bd){ b2=bd; bd=dd; hid=h; } else b2=min(b2,dd); }
           float eg=smoothstep(.02,.22,b2-bd); vec3 pcx=mix(vec3(.17,.165,.155),vec3(.34,.31,.265),hid*hid)*(.55+.45*eg)*(1.1-.5*bd); bc=mix(bc,pcx,sz*(.55+.45*eg)); }
         bc*=mix(.5,1.,smoothstep(.02,.42,hh+m2*.14));                                                       // 水线湿痕
+        bc=mix(vec3(.062,.066,.064)*(.6+.8*fbm(vec2(vW.x+vW.z,vW.y*.6))),bc,smoothstep(0.,3.,vFx.w));
       }
       #endif
       #ifdef ROCK

@@ -31,12 +31,13 @@ const waterMat = () => { if (_mat) return _mat; _mat = new THREE.ShaderMaterial(
       // 自由落体：越落越快，水团被越拉越长。q 是这团水离开崖口的时刻
       float q=t-sqrt(l+.12)*.62; x+=(vn(vec2(q*1.3,vF.w*5.+3.))-.5)*.22*f+(vn(vec2(l*.22,vF.w*3.+x*.3))-.5)*.35;
       float big=vn(vec2(x*.8,q*2.1)), rope=vn(vec2(x*2.7+big*.8,q*3.4)), str=vn(vec2(x*8.5,q*5.2+rope*2.)), fine=vn(vec2(x*27.,q*10.)), hair=vn(vec2(x*66.,q*17.));
+      /* 比像素还细的水丝取平均；镜头贴近时水帘化成柔柔一层，不一丝一丝地闪 */ vec3 V=uCamPos-vW; float dc=length(V), nr=smoothstep(12.,3.5,dc), fx=fwidth(x), fq=fwidth(q); fine=mix(fine,.5,max(smoothstep(.2,.8,27.*fx+10.*fq),.85*nr)); hair=mix(hair,.5,max(smoothstep(.2,.8,66.*fx+17.*fq),nr)); str=mix(str,.5,max(smoothstep(.3,1.,8.5*fx+5.2*fq),.5*nr));
       float den=big*.30+rope*.28+str*.20+fine*.13+hair*.09, e=abs(vF.x), thin=vF.w>1.5?.14:vF.w>.5?.07:0.;
-      float th=mix(.06,.30,smoothstep(.0,.9,f))+thin+.42*pow(e,3.); float al=smoothstep(th,th+.34,den); al*=smoothstep(1.,.74,e+(.5-rope)*.35)*smoothstep(-.02,1.1,vW.y+.6*fine); /* 落水处化进白沫里 */
+      float th=mix(.06,.30,smoothstep(.0,.9,f))+thin+.42*pow(e,3.); float al=smoothstep(th-.1*nr,th+.34+.2*nr,den)*(1.-.3*nr); al*=smoothstep(1.,.74,e+(.5-rope)*.35)*smoothstep(-.02,1.1,vW.y+.6*fine); /* 落水处化进白沫里 */
       al=mix(al,min(1.,al*.5+.55),smoothstep(.9,.0,l)*smoothstep(1.,.7,e)); al*=mix(.90,.66,f)*(vF.w>1.5?.40:vF.w>.5?.62:1.);
       // 船到水帘下：水从篷上分开，船身底下是干的
       vec2 hd=vW.xz-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); float lz=abs(dot(hd,fw)), lx=abs(dot(hd,vec2(-fw.y,fw.x))); if(uHull.w>.5) al*=1.-smoothstep(1.75,1.25,lx+.3*(rope-.5))*smoothstep(4.9,4.2,lz)*smoothstep(3.0,2.5,vW.y);
-      vec3 V=uCamPos-vW; float dc=length(V); al*=smoothstep(.7,3.2,dc); float fd=smoothstep(uFar*.84,uFar*.7,distance(vW.xz,uCamPos.xz)); if(al*fd<.01) discard;
+      al*=smoothstep(1.,5.,dc); float fd=smoothstep(uFar*.84,uFar*.7,distance(vW.xz,uCamPos.xz)); if(al*fd<.01) discard;
       vec3 wc=mix(vec3(.30,.40,.44),vec3(.90,.95,.98),smoothstep(.30,.72,den+.12*(str-.5))); float glow=.55+.45*smoothstep(.0,.55,f); vec3 col=wc*(uAmbCol*.95+uLightCol*.55*glow+uFlash*vec3(.5,.55,.7)); col+=wc*pointLights(vW,V/dc)*.7;
       gl_FragColor=vec4(applyFog(col,vW),al*fd*(uClip>.5?.8:1.)); }`.replace(/FL/g, FALL.h.toFixed(1)) }); _mat.userData.shared = true; return _mat; };
 

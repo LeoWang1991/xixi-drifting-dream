@@ -87,8 +87,8 @@ export class Years {
   }
   sing(ph, s) {
     const g = this.g, a = g.audio, n = ph.p.map((d, i) => [d, i]).filter(q => q[0] != null).slice(0, 5); if (n.length < 3) return null; const i0 = n[0][1], sd = R() < 0.5 ? -1 : 1, T = a.ctx.currentTime + 0.2, b = g.boat.pos; let H = null; for (const c of g.stream.near()) for (const i of c.items) if (i.kind === 'house' && Math.abs(i.z - (b.z - 22)) < 26) H = i;
-    if (H) { const pn = clamp((H.x - b.x) / 24, -0.75, 0.75); n.forEach(([d, i]) => a.chime(a.deg(d + 5), rr(0.03, 0.045), pn, T + (i - i0) * 0.5 + rr(0, 0.05))); a.rustle(0.05, pn, 0.9); return 'chime'; }
-    if (G.uNight.value > 0.45 || G.uSnow.value > 0.4) { n.forEach(([d, i], q) => a.inst('xiao', a.deg(((d % 7) + 7) % 7 + 4), { t: T + (i - i0) * 0.62, v: 0.055, atk: 0.18, dur: q === n.length - 1 ? 2.4 : 1, pan: sd * 0.6 })); return 'xiao'; }
+    if (H) { const pn = clamp((H.x - b.x) / 24, -0.75, 0.75); n.forEach(([d, i]) => a.chime(d < 100 ? a.deg(d + 5) : a.deg(124 + (d - 100) % 12, 1), rr(0.03, 0.045), pn, T + (i - i0) * 0.5 + rr(0, 0.05))); a.rustle(0.05, pn, 0.9); return 'chime'; }
+    if (G.uNight.value > 0.45 || G.uSnow.value > 0.4) { n.forEach(([d, i], q) => a.inst('xiao', a.deg(d < 100 ? ((d % 7) + 7) % 7 + 4 : 124 + (d - 100) % 12), { t: T + (i - i0) * 0.62, v: 0.055, atk: 0.18, dur: q === n.length - 1 ? 2.4 : 1, pan: sd * 0.6 })); return 'xiao'; }
     const id = pick(['thrush_1', 'thrush_2']), m0 = a.deg(n[0][0]); n.slice(0, 4).forEach(([d, i]) => a.slice(id, { off: 0.2, dur: 0.34, v: 0.05, rate: clamp(Math.pow(2, (a.deg(d) - m0) / 12), 0.6, 1.7), t: T + (i - i0) * 0.4, pan: sd * 0.6, lp: 6000, out: a.sfx })); return 'bird';
   }
 

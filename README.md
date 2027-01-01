@@ -16,10 +16,10 @@
 |---|---|
 | ![开场](docs/ui-title.jpg)<br>**顺水行船**<br>放手，船自己慢慢往前走；按住水面或用方向键，就由你来开。十处风景首尾相接，一圈约十四分钟。 | ![碰响水灯](docs/moonlit-reeds.jpg)<br>**万物有声**<br>水灯、荷叶、桃花、芦苇、星星，碰到就响，各有音色。连着碰出四个音以上，会折成一只纸船，到星湖时再唱给你听。 |
 | ![同游](docs/ui-together.jpg)<br>**同 · 和朋友同游**<br>把一条链接发给朋友，两只船就在同一段河上，看同一片天。不用打字：你抚琴，那边听得见；碰一下朋友船上的灯，那边也会亮。最多四只船。 | ![长卷](docs/ui-scroll.jpg)<br>**卷 · 一圈成一卷**<br>一路经过的地方各留一幅，记着当时的节气、时辰和天气，接成一幅从右往左展开的长卷，可以收藏或寄给朋友。 |
-| ![静坐](docs/ui-sit.jpg)<br>**坐 · 静坐**<br>跟着圆环吸、住、呼，三分、五分或十分钟。也可以选「伴睡」二十或四十分钟：画面渐暗，声音渐轻，最后只剩雨声。「只听一圈」关掉画面，光听这条河；「一炷香」在船尾燃二十五分钟，燃完一声钟。船也跟着你的呼吸走。 | ![抚琴](docs/ui-zither.jpg)<br>**琴 · 抚琴**<br>十根弦铺在水面前，点或划都行，同一根弦越往右音越高。夜里弹一句，远处偶尔有箫声应你。 |
+| ![静坐](docs/ui-sit.jpg)<br>**坐 · 静坐**<br>跟着圆环吸、住、呼，三分、五分或十分钟。也可以选「伴睡」二十或四十分钟：画面渐暗，声音渐轻，最后只剩雨声。「只听一圈」关掉画面，光听这条河；「一炷香」在船尾燃二十五分钟，燃完一声钟。船也跟着你的呼吸走。 | ![抚琴](docs/ui-zither.jpg)<br>**琴 · 抚琴**<br>五根弦，每根从左到右是完整的一组七声，中间带半音，越靠上的弦越高。光点只落在音位上，亮在哪里就响哪个音；横着滑，一格一格地走。键盘上 1–7 也是七声。夜里弹一句，远处偶尔有箫声应你。 |
 | ![拓印](docs/ui-print.jpg)<br>**拓 · 拓印**<br>把眼前这一刻拓成一张明信片，底下写着此处的地名、节气、时辰和天气，盖一方红印。可以存下来，手机上也能直接寄给朋友。 | ![去别处](docs/ui-places.jpg)<br>**游 · 去别处**<br>十处风景随时去。雨、水、风、虫鸟、琴五种声音各有滑块，可以调成自己的白噪音。 |
 | ![靠岸](docs/ui-moor.jpg)<br>**靠岸**<br>沿途八处渡口：桃溪、竹林、荷塘水榭、月下、水镇茶楼、枫山寺、雪岭古寺、星湖。停下来听雨、听钟、看人来人往。 | ![煮茶](docs/ui-tea.jpg)<br>**煮茶**<br>点船尾的小炉子，听水声从细到沸，再倒一杯。 |
-| ![漂流瓶](docs/ui-bottle.jpg)<br>**漂流瓶**<br>抚琴之后把那一段放进瓶里漂走，别处的人会捞到。只有声音，没有名字，也没有文字。 | ![写信](docs/ui-letter.jpg)<br>**信 · 纸船里的信**<br>写几句放进河里；水上系红绳的纸船里，是别人写的，读了可以回信，对方下次来就会收到。名字从《诗经》和古诗词里来，可以改，也可以不署名。信和瓶子合起来每人最多三只在漂，有人捞起就空出一只。 |
+| ![漂流竹筒](docs/ui-bottle.jpg)<br>**漂流竹筒**<br>抚琴之后把那一段封进竹筒，系上红绳漂走，别处的人会捞到。只有声音，没有名字，也没有文字。 | ![写信](docs/ui-letter.jpg)<br>**信 · 纸船里的信**<br>写几句放进河里；水上系红绳的纸船里，是别人写的，读了可以回信，对方下次来就会收到。名字从《诗经》和古诗词里来，可以改，也可以不署名。信和竹筒合起来每人最多三只在漂，有人捞起就空出一只。 |
 | ![录一小段](docs/water-town.jpg)<br>**录 · 录一小段**<br>把眼前十五秒连声音存成视频。 | ![瀑布](docs/waterfall.jpg)<br>**枫山瀑布**<br>还没见着，先听见水声。水帘后面，好像有光。划过去，沿着山腹里的水道走，从另一头的崖口出来，对岸就是雪岭古寺。 |
 
 **放手时**：镜头会随景慢慢变，进竹廊抬眼看竹梢，过桥洞贴近水面，到星湖退得很远；十来秒不碰，界面也淡去，一碰就回来。几处热闹之间留着一段空水，只有雾和远山，琴声也停下。
@@ -122,9 +122,9 @@
 
 ## 协议
 
-代码、画面和文档采用 [CC BY 4.0](LICENSE)：可以自由分享、修改和商用，只需署名、注明出处，改动过的请说明。可以这样写：
+代码、画面和文档采用 [CC BY-NC 4.0](LICENSE)：可以分享和修改，需署名、注明出处，改动过的请说明；不可商用。可以这样写：
 
-> 《游船清梦 / Drifting Dream》，作者 caozenx，https://github.com/caozenx/drifting-dream ，CC BY 4.0
+> 《游船清梦 / Drifting Dream》，作者 caozenx，https://github.com/caozenx/drifting-dream ，CC BY-NC 4.0
 
 录音、字体和 three.js 不在此列，仍按各自原来的协议，见 [NOTICE.md](NOTICE.md)。
 
@@ -140,7 +140,7 @@ npm run fonts    # 改过任何中文后要先跑，字体只内嵌了用到的�
 npm run build    # 生成 dist/index.html
 ```
 
-河的走向在 `src/world/river.js`，分段加载在 `src/world/stream.js`，沿途遇见的事在 `src/game/journey.js`，什么东西发什么声在 `src/game/touch.js`，仙鹤和天鹅在 `src/game/fowl.js`，渔翁和鸬鹚在 `src/game/fisher.js`，同游在 `src/game/together.js`，长卷在 `src/game/scroll.js`，鸭、龟、蛙、鱼群、雪豹、烟花在 `src/game/wild.js`，沿岸的路、人家、山亭和古寺在 `src/world/shore.js`，猫在 `src/world/cat.js`，时辰与节令在 `src/game/almanac.js`，河的记性在 `src/game/memory.js`，靠岸、煮茶、水下、伴睡在 `src/game/moments.js`，漂流瓶在 `src/game/bottle.js`，信在 `src/game/letter.js`，船票在 `src/game/post.js`，木构件在 `src/world/timber.js`，渡口在 `src/world/landings.js`，瀑布在 `src/world/fall.js`，雾、香、猫的盒子、学会的琴声在 `src/game/years.js`，远处的船灯在 `src/game/company.js`（服务端都在 `server/bottles.py`），节气在 `src/game/terms.js` 和 `src/game/seasons.js`，院里的人在 `src/world/dwell.js`，瀑布后面在 `src/game/cave.js`，天色与天气在 `src/game/env.js`，声音在 `src/audio/audio.js`。地址后加 `?s=1345` 可直接到河上某处（0–2400），加 `?now=2026-12-31T23:59` 可假装是某个时刻。
+河的走向在 `src/world/river.js`，分段加载在 `src/world/stream.js`，沿途遇见的事在 `src/game/journey.js`，什么东西发什么声在 `src/game/touch.js`，仙鹤和天鹅在 `src/game/fowl.js`，渔翁和鸬鹚在 `src/game/fisher.js`，同游在 `src/game/together.js`，长卷在 `src/game/scroll.js`，鸭、龟、蛙、鱼群、雪豹、烟花在 `src/game/wild.js`，沿岸的路、人家、山亭和古寺在 `src/world/shore.js`，猫在 `src/world/cat.js`，时辰与节令在 `src/game/almanac.js`，河的记性在 `src/game/memory.js`，靠岸、煮茶、水下、伴睡在 `src/game/moments.js`，漂流竹筒在 `src/game/bottle.js`，信在 `src/game/letter.js`，船票在 `src/game/post.js`，木构件在 `src/world/timber.js`，渡口在 `src/world/landings.js`，瀑布在 `src/world/fall.js`，雾、香、猫的盒子、学会的琴声在 `src/game/years.js`，远处的船灯在 `src/game/company.js`（服务端都在 `server/bottles.py`），节气在 `src/game/terms.js` 和 `src/game/seasons.js`，院里的人在 `src/world/dwell.js`，瀑布后面在 `src/game/cave.js`，天色与天气在 `src/game/env.js`，声音在 `src/audio/audio.js`。地址后加 `?s=1345` 可直接到河上某处（0–2400），加 `?now=2026-12-31T23:59` 可假装是某个时刻。
 
 测试用本机 Chrome；除 `real` 和 `long` 外都要先 `npm run dev`：
 
@@ -152,14 +152,14 @@ npm run build    # 生成 dist/index.html
 - `node tests/tiers.mjs <s> <时辰>`、`node tests/adapt.mjs`：流畅档每一档省多少、什么时候换档
 - `node tests/new.mjs desk|phone`：时辰、记性、靠岸、煮茶、水下、伴睡
 - `node tests/grot.mjs`、`node tests/cave2.mjs`、`node tests/cave3.mjs`、`node tests/season.mjs`、`node tests/dwell.mjs`：瀑布后面、节气与明信片、院里的人
-- `node tests/bottle.mjs`、`node tests/pwa.mjs`：漂流瓶；断网打开与录像（先 `npm run build:web`）
+- `node tests/bottle.mjs`、`node tests/pwa.mjs`：漂流竹筒；断网打开与录像（先 `npm run build:web`）
 - `node tests/tog.mjs`、`node tests/scroll.mjs [phone]`、`node tests/fisher.mjs`：两只船同游；长卷；渔翁与鸬鹚（同游先 `npm run build:web`）
 
 ## 上线
 
 在项目根目录建一个 `.deploy`（不进仓库），写上 `HOST=用户@服务器`、`ROOT=网站目录`、`SITE=网址`，然后运行 `npm run deploy`，只会更新 `ROOT` 这个目录。
 
-瓶子和信要一个很小的服务：`server/bottles.py`（只用 Python 标准库和 SQLite）配 `server/boat-bottles.service`，Caddy 的写法见 `server/boat.caddy`。它存音符、信和署名，以及船票的散列，不存来访地址；同游的船位和琴音只在内存里，人散就没了。没有它，游戏照常，只是没有瓶子和信。旁边要自己放一份 `words.txt` 词表（分 `[zh]`、`[en]` 等段），仓库里不带。
+竹筒和信要一个很小的服务：`server/bottles.py`（只用 Python 标准库和 SQLite）配 `server/boat-bottles.service`，Caddy 的写法见 `server/boat.caddy`。它存音符、信和署名，以及船票的散列，不存来访地址；同游的船位和琴音只在内存里，人散就没了。没有它，游戏照常，只是没有竹筒和信。旁边要自己放一份 `words.txt` 词表（分 `[zh]`、`[en]` 等段），仓库里不带。
 
 在服务器上（先设好 `STATE_DIRECTORY`）：`bottles.py list [词]` 看信，`drop 编号` 撤信。
 

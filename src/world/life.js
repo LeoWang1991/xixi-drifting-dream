@@ -37,20 +37,27 @@ export class Mist {
 export class Drift {
   constructor(kind, count, o = {}) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const s = new Float32Array(count * 4), r = rng(o.seed || 7); for (let i = 0; i < count * 4; i++) s[i] = r(); g.setAttribute('aS', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;
-    const K = { petal: 0, leaf: 1, snow: 2, fly: 3, dust: 4 }[kind];
-    this.u = { ...G, uBox: { value: V3(...(o.box || [70, 26, 70])) }, uAmt: { value: o.amt ?? 1 }, uFall: { value: o.fall ?? 0.6 }, uC1: { value: C(o.c1 || '#ffffff') }, uC2: { value: C(o.c2 || o.c1 || '#ffffff') }, uSize: { value: o.size || 0.14 }, uT: { value: 0 }, uGo: { value: new THREE.Vector2(0, 0) }, uCen: { value: V3() } };
+    const K = { fall: 0, snow: 2, fly: 3, dust: 4 }[kind];
+    this.u = { ...G, uBox: { value: V3(...(o.box || [70, 26, 70])) }, uAmt: { value: o.amt ?? 1 }, uFall: { value: o.fall ?? 0.6 }, uC1: { value: C(o.c1 || '#ffffff') }, uC2: { value: C(o.c2 || o.c1 || '#ffffff') }, uSize: { value: o.size || 0.14 }, uT: { value: 0 }, uGo: { value: new THREE.Vector2(0, 0) }, uCen: { value: V3() }, uForm: { value: new THREE.Vector4(1, 1, 0, 0) }, uWay: { value: new THREE.Vector4(1, 1, 1, 0) }, uC3: { value: C('#6f9a48') } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: K >= 3 ? THREE.AdditiveBlending : THREE.NormalBlending, defines: { K }, vertexShader: COMMON + /* glsl */`
-      attribute vec4 aS; uniform vec3 uBox,uCen; uniform float uSize,uT,uAmt,uFall; uniform vec2 uGo; varying vec2 vUv; varying float vA,vR; varying vec3 vW,vN;
+      attribute vec4 aS; uniform vec3 uBox,uCen; uniform float uSize,uT,uAmt,uFall; uniform vec2 uGo; uniform vec4 uForm,uWay; varying vec2 vUv; varying float vA,vR; varying vec3 vW,vN;
       void main(){ vUv=uv; vR=aS.w; float t=uT; vec3 b=uBox;
         vec3 p=aS.xyz*b; p.y-=t*uFall*(.6+.8*aS.w); p.xz+=uGo*(.6+.8*aS.z);
+        #if K==0
+        /* 摆得多宽、晃得多快，各种叶子不一样 */ p.x+=sin(t*.7*uWay.y+aS.w*30.)*uWay.x; p.z+=cos(t*.6*uWay.y+aS.x*30.)*uWay.x; p.y+=sin(t*1.4*uWay.y+aS.w*30.)*.22*uWay.x;
+        #else
         p.x+=sin(t*.7+aS.w*30.)*.9; p.z+=cos(t*.6+aS.x*30.)*.9;
+        #endif
         #if K==3
         p=aS.xyz*b; p.xz+=uGo*.3; p+=vec3(sin(t*.5+aS.w*40.)*2.,sin(t*.8+aS.x*30.)*.7,cos(t*.43+aS.y*40.)*2.);
         #endif
         vec3 c=uCen; p.xz=mod(p.xz-c.xz+b.xz*.5,b.xz)-b.xz*.5+c.xz; p.y=mod(p.y,b.y);
-        vW=p; float on=step(aS.z,uAmt); float ed=length((p.xz-c.xz)/b.xz*2.); vA=on*smoothstep(1.,.75,ed)*smoothstep(b.y,b.y*.85,p.y)*smoothstep(0.,.25,p.y);
-        #if K<2
-        float a1=t*(1.+aS.x*2.)+aS.w*60., a2=t*(.8+aS.y)+aS.x*50.; vec3 X=vec3(cos(a1),sin(a2)*.5,sin(a1)); X=normalize(X); vec3 Y=normalize(cross(X,vec3(sin(a2),cos(a1)*.6,cos(a2)))); vN=normalize(cross(X,Y)); vec3 w=p+(X*position.x+Y*position.y)*uSize*(.7+.6*aS.w); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+        vW=p; float on=smoothstep(0.,.1,uAmt-aS.z); float ed=length((p.xz-c.xz)/b.xz*2.); vA=on*smoothstep(1.,.75,ed)*smoothstep(b.y,b.y*.85,p.y)*smoothstep(0.,.25,p.y);
+        #if K==0
+        float a1=t*(1.+aS.x*2.)*uWay.z+aS.w*60., a2=t*(.8+aS.y)*uWay.z+aS.x*50.; vec3 X,Y;
+        if(uWay.w>.5){ /* 细长的叶子：叶身近乎平躺着打旋，绕着长轴翻 */ float tl=sin(a2*.7)*.45; Y=vec3(cos(a1*.45)*cos(tl),sin(tl),sin(a1*.45)*cos(tl)); vec3 S=normalize(cross(Y,vec3(0.,1.,0.))); vec3 U=cross(S,Y); float ro=a1*1.6; X=S*cos(ro)+U*sin(ro); }
+        else { X=normalize(vec3(cos(a1),sin(a2)*.5,sin(a1))); Y=normalize(cross(X,vec3(sin(a2),cos(a1)*.6,cos(a2)))); }
+        vN=normalize(cross(X,Y)); vec2 fm=aS.y<uForm.w?vec2(.34,1.5):uForm.xy; vR=aS.y<uForm.w?2.:aS.w; vec3 w=p+(X*position.x*fm.x+Y*position.y*fm.y)*uSize*(.7+.6*aS.w); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
         #else
         vN=vec3(0.,1.,0.); vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=position.xy*uSize*(.6+.8*aS.w); gl_Position=projectionMatrix*mv;
         #if K==3
@@ -59,19 +66,23 @@ export class Drift {
         #endif
         vA*=smoothstep(1.2,5.,distance(p,uCamPos)); }`,
       fragmentShader: COMMON + /* glsl */`
-      varying vec2 vUv; varying float vA,vR; varying vec3 vW,vN; uniform vec3 uC1,uC2;
+      varying vec2 vUv; varying float vA,vR; varying vec3 vW,vN; uniform vec3 uC1,uC2,uC3; uniform vec4 uForm;
       void main(){ if(vA<.01||(uClip>.5&&vW.y<0.)) discard; vec2 p=vUv*2.-1.; vec3 c=mix(uC1,uC2,vR);
         #if K==0
-        float d=length(p*vec2(1.5,1.))-.9+.35*p.y*abs(p.x)*2.; if(d>0.) discard; c=c*(uAmbCol+uLightCol*(.5+.5*abs(dot(vN,uLightDir))))+c*pointLights(vW,vN)+c*.12; gl_FragColor=vec4(applyFog(c,vW),vA);
-        #elif K==1
-        float a=atan(p.y,p.x); float r=length(p); if(r>.42+.5*pow(abs(cos(a*2.5)),1.3)) discard; c=c*(uAmbCol+uLightCol*(.5+.5*abs(dot(vN,uLightDir))))+c*pointLights(vW,vN)*1.5; gl_FragColor=vec4(applyFog(c,vW),vA);
+        float k=uForm.z,a=1.,g=0.; if(vR>1.5){ k=1.; c=uC3; }
+        if(k<.5){ /* 花瓣：下窄上圆，瓣尖一个小缺口，根上深一点 */ float y=p.y*.5+.5,wd=.92*pow(max(y,0.),.62)*sqrt(max(0.,1.-pow(y,5.))); float cut=.13*smoothstep(.3,0.,abs(p.x)); if(abs(p.x)>wd||y>1.-cut) discard; c=mix(c*vec3(.96,.72,.78),c,smoothstep(0.,.55,y)); g=.14; }
+        else if(k<1.5){ /* 长叶：两头尖，靠柄处略宽，中间一道脉 */ float y=p.y*.5+.5,wd=1.5*pow(y,.55)*pow(max(0.,1.-y),.8); if(abs(p.x)>wd) discard; c*=1.-.22*smoothstep(.16,0.,abs(p.x)); g=.08; }
+        else if(k<2.5){ /* 枫叶：五裂，带一根细柄 */ vec2 q=vec2(p.x,p.y+.18); float r=length(q),an=atan(q.x,q.y),n=clamp(floor(an/.78+.5),-2.,2.),tr=max(0.,1.-abs(an-n*.78)/.39); /* 五个尖裂片，中间最长；边上带一点细齿 */ float e=.3+(abs(n)>1.5?.3:abs(n)>.5?.56:.78)*pow(tr,1.35)+.035*abs(fract(r*7.)-.5)*step(.35,r); bool st=abs(p.x)<.035&&p.y<-.2&&p.y>-.98; if((r>e||abs(an)>1.95&&r>.2)&&!st) discard; c*=.88+.24*smoothstep(.1,.8,r); }
+        else if(k<3.5){ /* 芦花：一小团绒 */ float r=length(p),an=atan(p.y,p.x); a=smoothstep(1.,.1,r)*(.55+.45*abs(sin(an*5.+vR*20.))); a*=.8; g=.1; }
+        else { /* 荷瓣：舟形，宽而凹，瓣尖粉、瓣根白 */ float y=p.y*.5+.5,wd=1.9*pow(y,.6)*pow(max(0.,1.-y),.5); if(abs(p.x)>wd*.62) discard; c=mix(vec3(1.,.95,.9),c,smoothstep(.15,.95,y))*(.86+.2*abs(p.x)); g=.14; }
+        c=c*(uAmbCol+uLightCol*(.5+.5*abs(dot(vN,uLightDir))))+c*pointLights(vW,vN)*1.2+c*g; gl_FragColor=vec4(applyFog(c,vW),vA*a);
         #elif K==2
         float d=1.-length(p); if(d<0.) discard; gl_FragColor=vec4(c,smoothstep(0.,.55,d)*vA);
         #else
         float d=max(0.,1.-length(p)); d=d*d*d; gl_FragColor=vec4(c*d*vA*3.,1.);
         #endif
       }` });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1); this.time = 50; this.speed = 1; this.fl = Math.hypot(...(o.flow || [0.5, 0.2]));
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1); this.time = 50; this.speed = 1; this.n = count; this.fl = Math.hypot(...(o.flow || [0.5, 0.2]));
   }
   update(dt, cen) { this.time += dt * this.speed; { const A = G.uAir.value, k = this.fl * dt * this.speed * (0.45 + 2.6 * G.uAirK.value); this.u.uGo.value.x += A.x * k; this.u.uGo.value.y += A.y * k; } this.u.uT.value = this.time; this.u.uCen.value.copy(cen); }
 }
@@ -86,7 +97,7 @@ export class Birds {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1)); g.setIndex(idx);
     this.A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.D = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.A.setUsage(THREE.DynamicDrawUsage); this.D.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.A); g.setAttribute('iD', this.D); g.instanceCount = n;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uE: { value: emis } }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`attribute vec4 iA,iD; attribute float aW; varying vec3 vW,vC; varying float vS,vQ;
-      void main(){ vC=color; float f=iD.w; vQ=f; vec3 p=position*iA.w; float open=clamp(f*3.,0.,1.); float a=sin(iD.w>.0?uTime*7.*(.8+f*.4)+iA.x:0.)*.75*open; float ww=abs(aW); p.y+=sin(a)*ww*iA.w+max(ww-.6,0.)*cos(uTime*7.+iA.x)*.3*open*iA.w; p.x=mix(sign(aW)*.09*iA.w*step(.01,ww)+position.x*iA.w*(1.-step(.01,ww)),p.x*cos(a),open); if(open<.5&&ww>.01) p.z+=ww*.35*iA.w;
+      void main(){ vC=color; float f=iD.w; vQ=f; vec3 p=position*iA.w; float open=clamp(f*3.,0.,1.); float fz=uTime*7.*(.8+f*.4)+iA.x, a=(sin(fz)*.46+.04)*open, a2=(sin(fz-.9)*.62-.06)*open; float ww=abs(aW); p.y+=(sin(a)*min(ww,.6)+sin(a2)*max(ww-.6,0.))*iA.w; p.z+=max(ww-.5,0.)*(.18+.14*cos(fz))*open*iA.w; p.x=mix(sign(aW)*.09*iA.w*step(.01,ww)+position.x*iA.w*(1.-step(.01,ww)),p.x*cos(a),open); if(open<.5&&ww>.01) p.z+=ww*.35*iA.w;
         vec3 F=normalize(iD.xyz+vec3(0.,0.,1e-4)); vec3 R=normalize(cross(vec3(0.,1.,0.),F)); vec3 U=cross(F,R); vec3 w=iA.xyz+R*p.x+U*p.y-F*p.z; vW=w; vS=.75+.25*cos(a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: COMMON + FADE + `uniform float uE; varying vec3 vW,vC; varying float vS,vQ; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=smoothstep(1.5,4.5,distance(vW,uCamPos))) discard; if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard; vec3 c=vC*(uAmbCol*.8+uLightCol*.7)*vS+vC*uE+vC*pointLights(vW,vec3(0.,1.,0.)); gl_FragColor=vec4(applyFog(c,vW),1.); }` }));
     this.mesh.frustumCulled = false; this.n = n; this.size = size; this.b = Array.from({ length: n }, () => ({ p: V3(0, -50, 0), v: V3(0, 0, 1), f: 0, mode: 'off', t: 0, s: size, ph: Math.random() * TAU }));
