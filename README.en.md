@@ -75,6 +75,10 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 ## Places
 
+![Sky lanterns](docs/sky-lanterns.jpg)
+
+**Sky lanterns**: now and then a few rise over the water town at night, in white xuan paper with cursive calligraphy, warm yellow paper, ink-painted bamboo or plum, or pale vermilion bearing the word "wish". Tap one and it floats up a little faster.
+
 | | |
 |---|---|
 | ![Morning mist](docs/morning-mist.jpg)<br>Morning mist | ![Sunset by the willows](docs/sunset.jpg)<br>Sunset by the willows |
@@ -87,7 +91,7 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 **The great snow mountain**: at the end of Snow Ridge, a dozen hot springs spill down the foot of the mountain from pool to pool, steaming. Sloping wooden walkways lead up to the bridge towers, and the bamboo rope bridge sways a little in the wind.
 
-**Rain, wind, snow and mist come in different strengths**: a drizzle only dots the water, a downpour hides the far bank; light snow leaves a thin layer, and only a long fall builds up. They rise, surge, ease and fade. The wind has a direction of its own that turns slowly, and rain, snowflakes, bamboo, smoke and lanterns all lean with it.
+**Rain, wind, snow and mist come in different strengths**: a drizzle only dots the water, a downpour hides the far bank; light snow leaves a thin layer, and only a long fall builds up. The boat and the people show it too: a few flakes in light snow, a full cover on the canopy, hat and shoulders in heavy snow; dark patches in a drizzle, soaked and gleaming wood in a downpour, drying slowly afterwards. They rise, surge, ease and fade. The wind has a direction of its own that turns slowly, and rain, snowflakes, bamboo, smoke and lanterns all lean with it.
 
 **People on the banks have their own business**: an angler, monks, a woodcutter, a lotus picker, a night watchman, a reader. They open umbrellas or put on straw capes in the rain, carry lanterns after dark, wear cloaks in the snow, and head home when the day is done. Cranes and swans are wary of the boat: they look up first, then move aside, and only run and take off, or skim away across the water, when you come too close.
 
@@ -112,6 +116,8 @@ Let go and the boat finds its own way down the river. Space stops it. The menu a
 Graphics are generated in real time with Three.js and hand-written shaders; models and textures are built in code.
 
 ## Run it yourself
+
+Before changing anything, by hand or with an AI assistant, read [AGENTS.md](AGENTS.md) (in Chinese): mood and beauty first, 60 fps in every scene, and look up real references before adding people, animals or plants.
 
 ```
 npm install

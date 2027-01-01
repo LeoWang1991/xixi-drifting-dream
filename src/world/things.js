@@ -82,9 +82,6 @@ export class Floats {
   }
 }
 
-/* ———————— 孔明灯 ———————— */
-export function skyLanternGeo() { const b = new GeoBuilder(), g = lathe([[0.34, -0.5], [0.44, -0.2], [0.5, 0.15], [0.47, 0.42], [0.3, 0.58], [0, 0.62]], 16); b.add(g, mat(), C('#ff9a48'), { emis: 1.15, stroke: 0, snow: 0 }); const g2 = b.build(), P = g2.attributes.position, K = g2.attributes.color; for (let i = 0; i < P.count; i++) { const k = smooth(0.7, -0.5, P.getY(i)); K.setXYZ(i, 0.8 + 0.3 * k, 0.2 + 0.36 * k, 0.03 + 0.12 * k * k); } return g2; }
-
 /* ———————— 不请自来的 ———————— */
 const M = () => solidMaterial();
 /** 伞面的字：游戏自带的行草字库写在一张透明底的图上，字体到了再落墨 */
