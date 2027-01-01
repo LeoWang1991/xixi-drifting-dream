@@ -7,7 +7,7 @@ const FILES = import.meta.glob('./pack/*.mp3', { eager: true, query: '?inline', 
  * 声音：全部来自真实录音。
  *   乐器 —— 筝（越南箏 Đàn tranh）、竖琴、木笛（当远处的箫）、手钟、管钟
  *   自然 —— 湖岸拍水、溪、林中风与鸟、雨、檐滴、蛙、蟋蟀、蝉、雷、鹤、鸮、水花、踩叶声
- * 唯一的合成音是极轻的低频（水下的大鱼）与环境混响。
+ * 唯一的合成音是猫的呼噜与环境混响。
  * 所有音高都落在当地的五声音阶里；调式随河流的位置渐渐变化，在换和弦的缝隙里切换，听不出接缝。
  */
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -154,8 +154,6 @@ export class Audio {
   bell(v = 0.5, pan = 0) { if (!this.on) return; const o = { out: this.sfx, pan }; const b = this.B.deep_C3; if (b) this._play(b, { v: v * 0.6, rate: 0.42, ...o, lp: 1500 }); this.shot('gong', { v: v * 0.55, rate: 0.62, lp: 900, ...o }); }
   thunder(v = 0.5, far = 0.5, pan = 0) { this.shot(far > 0.5 ? 'thunder_2' : 'thunder_1', { v, pan, rate: 0.8 + Math.random() * 0.3, lp: 2600 - far * 1900, out: this.sfx }); }
   purr() { if (!this.on) return; const c = this.ctx, t = c.currentTime, b = this._hiss(); for (let k = 0; k < 4; k++) { const s = t + k * 0.95, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), e = c.createGain(); n.buffer = b; f.type = 'lowpass'; f.frequency.value = 240; l.frequency.value = k % 2 ? 23 : 26; lg.gain.value = 0.5; g.gain.value = 0.5; l.connect(lg).connect(g.gain); e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(0.3, s + 0.25); e.gain.linearRampToValueAtTime(0, s + 0.88); n.connect(f).connect(g).connect(e).connect(this.dry); n.start(s); l.start(s); n.stop(s + 0.9); l.stop(s + 0.9); } }
-  /** 水下的大鱼：很低、很远 */
-  deepSong(v = 0.1) { if (!this.on) return; const c = this.ctx, t = c.currentTime; for (const [f0, f1, f2, s, d] of [[92, 138, 110, 0, 5], [184, 247, 175, 1.3, 4.4], [69, 92, 62, 4, 6]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t + s); o.frequency.exponentialRampToValueAtTime(f1, t + s + d * 0.45); o.frequency.exponentialRampToValueAtTime(f2, t + s + d); g.gain.setValueAtTime(0, t + s); g.gain.linearRampToValueAtTime(v, t + s + d * 0.35); g.gain.linearRampToValueAtTime(0, t + s + d); o.connect(g).connect(this.sfx); o.start(t + s); o.stop(t + s + d); } }
 
   // —— 环境：由河的位置决定，每半秒缓缓靠拢 ——
   setAmb(p) { this.ambP = p; }

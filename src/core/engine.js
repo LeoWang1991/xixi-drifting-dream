@@ -145,12 +145,12 @@ export class Engine {
     r.info.reset();
     for (const f of this.preRender) f(this);
     cam.updateMatrixWorld();
-    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06, under = G.uUnder.value > 0.5; if (doRefl && !under) q.set(E);
+    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06; if (doRefl) q.set(E);
     if (this.wantShadow > 0.01 && (n === 0 || (n & 1) && (n >> 1) % (this.tier ? this.shadowEvery : this.shadowEvery - 1) === 0)) this.renderShadow(); G.uShB.value.z = (this.shYaw ?? G.uHull.value.z) - G.uHull.value.z; G.uShA.value = this.wantShadow; G.tShadow.value = this.wantShadow > 0.01 ? this.shRT.depthTexture : this.blank;
     { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); G.uFwd = f.z; const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
     { /* 由屏幕位置和深度直接得出那一点有多高 */ const M = cam.matrixWorld.elements, pr = cam.projectionMatrix.elements; this.post.uCam.value.set(M[1] / pr[0], M[5] / pr[5], -M[9] + M[1] * pr[8] / pr[0] + M[5] * pr[9] / pr[5], M[13]); }
     // —— 倒影 ——
-    if (doRefl && !under) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
+    if (doRefl) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
     const R = new THREE.Matrix4().makeScale(1, -1, 1);
     m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
     m.matrixWorld.copy(R).multiply(cam.matrixWorld);

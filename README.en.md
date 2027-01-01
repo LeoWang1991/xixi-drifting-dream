@@ -15,7 +15,7 @@ Works on desktop and mobile. Headphones recommended.
 | | |
 |---|---|
 | ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
-| ![Drift together](docs/ui-together.jpg)<br>**Together**<br>Send a friend a link and your boats share the same stretch of river, under the same sky. No typing: play the zither and they hear it; tap the lamp on their boat and theirs glows too. Up to four boats. | ![Scroll](docs/ui-scroll.jpg)<br>**Scroll**<br>Each place leaves a picture as you pass, marked with the solar term, hour and weather. They join into one handscroll that unrolls from right to left, to keep or send to a friend. |
+| ![Drift together](docs/ui-together.jpg)<br>**Together**<br>Send a friend a link and your boats share the same stretch of river, under the same sky. No typing: play the zither and they hear it; tap the lamp on their boat and theirs glows too. Up to four boats. | ![Scroll](docs/ui-scroll.jpg)<br>**Scroll**<br>After a full lap, Scroll appears inside Print. Each place leaves a picture as you pass, marked with the solar term, hour and weather. They join into one handscroll that unrolls from right to left, to keep or send to a friend. |
 | ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. Or choose Sleep for 20 or 40 minutes: the picture dims and the sound thins out until only rain is left. “Just listen” turns the picture off for one full lap; “Incense” burns at the stern for 25 minutes, then a bell. The boat breathes with you. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Four strings, each a full octave from left to right with the semitones in between; upper strings sound higher. The light only rests on real notes, and sliding steps through them one by one. Point at a string and press 1–7 for its seven notes; hold Shift to go up a semitone. At night, a distant flute sometimes answers. |
 | ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Turn the view into a postcard: the place, the solar term, the hour and the weather, with a red seal. Save it, or share it straight from your phone. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
 | ![Mooring](docs/ui-moor.jpg)<br>**Moor**<br>Eight landings along the way: Peach Creek, the bamboo, the lotus pavilion, moonlit reeds, the teahouse, the maple temple, the snow temple and Star Lake. Pull in and stay a while. | ![Tea](docs/ui-tea.jpg)<br>**Make tea**<br>Tap the little stove at the stern, listen to the water come to the boil, then pour. |
@@ -43,7 +43,7 @@ Deeper in come a hall draped in flowstone, an underground sky of glow-worms, and
 
 **Add it to your home screen**: on iPhone use Safari's Share, then Add to Home Screen; on Android use Add to home screen in Places. It opens full screen, and works offline once the sounds have been saved.
 
-Hold the water beside the boat and the camera sinks below the surface. Leave it alone and the camera slowly breathes.
+Hold the boat and the camera rises to look straight down on the river; “Look down” under Sit does the same. Leave it alone and the camera slowly breathes.
 
 **The river remembers you**: lamps you lit stay lit on the next lap, and paper boats you folded wait at the bank. It knows the time too: mist in the morning, moonlight late at night, and something different on the winter solstice, Mid-Autumn and New Year's Eve.
 
@@ -73,6 +73,14 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 **It eases off by itself**: when a phone gets hot or slow, distant detail is dropped step by step, and comes back once things recover.
 
+![Phases of the moon](docs/moon-phases.jpg)
+
+**The moon waxes and wanes**: it follows one slow arc each night, fuller night by night and then thinner. When it is thin, the stars shine brighter.
+
+**No two trees alike**: willow, peach, maple and pine differ in height, lean and density. Willow strands sway in the breeze and stream sideways in a strong wind.
+
+![Willows by the pavilion](docs/willow-pavilion.jpg)
+
 ## Places
 
 ![Sky lanterns](docs/sky-lanterns.jpg)
@@ -86,6 +94,10 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 | ![Water town](docs/water-town.jpg)<br>Water town | ![Maple hills](docs/maple-hills.jpg)<br>Maple hills |
 
 ![Snow ridge](docs/snow-ridge.jpg)
+
+![The Taoist temple below the snow mountain](docs/daoist.jpg)
+
+**Temples**: the two Buddhist temples follow Tang dynasty timber halls, with bracket sets, owl-tail ridge ends and lattice windows. A Taoist temple stands below the great snow mountain, with a gateway, an octagonal pavilion and stone terraces.
 
 ![The great snow mountain and its hot springs](docs/snow-mountain.jpg)
 

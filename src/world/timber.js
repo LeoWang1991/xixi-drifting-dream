@@ -81,14 +81,14 @@ export function gable(b, { x = 0, z = 0, y, w, d, rise, c, eave = 0.7, ridge = t
 }
 
 /** 攒尖/庑殿：n 边。rd 为正脊占面阔的比例（只在四边时用），檐角高高扬起 */
-export function hip(b, { w, d = w, h, y, x = 0, z = 0, curl = 0.5, c = '#363c44', n = 4, rd = 0, wood = '#80583a', lite = false, pitch = 0.36, tip = true }) {
+export function hip(b, { w, d = w, h, y, x = 0, z = 0, curl = 0.5, c = '#363c44', n = 4, rd = 0, wood = '#80583a', lite = false, pitch = 0.36, tip = true, chi = false }) {
   const T = Math.tan(Math.PI / n), HY = v => h * Math.pow(Math.max(0, 1 - v), 1.45), dk = C(c).multiplyScalar(0.7);
   for (let s = 0; s < n; s++) { const a = s / n * TAU, sn = Math.sin(a), cs = Math.cos(a), four = n === 4, side = four && s % 2 === 1, half = v => four ? (side ? v : rd + (1 - rd) * v) : v * T, dep = v => four && side ? rd + (1 - rd) * v : v, H1 = half(1), W = H1 * (side ? d : w);
     const F = (t, v, P) => { const l = t * H1, u = Math.min(1, Math.abs(l) / Math.max(1e-4, half(v))), e = Math.pow(u, 3.2) * curl * v * v * v, k = 1 + e * 0.11, D = dep(v) * k, Lx = l * (1 + e * 0.11); P.set(x + (sn * D + cs * Lx) * w / 2, y + HY(v) + e, z + (cs * D - sn * Lx) * d / 2); }, v0 = t => { const l = Math.abs(t) * H1; return four && !side ? Math.max(0, (l - rd) / (1 - rd)) : Math.min(1, l / H1); };
     sheet(b, F, { rows: Math.max(3, Math.round(W / pitch)), c, seg: lite ? 3 : 5, v0, wood, raf: lite ? 0 : Math.max(3, Math.round(W / 0.4)), from: 0.6 });
     // 垂脊与翘角
     const P = V3(), pts = []; for (let j = 0; j <= 6; j++) { F(1, v0(1) >= 1 ? 1 : 1, P); const v = j / 6, l = half(v) / H1; F(l, v, P); pts.push(P.clone().add(V3(0, 0.07, 0))); } const r0 = Math.min(0.1, w * 0.02 + 0.02); for (let j = 0; j < 6; j++) stick(b, pts[j], pts[j + 1], r0, r0, dk, { n: 5, snow: 3 }); if (tip) { const e = pts[6].clone().sub(pts[5]).normalize(), q = pts[6].clone().addScaledVector(e, w * 0.022).add(V3(0, w * 0.018, 0)), q2 = q.clone().addScaledVector(e, w * 0.008).add(V3(0, w * 0.026, 0)); stick(b, pts[6], q, r0, r0 * 0.7, dk, { n: 5, snow: 3 }); stick(b, q, q2, r0 * 0.7, r0 * 0.2, dk, { n: 5, snow: 3 }); } }
-  if (rd) { const L = rd * w; box(b, x, y + h + 0.12, z, L + 0.2, 0.34, 0.24, dk, dull); box(b, x, y + h + 0.31, z, L + 0.3, 0.07, 0.34, dk, dull); for (const s of [-1, 1]) { const p = V3(x + s * (L / 2 + 0.02), y + h + 0.2, z), q = p.clone().add(V3(s * 0.16, 0.45, 0)), e = q.clone().add(V3(-s * 0.2, 0.24, 0)); stick(b, p, q, 0.17, 0.12, dk, { n: 6, snow: 3 }); stick(b, q, e, 0.12, 0.03, dk, { n: 6, snow: 3 }); } }
+  if (rd) { const L = rd * w; box(b, x, y + h + 0.12, z, L + 0.2, 0.34, 0.24, dk, dull); box(b, x, y + h + 0.31, z, L + 0.3, 0.07, 0.34, dk, dull); if (!chi) for (const s of [-1, 1]) { const p = V3(x + s * (L / 2 + 0.02), y + h + 0.2, z), q = p.clone().add(V3(s * 0.16, 0.45, 0)), e = q.clone().add(V3(-s * 0.2, 0.24, 0)); stick(b, p, q, 0.17, 0.12, dk, { n: 6, snow: 3 }); stick(b, q, e, 0.12, 0.03, dk, { n: 6, snow: 3 }); } }
 }
 
 /** 栏杆：望柱、寻杖、花格 */

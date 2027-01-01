@@ -9,7 +9,7 @@ const K = {
   willow: { c: ['#a8bc58', '#d8cc6a'], size: 0.21, fall: 0.5, form: [0.2, 1, 1, 0], way: [1.1, 0.8, 0.9, 1] },
   lotus: { c: ['#f49ab4', '#fbc4d2'], size: 0.3, fall: 0.85, form: [0.75, 1, 4, 0], way: [1.2, 0.7, 0.45, 0] },
   reed: { c: ['#efe8d8', '#d8ccb4'], size: 0.13, fall: 0.1, form: [1, 1, 3, 0], way: [1.5, 0.6, 0.4, 0] },
-  maple: { c: ['#c8381c', '#e8922c'], size: 0.21, fall: 0.6, form: [1, 1, 2, 0], way: [1, 0.9, 0.85, 0] },
+  maple: { c: ['#c8381c', '#e8922c'], size: 0.25, fall: 0.6, form: [1, 1, 2, 0], way: [1, 0.9, 0.85, 0] },
   plum: { c: ['#d8405c', '#f08c9c'], size: 0.1, fall: 0.55, form: [1, 0.9, 0, 0], way: [0.7, 1, 1, 0] },
   gold: { c: ['#d8a83c', '#a8702c'], size: 0.17, fall: 0.6, form: [0.5, 1, 1, 0], way: [1.1, 0.9, 0.9, 0] },
 };
@@ -19,13 +19,13 @@ for (const k in K) { K[k].c1 = C(K[k].c[0]); K[k].c2 = C(K[k].c[1]); K[k].c3 = C
 export function amounts(s, c, q, sum, out) {
   const cold = clamp(c.snow * 1.6), dry = 1 - 0.5 * clamp(c.rain), sp = sum > 0 ? q.x : 0, su = sum > 0 ? q.y : 0, au = sum > 0 ? q.z : 0, wi = sum > 0 ? q.w : 0;
   const peach = Math.max(band(s, 40, 415, 45), 0.22 * band(s, 1335, 1490, 20)), map = band(s, 1530, 1700, 40), wil = Math.max(band(s, 655, 795, 35), 0.3 * band(s, 1335, 1490, 20));
-  out.peach = Math.max(peach * (1 - su * 0.85 - au - wi), 0.45 * sp * map) * (1 - cold) * dry;
-  out.gold = au * Math.max(peach, 0.5 * wil) * 0.5 * (1 - cold) * dry;
-  out.bamboo = band(s, 480, 615, 30) * 0.8 * (1 - 0.5 * cold) * dry;
-  out.willow = wil * 0.55 * (1 - 0.8 * cold) * (1 - 0.5 * sp) * dry;
+  out.peach = Math.max(peach * 0.62 * (1 - su * 0.85 - au - wi), 0.3 * sp * map) * (1 - cold) * dry;
+  out.gold = au * Math.max(peach, 0.5 * wil) * 0.34 * (1 - cold) * dry;
+  out.bamboo = band(s, 480, 615, 30) * 0.34 * (1 - 0.5 * cold) * dry;
+  out.willow = wil * 0.28 * (1 - 0.8 * cold) * (1 - 0.5 * sp) * dry;
   out.lotus = band(s, 830, 1010, 35) * 0.1 * (1 - cold) * (1 - 0.8 * au - wi) * (1 - 0.5 * sp);
-  out.reed = band(s, 1085, 1290, 40) * 0.65 * (1 - 0.7 * cold) * (1 - clamp(c.rain * 2)) * (1 - 0.6 * sp);
-  out.maple = Math.max(map, 0) * 0.85 * (1 - sp - su * 0.85 - wi * 0.9) * (1 - 0.7 * cold) * dry;
+  out.reed = band(s, 1085, 1290, 40) * 0.45 * (1 - 0.7 * cold) * (1 - clamp(c.rain * 2)) * (1 - 0.6 * sp);
+  out.maple = Math.max(map, 0) * 0.4 * (1 - sp - su * 0.85 - wi * 0.9) * (1 - 0.7 * cold) * dry;
   out.plum = band(s, 1770, 2040, 45) * 0.26 * (1 - su) * (1 - 0.7 * au) * dry;
   return out;
 }

@@ -1,0 +1,5 @@
+// 「坐」里的俯看：选了就升上去，点一下落回来。node tests/look.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await br.newPage({ viewport: { width: 1280, height: 720 } }), E = []; p.setDefaultTimeout(12000); p.on('pageerror', e => E.push(e.message));
+await p.goto(`file://${process.cwd()}/dist/index.html?dbg&s=900&h=9`); await p.waitForFunction(() => window.__g?.mode === 'play', null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500); const Y = () => p.evaluate(() => [__g.cam.position.y, __g.boat.speed, __g.mode]); console.log(await Y());
+await p.click('.bar [aria-label^="静坐"]'); await p.waitForTimeout(900); await p.screenshot({ path: 'tests/out/lk_0.png' }); await p.click('.zen [data-l="3"]'); await p.waitForTimeout(6500); const a = await Y(); await p.screenshot({ path: 'tests/out/lk_1.png' }); await p.mouse.click(900, 300); await p.waitForTimeout(5000); const b = await Y(); console.log(a[0] > 18 && a[1] > 1 ? 'PASS' : 'FAIL', '坐里选俯看', a, b[0] < 9 ? 'PASS' : 'FAIL', '点一下落回', b, E); await br.close();

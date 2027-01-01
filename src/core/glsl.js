@@ -22,7 +22,7 @@ export const G = {
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uReflS: { value: 1 }, // 倒影只用画布的几成
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uBud: { value: new THREE.Vector4(0, -999, 0, 0) }, uGust: { value: new THREE.Vector2(0, 0) }, uAir: { value: new THREE.Vector4(1, 0, 0, 0) }, uAirK: { value: 0.3 }, /* 风：往哪儿吹(x,z)，已经吹过多远(z,w)；多大 */ uSync: { value: 0 }, uBeat: { value: 0 }, uPB: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uRoof: { value: 0 }, uDamp: { value: 0 }, /* 船上与人身上：积了多厚的雪、湿到几分 */ uCloudS: { value: new THREE.Vector3(0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 14, 0) }, uFar: { value: 330 }, uMan: { value: new THREE.Vector4(0, 0, 0, 0) }, uMan2: { value: new THREE.Vector4(0, 0, 0, 1.24) }, uMan3: { value: new THREE.Vector4(0, 0, 0.88, 0) }, uOwn: { value: 1 }, uLate: { value: 0 }, uUnder: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
+  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uBud: { value: new THREE.Vector4(0, -999, 0, 0) }, uGust: { value: new THREE.Vector2(0, 0) }, uAir: { value: new THREE.Vector4(1, 0, 0, 0) }, uAirK: { value: 0.3 }, /* 风：往哪儿吹(x,z)，已经吹过多远(z,w)；多大 */ uSync: { value: 0 }, uBeat: { value: 0 }, uPB: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uRoof: { value: 0 }, uDamp: { value: 0 }, /* 船上与人身上：积了多厚的雪、湿到几分 */ uCloudS: { value: new THREE.Vector3(0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 14, 0) }, uFar: { value: 330 }, uMan: { value: new THREE.Vector4(0, 0, 0, 0) }, uMan2: { value: new THREE.Vector4(0, 0, 0, 1.24) }, uMan3: { value: new THREE.Vector4(0, 0, 0.88, 0) }, uOwn: { value: 1 }, uLate: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -48,7 +48,7 @@ float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i
 
 export const COMMON = /* glsl */`
 precision highp float;
-uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uUnder,uLate,uSync,uBeat,uRoof,uDamp,uAirK; uniform vec4 uAir,uPB; uniform vec2 uGust; uniform vec3 uCloudS; uniform vec4 uBeam; uniform vec4 uFogC; uniform vec3 uCurt;
+uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uLate,uSync,uBeat,uRoof,uDamp,uAirK; uniform vec4 uAir,uPB; uniform vec2 uGust; uniform vec3 uCloudS; uniform vec4 uBeam; uniform vec4 uFogC; uniform vec3 uCurt;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
 uniform vec4 uBud; uniform float uDraft; uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec3 uTrk[14]; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
@@ -90,10 +90,6 @@ vec3 skyBase(vec3 d){
   c+=uSunCol*(pow(s,6.)*.08+pow(s,40.)*.13)*uGlow;
   return c;
 }
-// 水下的颜色：越往上越亮
-vec3 underCol(float y){ return (uAmbCol*vec3(.13,.30,.34)+uLightCol*vec3(.03,.09,.09))*(.35+.95*smoothstep(-3.6,.2,y)); }
-/* 从水面斜斜落下来的光束 */
-vec3 underRay(vec3 v){ float k=(v.x*.8+v.z*.5)/(max(v.y,-.2)+1.15); float r=vn(vec2(k*11.+uTime*.10,2.3))*vn(vec2(k*23.-uTime*.16,7.1)); return (uLightCol*.42+uAmbCol*.12)*pow(r,1.8)*smoothstep(-.35,.55,v.y); }
 // 远处先看见的雨幕：天边斜斜垂下来的一片灰，uCurt = 浓淡、方位、宽窄
 vec3 curtain(vec3 c,vec3 d){
   float az=atan(d.x,-d.z)-uCurt.y+d.y*.32, w=exp(-az*az/(uCurt.z*uCurt.z));
@@ -102,7 +98,6 @@ vec3 curtain(vec3 c,vec3 d){
 }
 vec3 applyFog(vec3 c,vec3 wp){
   vec3 v=wp-uCamPos; float d=length(v); v/=max(d,.001);
-  if(uUnder>.5){ vec2 q=wp.xz*1.1+wp.y*.6; float ca=pow(1.-abs(vn(q+uTime*.5)-vn(q*1.3-uTime*.42+9.))*1.6,6.); c*=vec3(.55,.85,.9)*(1.+.9*max(ca,0.)*smoothstep(-3.6,-.4,wp.y)); return mix(c,underCol(uCamPos.y+v.y*min(d,9.)),1.-exp(-d*.10))+underRay(v)*(1.-exp(-d*.16)); }
   // 雾有浓有淡：成片地飘（uFogC.x），近处留一圈清楚（.y），远山腰里另有几缕（.z）
   float hy=max(wp.y,0.), n=smoothstep(.22,.78,vn(wp.xz*.023-uAir.zw*.0042+uTime*.004+hy*.045)), P=uFogC.x;
   float f=1.-exp(-max(d-uFogC.y,0.)*uFogD*mix(1.,.35+1.25*n,P));
@@ -300,8 +295,18 @@ vec3 swayF(vec3 w,float s,float ph){
   float q=min(s/3.4,1.); q=q*q*(3.-2.*q); float T=uTime, gz0=(w.z-uGust.x+w.x*.25)/16., g0=exp(-gz0*gz0)*uGust.y, k=.35+.9*uAirK;
   w.y+=q*k*(.085*sin(T*1.02-w.x*.15)+.035*sin(T*1.63+w.x*.24)); w.z+=q*(uAir.y*(.16*uAirK+.20*g0)+.07*k*sin(T*.58)); return w;
   #endif
+  #ifdef WIL
+  /* 柳条：s 是离挂着的枝头多远。越往下摆得越开，波从枝头一路传到梢；顺着风飘，也左右荡 */
+  { float T=uTime, q=min(s,6.5), k=.30+1.15*uAirK, gz1=(w.z-uGust.x+w.x*.25)/12., g1=exp(-gz1*gz1)*uGust.y, r0=T*1.25-dot(w.xz,uAir.xy)*.16; vec2 sd=vec2(-uAir.y,uAir.x);
+    float lift=q*q*(.040*uAirK*(1.+.45*sin(r0*.7))+.045*g1), fl=q*(.115*sin(r0-q*.62+ph*.5)+.035*sin(T*2.3-q*1.25+ph*2.))*k, cr=q*(.07*sin(T*.95-q*.5+ph)+.022*sin(T*1.9-q*1.1+ph*3.))*k;
+    w.xz+=uAir.xy*(lift+fl)+sd*cr; w.y+=(lift*lift*.16+abs(fl)*.12); return w; }
+  #endif
   float t=uTime; float a=sin(t*.9+w.x*.13+w.z*.09+ph)+.5*sin(t*2.1+w.z*.31+ph*2.);
-  w.y+=max(s-1.2,0.)*.055*sin(t*1.25+w.x*.19)*uWind; w.x+=a*s*.13*uWind; w.z+=cos(t*.7+w.x*.11)*s*.08*uWind; { float ls=min(s,1.3)*uAirK*(.62+.13*a); w.xz+=uAir.xy*ls; w.y-=ls*.2*uAirK; } /* 顺着风往下风处倾 */
+  w.y+=max(s-1.2,0.)*.055*sin(t*1.25+w.x*.19)*uWind; w.x+=a*s*.13*uWind; w.z+=cos(t*.7+w.x*.11)*s*.08*uWind; { float ls=min(s,1.3)*uAirK*(.62+.13*a); w.xz+=uAir.xy*ls; w.y-=ls*.2*uAirK; /* 一阵阵的风浪推过树梢、芦苇、竹林 */ float wv=sin(t*1.35-dot(w.xz,uAir.xy)*.21); w.xz+=uAir.xy*wv*min(s,1.8)*(.05+.34*uAirK);
+    #ifdef LEAF
+    float fl=uAirK*.055+.012; w.x+=fl*sin(t*4.6+ph*5.)*min(s*2.,1.); w.y+=fl*sin(t*5.7+ph*7.)*min(s*2.,1.);
+    #endif
+  } /* 顺着风往下风处倾 */
   float gz=(w.z-uGust.x+w.x*.25)/11.; float gg=exp(-gz*gz)*uGust.y; w.xz+=uAir.xy*gg*s*(.42+.1*sin(t*9.+w.x*2.)); w.y-=gg*s*.10; return w; }
 `;
 /* 鸭：脖子一节一节地弯。uDuck=(转头,低头,伸长,前探) uDuck2=(摆尾,头自己的俯仰,歪头,喘息) */

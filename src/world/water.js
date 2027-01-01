@@ -41,12 +41,6 @@ export class Water {
       void main(){
         vec3 V=uCamPos-vW; float dist=length(V); V/=dist;
         vec2 p=vW.xz; float t=uTime;
-        if(uUnder>.5){ // 从水下仰望：头顶一圈亮天，外头是水自己的颜色
-          vec2 n=wn(p*vec2(.5,.8)+vec2(0.,t*.2),t*.25)*.16+wn(p*1.7-t*.3,t*.4)*.07; vec2 ru=(p-uRC)/${SPAN}.+.5; if(all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99)))){ float e=1./${N}.; n-=vec2(texture2D(tRip,ru+vec2(e,0.)).r-texture2D(tRip,ru-vec2(e,0.)).r,texture2D(tRip,ru+vec2(0.,e)).r-texture2D(tRip,ru-vec2(0.,e)).r)*1.4; }
-          vec3 I=-V; vec2 h=(I.xz+n*.9)*1.33; float hh=dot(h,h), w=smoothstep(1.08,.55,hh); vec3 D=vec3(h.x,sqrt(max(1.-hh,.0004)),h.y);
-          vec3 sk=skyBase(normalize(D))*1.05+uFlash*.4; float md=max(dot(normalize(D),uMoonDir),0.); sk+=uMoonCol*uMoonA*step(.02,uMoonDir.y)*(pow(md,90.)*1.1+pow(md,14.)*.22);
-          float gl=pow(max(1.-abs(vn(p*1.9+t*.6)-vn(p*2.6-t*.5+5.))*2.2,0.),9.); vec3 c=mix(underCol(.2)*1.25,sk*vec3(.62,.86,.88),w)+(uLightCol*.10+uMoonCol*uMoonA*uNight*.08)*gl*(.3+w); c*=.55+.45*shadowAt(vW,vec3(0.,1.,0.));
-          gl_FragColor=vec4(mix(c,underCol(uCamPos.y+I.y*9.),1.-exp(-dist*.085))+underRay(I)*(1.-exp(-dist*.16)),0.); return; }
         float near=smoothstep(260.,8.,dist), brk=0.; vec2 ru=(p-uRC)/${SPAN}.+.5; vec4 rp=vec4(0.,0.,0.,1.); bool inR=all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99))); if(inR){ rp=texture2D(tRip,ru); brk=smoothstep(.04,.75,1.-rp.a); }
         vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn((p-uAir.zw*.05)*vec2(.55,.9),-t*.17)*.32*near+wn((p-uAir.zw*.075)*2.1,t*.31)*.12*near*near;
         n*=.17*max(uWave,.55*brk)*(1.-uMirror*.94*(1.-.75*brk)); // 静水如镜，船过处碎开，再慢慢合拢
@@ -79,7 +73,10 @@ export class Water {
          body*=(uAmbCol+uLightCol*.35*sh)*1.1*(.62+.38*sh); refl*=.90+.10*min(sh,1.5); refl+=uFlash*vec3(.10,.12,.17);
         { float su=smoothstep(.46,.0,hdd); body=mix(body,vec3(.115,.072,.045)*(uAmbCol+uLightCol*.5*sh),su*su*.72); fr*=1.-.55*su; } // 水下的船身，越深越隐在水色里
         body+=mix(uShallow,vec3(1.),.2)*pointLights(vW,vec3(0.,1.,0.))*.32;
-        vec3 cv=caveT(vW); if(cv.y>.01){ vec3 day=uAmbCol+uLightCol*.7; body=mix(body*mix(1.,cv.x,cv.y),day*vec3(.030,.17,.145)*(.06+cv.x),cv.z*.85); body+=vec3(.06,.10,.09)*pointLights(vW,vec3(0.,1.,0.))*cv.y; refl=mix(refl,min(refl,day*(.22+1.6*cv.x)+refl*.12),cv.z); } // 洞里的水：碧绿，亮处透，暗处深
+        vec3 cv=caveT(vW); if(cv.y>.01){ /* 洞里的水有自己的颜色，不跟着洞外的阴晴发灰：浅处见底，泛着沙色的青；往深里是碧，最深处是湖蓝。天窗底下透亮，暗处沉下去 */
+          vec3 day=uAmbCol+uLightCol*.7; float lum=dot(day,vec3(.3,.6,.1)), dp=texture2D(tCave,(p-uCv.xy)*uCv.zw).a+(mo-.5)*.14; vec3 w=mix(vec3(.17,.31,.25),vec3(.022,.30,.34),smoothstep(.06,.42,dp)); w=mix(w,vec3(.005,.125,.33),smoothstep(.42,.9,dp));
+          float cs=vn(p*1.5+n*3.+t*.22); w*=1.+.5*smoothstep(.5,.85,cs)*cv.x*(1.-.6*dp); w=mix(w,w*vec3(2.2,1.22,.84)+vec3(.006,.02,.01),cv.x*.8); vec3 lit=w*lum*(.13+1.25*cv.x)*mix(1.,.62+.38*sh,cv.x);
+          body=mix(body*mix(1.,cv.x,cv.y),lit,cv.z*.94); body+=(w*.5+vec3(.02,.05,.05))*pointLights(vW,vec3(0.,1.,0.))*cv.y; refl=mix(refl,min(refl,day*(.22+1.6*cv.x)+refl*.12)*mix(vec3(1.),vec3(.72,.95,1.04),.8),cv.z); fr*=1.-cv.z*(.16+.34*cv.x); }
         vec3 c=mix(body,refl,clamp(fr,0.,1.));
         // 月光碎金：以高频法线求镜面
         if(uGlit>.01){

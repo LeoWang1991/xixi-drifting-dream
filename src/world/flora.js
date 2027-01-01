@@ -14,10 +14,13 @@ class Tree {
   constructor() { this.w = []; this.l = []; }
   limb(a, b, r0, r1, c, o = {}, keep = true) { this.w.push([a.clone(), b.clone(), r0, r1, c, o, keep]); }
   leaf(p, q, sx, sy, c, o) { this.l.push([p.clone(), q.clone(), sx, sy, c, o]); }
+  /** 一条软软垂下的枝：先往外探一点，再落下去；有几节，风来了才弯得动 */
+  strand(p, yaw, out, L, w, c, o) { (this.s ??= []).push([p.clone(), yaw, out, L, w, c, o]); }
   make(lo, every = 3, grow = 1.7) {
     const W = new GeoBuilder(), L = new GeoBuilder(), m = new THREE.Matrix4();
     for (const [a, b, r0, r1, c, o, keep] of this.w) { if (lo && !keep) continue; stick(W, a, b, r0, r1, c, lo ? { ...o, n: 3 } : o); }
     this.l.forEach(([p, q, sx, sy, c, o], i) => { if (lo && i % every) return; const k = lo ? grow : 1; m.compose(p, q, V3(sx * k, sy * (lo ? Math.sqrt(grow) : 1), sx * k)); L.add(prim.quad(), m, c, { ...o, center: p }); });
+    (this.s || []).forEach(([p, yaw, out, Ln, w, c, o], i) => { if (lo && i % every) return; const n = lo ? 3 : 5, k = lo ? grow : 1, P = [], N = [], U = [], I = [], dx = Math.cos(yaw), dz = Math.sin(yaw), tw = o.tw || 0, nx = o.nor; for (let j = 0; j <= n; j++) { const f = j / n, q = out * (1 - Math.exp(-f * 4.5)), y = -Ln * f + out * 0.5 * Math.sin(Math.PI * Math.min(1, f * 2.8)), a = yaw + Math.PI / 2 + tw * (f - 0.3); for (const e of [-1, 1]) { P.push(p.x + dx * q + Math.cos(a) * e * w * k / 2, p.y + y, p.z + dz * q + Math.sin(a) * e * w * k / 2); N.push(nx.x, nx.y, nx.z); U.push((e + 1) / 2, 1 - f); } if (j < n) { const b = j * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); L.add(g, mat(), c, { emis: 1, stroke: 0.06, snow: 2.3, center: p, sway: v => Math.max(0, p.y - v.y) }); });
     if (!W.v) W.add(prim.box(), mat(0, -3, 0, 0, 0, 0, 0.01), C('#000')); return { wood: W.build(), leaf: L.build() };
   }
 }
@@ -36,7 +39,7 @@ function branchTree(o) {
     }
     tips.push({ p: a, lv });
   };
-  grow(V3(0, -0.4, 0), V3(r.range(-0.3, 0.3), 1, r.range(-0.3, 0.3)).normalize(), o.height, o.rad, 0);
+  const ns = o.stems || 1; for (let k = 0; k < ns; k++) { const a = k / ns * TAU + r() * 1.2, q = ns > 1 ? r.range(0.28, 0.6) : 0; grow(V3(Math.cos(a) * q * 0.3, -0.4, Math.sin(a) * q * 0.3), V3(r.range(-0.3, 0.3) + (o.lean || 0) + Math.cos(a) * q, 1, r.range(-0.3, 0.3) + Math.sin(a) * q).normalize(), o.height * (k ? r.range(0.72, 0.95) : 1), o.rad * (ns > 1 ? 0.78 : 1), 0); }
   let cen = V3(); tips.forEach(t => cen.add(t.p)); cen.divideScalar(tips.length); cen.y -= 1; const cols = o.leafCols.map(C);
   for (const t of tips) { if (t.lv < (o.minLv ?? 1)) continue; for (let k = 0; k < o.perTip; k++) {
     const p = t.p.clone().add(V3(r.range(-1, 1), r.range(-0.6, 0.8), r.range(-1, 1)).multiplyScalar(o.spread)), s = o.size * r.range(0.65, 1.25), n = p.clone().sub(cen).normalize().add(V3(0, 0.35, 0)).normalize();
@@ -54,19 +57,38 @@ function blade(b, p, yaw, L, w, lean, col, o = {}, n = 3) {
 }
 
 const SPECIES = {
-  /** 桃：矮干多杈，枝条横斜，花贴着枝开 */
-  peach: s => branchTree({ seed: s, height: 3.5, rad: 0.27, twist: 0.42, levels: 2, trunk: 4, fork: 0, kids: 2, reach: 1.22, perTip: 5, spread: 0.6, size: 1.0, up: 0.95, wood: '#33261f', leafCols: ['#ffb7c9', '#ffc9d5', '#f893b0', '#ffe0e6', '#f7a6bd', '#b7c478'], minScale: 0, selfLit: 0.1, snow: 0.2 }),
-  maple: s => branchTree({ seed: s, height: 6.6, rad: 0.32, twist: 0.28, levels: 2, perTip: 6, spread: 1.0, size: 1.3, reach: 1.08, leafCols: ['#c8321c', '#e0561e', '#a8201c', '#e88428', '#d0401c', '#f0a038'], minScale: 0.5, selfLit: 0.2, snow: 0.4 }),
-  green: s => branchTree({ seed: s, height: 6, rad: 0.3, twist: 0.25, levels: 2, perTip: 5, spread: 1.1, size: 1.4, leafCols: ['#4c7442', '#5f8648', '#38603c', '#7a9a50'], minScale: 0.7, selfLit: 0 }),
-  bare: s => branchTree({ seed: s, height: 6.2, rad: 0.3, twist: 0.42, levels: 3, perTip: 0, spread: 1, size: 1, leafCols: ['#fff'], up: 0.8 }),
+  /** 桃：离地不高就分作几杈，弯弯折折往外撑开，花贴着枝；有的深红，有的近白，有的老得只剩几枝横着 */
+  peach: (s, v) => branchTree({ seed: s, twist: 0.42, levels: 2, trunk: 4, fork: 0, kids: 2, perTip: 5, spread: 0.6, size: 1.0, wood: '#33261f', minScale: 0, selfLit: 0.1, snow: 0.2, ...[
+    { height: 3.1, rad: 0.24, reach: 1.3, up: 0.9, stems: 2, leafCols: ['#ffb7c9', '#ffc9d5', '#f893b0', '#ffe0e6', '#f7a6bd', '#b7c478'] },
+    { height: 2.9, rad: 0.3, reach: 1.62, up: 0.42, twist: 0.58, lean: 0.35, perTip: 4, leafCols: ['#f58fae', '#ea6f96', '#ffb0c4', '#f7a0b8', '#a8b46a'] },
+    { height: 4.3, rad: 0.25, reach: 0.95, up: 1.25, twist: 0.3, leafCols: ['#ffe6ea', '#fff2f0', '#ffd4de', '#ffc6d2', '#c2cc8c'] },
+    { height: 3.5, rad: 0.27, reach: 1.22, up: 0.8, twist: 0.66, perTip: 4, spread: 0.45, leafCols: ['#ffb7c9', '#f893b0', '#e87a9c', '#ffd0da', '#b7c478'] }][v] }),
+  /** 枫：伞一样撑开的、笔直高的、几干合抱盘扭的、疏疏落落的 */
+  maple: (s, v) => branchTree({ seed: s, levels: 2, size: 1.3, minScale: 0.5, selfLit: 0.2, snow: 0.4, ...[
+    { height: 5.6, rad: 0.34, twist: 0.42, reach: 1.35, up: 0.5, fork: 1, perTip: 5, spread: 0.95, leafCols: ['#c8321c', '#e0561e', '#a8201c', '#d0401c', '#b82a1c'] },
+    { height: 8.2, rad: 0.33, twist: 0.2, reach: 0.82, up: 1.15, perTip: 6, spread: 1.0, leafCols: ['#e88428', '#f0a038', '#e0661e', '#f4b848', '#d8741e'] },
+    { height: 4.4, rad: 0.34, twist: 0.72, reach: 1.25, up: 0.55, stems: 2, fork: 1, kids: 2, perTip: 4, spread: 0.9, size: 1.2, leafCols: ['#a81c1c', '#c02c20', '#8c1a20', '#d84824'] },
+    { height: 6.6, rad: 0.3, twist: 0.36, reach: 1.1, up: 0.8, lean: 0.22, perTip: 3, spread: 0.8, size: 1.2, leafCols: ['#d0401c', '#e88428', '#c8321c', '#f0a038', '#e0561e'] }][v] }),
+  /** 杂树：圆冠的樟、瘦高的杨、歪脖子老榆、嫩黄的新树 */
+  green: (s, v) => branchTree({ seed: s, levels: 2, minScale: 0.7, selfLit: 0, ...[
+    { height: 5.4, rad: 0.38, twist: 0.3, reach: 1.28, up: 0.62, perTip: 5, spread: 1.15, size: 1.45, leafCols: ['#3f6840', '#4c7442', '#335a3a', '#5a7e46'] },
+    { height: 9.2, rad: 0.26, twist: 0.14, reach: 0.52, up: 1.5, trunk: 6, fork: 1, kids: 2, perTip: 4, spread: 0.75, size: 1.2, leafCols: ['#5f8648', '#729a52', '#547c46', '#86a65a'] },
+    { height: 5.4, rad: 0.36, twist: 0.52, reach: 1.2, up: 0.7, lean: 0.5, perTip: 4, spread: 1.0, size: 1.3, leafCols: ['#566f3e', '#64804a', '#48633a', '#7d8e4c'] },
+    { height: 4.4, rad: 0.19, twist: 0.3, reach: 1.05, up: 1.1, stems: 2, perTip: 4, spread: 0.85, size: 1.15, leafCols: ['#8fae54', '#a3bd62', '#7c9c4a', '#b4c872'] }][v] }),
+  bare: (s, v) => branchTree({ seed: s, levels: 3, perTip: 0, spread: 1, size: 1, leafCols: ['#fff'], ...[{ height: 6.2, rad: 0.3, twist: 0.42, up: 0.8 }, { height: 4.9, rad: 0.33, twist: 0.7, up: 0.45, reach: 1.15, lean: 0.35 }][v] }),
   plum: s => branchTree({ seed: s, height: 3.8, rad: 0.27, twist: 0.6, levels: 3, fork: 1, perTip: 1, spread: 0.26, size: 0.55, minLv: 2, wood: '#241c1a', leafCols: ['#d8304a', '#e84a5c', '#c02038', '#f27a88'], minScale: 0, selfLit: 0.1, snow: 0 }),
-  pine: s => { const r = rng(s), T = new Tree(); let a = V3(0, -0.4, 0), d = V3(r.range(-0.4, 0.4), 1, r.range(-0.3, 0.3)).normalize(), rad = 0.36; const cols = ['#2c4c3e', '#244236', '#3a5a42'].map(C), wc = C('#3a2c24'), up = V3(0, 1, 0);
-    for (let i = 0; i < 7; i++) { d.add(V3(r.range(-0.36, 0.36), 0.2, r.range(-0.36, 0.36))).normalize(); const b = a.clone().addScaledVector(d, 1.25); T.limb(a, b, rad, rad * 0.86, wc, { n: 7, stroke: 0.9, snow: 2.7 }); rad *= 0.86; a = b;
-      if (i > 1) for (let k = 0; k < (i > 5 ? 3 : 2); k++) { const an = r() * TAU, Ln = r.range(1.5, 2.9) * (1.25 - i * 0.1), e = b.clone().add(V3(Math.cos(an) * Ln, r.range(-0.1, 0.5), Math.sin(an) * Ln)); T.limb(b, e, 0.1, 0.05, wc, { n: 4, snow: 3 }, i < 5);
-        for (let q = 0; q < 9; q++) { const p = e.clone().add(V3(r.range(-1.2, 1.2), r.range(-0.1, 0.35), r.range(-1.2, 1.2))), s2 = r.range(1.4, 2.1); T.leaf(p, eq(r.range(-1.05, -0.3), r() * TAU, 0), s2, s2 * 0.75, r.pick(cols), { sway: p.y * 0.05, emis: 1, stroke: 0, snow: 3, keepNormal: up.clone().add(p.clone().sub(b).setY(0).multiplyScalar(0.25)).normalize() }); } } }
+  /** 松：照黄山松。枝平平地伸出去，针叶聚成一片片薄云，层与层之间空着；迎客的、挺拔的、卧着的、独自歪向一边的 */
+  pine: (s, v) => { const r = rng(s), T = new Tree(), K = [{ n: 7, l: 1.15, bx: 0.1, bend: 0.3, one: 0.75, from: 3, R: 1.25, flat: 0.2 }, { n: 9, l: 1.25, bx: 0.02, bend: 0.14, one: 0, from: 3, R: 1.0, flat: 0.3 }, { n: 7, l: 0.95, bx: 0.75, bend: 0.5, one: 0.6, from: 2, R: 1.1, flat: 0.2 }, { n: 8, l: 1.05, bx: 0.34, bend: 0.36, one: 0.3, from: 4, R: 1.2, flat: 0.25 }][v]; let a = V3(0, -0.4, 0), d = V3(K.bx, 1, r.range(-0.15, 0.15)).normalize(), rad = 0.36; const cols = ['#2c4c3e', '#244236', '#3a5a42', '#32543c'].map(C), wc = C('#3f2f26'), up = V3(0, 1, 0), g0 = r() * TAU;
+    const cloud = (c, R, m) => { for (let q = 0; q < m; q++) { const u = r() * TAU, w = Math.sqrt(r()) * R, p = c.clone().add(V3(Math.cos(u) * w * 1.25, (K.flat + 0.3) * (1 - (w / R) ** 2) + r.range(-0.12, 0.14), Math.sin(u) * w)), s2 = r.range(1.25, 1.85); T.leaf(p, eq(r.range(-1.0, -0.15), r() * TAU, 0), s2, s2 * 0.72, r.pick(cols).clone().multiplyScalar(0.82 + 0.3 * w / R), { sway: p.y * 0.05, emis: 1, stroke: 0, snow: 3, keepNormal: up.clone().add(V3(Math.cos(u), 0, Math.sin(u)).multiplyScalar(0.35 * w / R)).normalize() }); } };
+    for (let i = 0; i < K.n; i++) { d.add(V3(r.range(-1, 1) * K.bend - K.bx * 0.12 * i, 0.22, r.range(-1, 1) * K.bend)).normalize(); const b = a.clone().addScaledVector(d, K.l); T.limb(a, b, rad, rad * 0.86, wc, { n: 7, stroke: 0.9, snow: 2.7 }); rad *= 0.86; a = b;
+      if (i >= K.from) for (let k = 0; k < (i > K.n - 2 ? 3 : 2); k++) { const main = K.one && k === 0 && i < K.n - 2, an = main ? g0 + r.range(-0.3, 0.3) : r() * TAU, Ln = main ? r.range(2.8, 4.2) * (0.7 + K.one * 0.4) : r.range(1.2, 2.5) * (1.2 - i * 0.07), m1 = b.clone().add(V3(Math.cos(an) * Ln * 0.5, r.range(0.05, 0.35), Math.sin(an) * Ln * 0.5)), e = m1.clone().add(V3(Math.cos(an + r.range(-0.4, 0.4)) * Ln * 0.5, r.range(-0.22, 0.12), Math.sin(an + r.range(-0.4, 0.4)) * Ln * 0.5)); T.limb(b, m1, rad * 0.5, rad * 0.36, wc, { n: 5, snow: 3 }, i < K.n - 1); T.limb(m1, e, rad * 0.36, 0.035, wc, { n: 4, snow: 3 }, false); cloud(e, K.R * r.range(0.8, 1.15), 8); if (main) cloud(m1.clone().add(V3(0, 0.18, 0)), K.R * 0.7, 4); } }
     return T; },
-  willow: s => { const T = branchTree({ seed: s, height: 4.3, rad: 0.4, twist: 0.24, levels: 1, perTip: 0, spread: 0.6, size: 1, leafCols: ['#fff'], up: 1.1, wood: '#3a3026' }), r = rng(s + 5), cols = ['#86a653', '#9cb95e', '#6f9049', '#aec566'].map(C);
-    for (let i = 0; i < 120; i++) { const an = r() * TAU, R = Math.sqrt(r()) * 4, h = 7.4 - R * R * 0.12 + r.range(-0.5, 0.5), Ln = r.range(2.8, 5.6), p = V3(Math.cos(an) * R, h - Ln / 2, Math.sin(an) * R); T.leaf(p, eq(r.range(-0.05, 0.05), r() * TAU, r.range(-0.07, 0.07)), 0.85, Ln, r.pick(cols).clone().multiplyScalar(0.72 + 0.09 * R), { sway: v => clamp((h - v.y) * 0.5, 0.1, 2.4), emis: 1, stroke: 0.06, snow: 2.3, keepNormal: V3(Math.cos(an) * 0.7, 0.6, Math.sin(an) * 0.7).normalize() }); }
+  /** 垂柳：枝先斜斜上去，再一挂挂垂下来，有密有疏，长短不齐，长的几乎拂着水；老柳歪着身子探向河心 */
+  willow: (s, v) => { const r = rng(s + 5), T = new Tree(), K = [{ H: 3.0, rad: 0.46, lean: 0.55, m: 6, R: 3.3, rise: 2.6, L: [2.6, 6.2], n: 96, col: ['#93b256', '#a9c463', '#7d9c4c'] }, { H: 3.6, rad: 0.4, lean: 0.06, m: 7, R: 3.0, rise: 3.3, L: [3, 6], n: 98, col: ['#86a84e', '#9bba5c', '#739448'] }, { H: 2.2, rad: 0.42, lean: 0.3, m: 7, R: 3.7, rise: 2.9, L: [1.8, 4.9], n: 92, two: 1, col: ['#93ad52', '#a8c062', '#7c984a'] }, { H: 3.4, rad: 0.2, lean: 0.12, m: 5, R: 1.9, rise: 2.5, L: [2, 4.4], n: 54, col: ['#aec566', '#bcd074', '#9ab858'] }][v], wc = C('#3a3026'), cols = K.col.map(C), WO = { n: 7, stroke: 0.9, sway: 0, snow: 3 }, limbs = [];
+    const trunk = (lx, lz, H, rad) => { let a = V3(0, -0.4, 0), d = V3(lx, 1, lz).normalize(); for (let i = 0; i < 4; i++) { d.add(V3(r.range(-0.16, 0.16), 0.08, r.range(-0.16, 0.16))).normalize(); const b = a.clone().addScaledVector(d, (H + 0.4) / 4); T.limb(a, b, rad * (1.15 - i * 0.12), rad * (1.03 - i * 0.12), wc, WO); a = b; } return a; };
+    const tops = K.two ? [trunk(K.lean + 0.3, 0.2, K.H, K.rad), trunk(-0.45, -0.25, K.H * 1.2, K.rad * 0.8)] : [trunk(K.lean, r.range(-0.1, 0.1), K.H, K.rad)];
+    for (let i = 0; i < K.m; i++) { const o = tops[i % tops.length], an = i / K.m * TAU + r.range(-0.45, 0.45), R = K.R * r.range(0.65, 1.15), up = K.rise * r.range(0.7, 1.2); let a = o.clone(); const P = [a]; for (let q = 1; q <= 4; q++) { const f = q / 4, b = o.clone().add(V3(Math.cos(an) * R * f + r.range(-0.15, 0.15), up * Math.sin(f * 2.35), Math.sin(an) * R * f + r.range(-0.15, 0.15))); T.limb(a, b, K.rad * 0.5 * (1.28 - f) ** 1.5, K.rad * 0.5 * Math.max(0.05, 1.03 - f) ** 1.5 + 0.008, wc, { ...WO, n: 5 }, q < 4); P.push(b); a = b; } limbs.push(P); }
+    const tot = tops[0].clone(); for (let i = 0; i < K.n; i++) { const P = limbs[i % limbs.length], f = 1.25 + 2.72 * Math.pow(r(), 0.8), q = Math.min(3, Math.floor(f)), p = P[q].clone().lerp(P[q + 1], f - q), yaw = Math.atan2(p.z - tot.z, p.x - tot.x) + r.range(-1.5, 1.5), dist = Math.hypot(p.x - tot.x, p.z - tot.z); p.add(V3(r.range(-0.45, 0.45), r.range(0.0, 0.42), r.range(-0.45, 0.45))); const cl = noise2(yaw * 1.7 + s, v * 3.1), Ln = Math.min(p.y * r.range(0.72, 1.02), lerp(K.L[0] * 0.7, K.L[1], clamp(1.5 * cl - 0.3 + r.range(-0.35, 0.4)))); T.strand(p, yaw, r.range(0.35, 1.0) * (0.7 + 0.5 * dist / K.R) * 1.25, Ln, r.range(0.62, 0.98), r.pick(cols).clone().multiplyScalar((0.7 + 0.1 * dist) * r.range(0.9, 1.1)), { tw: r.range(-0.9, 0.9), nor: V3(Math.cos(yaw) * 0.75, 0.6, Math.sin(yaw) * 0.75).normalize() }); }
     return T; },
   /** 高竹：直的、随便往哪边歪的、远远探出去的混在一丛里，没有统一的方向 */
   arch: s => { const r = rng(s + 3), T = new Tree(); for (let k = 0; k < 6; k++) { const u = r(), how = u < 0.42 ? 0 : u < 0.71 ? 1 : 2, x = r.range(-1.7, 1.4), z = r.range(-1.8, 1.8), H = how === 2 ? r.range(15, 20) : r.range(10.5, 20), az = how === 2 ? r.range(-0.7, 0.7) : r() * TAU, lean = [r.range(0, 0.9), r.range(0.8, 2.8), r.range(2.4, 5)][how], bend = [r.range(0.3, 1.6), r.range(1, 3.4), r.range(3.4, 7)][how], pw = r.range(2.6, 5), dr = how === 2 ? r.range(0.06, 0.14) : r.range(0.02, 0.07), sw = r.range(-1, 1), rad = r.range(0.05, 0.1), ca = Math.cos(az), sa = Math.sin(az), col = C(r.pick(['#5c8a4a', '#6d9852', '#4e7a48', '#93a45a', '#7f9a50'])), at = f => { const o = lean * f + bend * Math.pow(f, pw), q = sw * Math.sin(f * 2.6); return V3(x + ca * o - sa * q, H * (f - dr * Math.pow(f, 4)), z + sa * o + ca * q); }, N = 10;
@@ -90,24 +112,28 @@ const grassGeo = (s, lo) => { const r = rng(s), W = new GeoBuilder(), L = new Ge
 const LEAFTEX = { grass: 'grass', peach: 'blossom', plum: 'blossom', maple: 'maple', green: 'leaves', bamboo: 'bamboo', arch: 'bamboo', pine: 'pine', willow: 'willow', reed: 'plume', bare: 'leaves' };
 const NOWOOD = new Set(['grass']), _base = {}, _lm = {};
 /** 每个品种、每个变体只造一次：[近景, 远景] */
-export function baseOf(kind, v) { return _base[kind + v] ??= (() => { const s = 16 + v * 31; if (kind === 'reed') return [reedGeo(s, 0), reedGeo(s, 1)]; if (kind === 'grass') return [grassGeo(s, 0), grassGeo(s, 1)]; const T = SPECIES[kind](s); return [T.make(false), T.make(true, 3, kind === 'willow' ? 2 : 1.72)]; })(); }
-export const VARS = { peach: 4, maple: 3, green: 2, bare: 2, plum: 3, pine: 3, willow: 2, bamboo: 3, arch: 4, reed: 3, grass: 3 };
+export function baseOf(kind, v) { return _base[kind + v] ??= (() => { const s = 16 + v * 31; if (kind === 'reed') return [reedGeo(s, 0), reedGeo(s, 1)]; if (kind === 'grass') return [grassGeo(s, 0), grassGeo(s, 1)]; const T = SPECIES[kind](s, v); return [T.make(false), kind === 'willow' ? T.make(true, 4, 2.2) : T.make(true, 3, 1.72)]; })(); }
+export const VARS = { peach: 4, maple: 4, green: 4, bare: 2, plum: 3, pine: 4, willow: 4, bamboo: 3, arch: 4, reed: 3, grass: 3 };
 
-const _w = new THREE.Color(1, 1, 1), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _M = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+const _w = new THREE.Color(1, 1, 1), _hue = new THREE.Color(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _M = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 /** 被碰到时的弹性摆动：只更新正在动的实例 */
 export class Swayer { constructor() { this.a = new Set(); }
   kick(h, k = 1, dir = Math.random() * TAU) { h.kv = Math.min(1.6, (h.kv || 0) * 0.4 + k); h.kt = 0; h.kd = dir; this.a.add(h); }
   update(dt) { for (const h of this.a) { h.kt += dt; const A = h.kv * Math.exp(-h.kt * h.damp); if (A < 0.004) { this.a.delete(h); h.set(0, 0, 0); continue; } const w = Math.sin(h.kt * h.freq) * A; h.set(w * Math.cos(h.kd), w * Math.sin(h.kd), -Math.abs(w)); } } }
 export const swayer = new Swayer();
 
+/* 同一个样子的两棵也不一样：高矮胖瘦、往哪边歪、叶色深浅，都按它站的地方定下来。水边的柳和桃爱往河心探 */
+const PER = { willow: 2, green: 2, maple: 3, pine: 3 }, WOODY = { willow: [0.05, 0.2, 1], peach: [0, 0.16, 1], plum: [0, 0.16, 1], maple: [0, 0.09, 0.5], green: [0, 0.08, 0.3], pine: [0, 0.1, 0], bare: [0, 0.12, 0] }, hash = (x, z, k) => { const q = Math.sin(x * 12.99 + z * 78.23 + k * 37.7) * 43758.5; return q - Math.floor(q); };
+const grown = (kind, s) => { const K = WOODY[kind]; if (!K || s.plain) return s; const h = k => hash(s.x, s.z, k), age = h(1), b = (s.s || 1) * (age < 0.2 ? lerp(0.55, 0.75, h(2)) : age > 0.86 ? 1.18 : 1), t = lerp(0.86, 1.1, h(3)), a = h(6) * TAU, l = lerp(K[0], K[1], h(7) ** 1.5), w = s.sd ? K[2] : 0; return { ...s, sx: b * lerp(0.86, 1.16, h(4)), sy: b * lerp(0.84, 1.2, h(5)), lx: -(s.sd || 0) * w * l + (1 - w) * l * Math.cos(a), lz: (1 - w * 0.6) * l * Math.sin(a), hue: [t * lerp(0.94, 1.07, h(8)), t, t * lerp(0.9, 1.06, h(9))] }; };
+
 /** 种下一段河岸的一种植物。返回的组可切换远近两档细节 */
-export function plant(kind, spots) {
-  const group = new THREE.Group(), handles = [], nv = VARS[kind], sets = [], mt = (_lm[kind] ??= (() => { const m = leafMaterial(tex[LEAFTEX[kind]]()); if (/pine|bamboo|arch/.test(kind)) m.defines.EV = 1; m.userData.shared = true; return m; })());
+export function plant(kind, spots) { spots = spots.map(q => grown(kind, q));
+  const group = new THREE.Group(), handles = [], nv = VARS[kind], /* 一段岸只用几种样子，下一段换几种：少几次绘制，走一路还是棵棵不同 */ per = Math.min(nv, PER[kind] || nv), b0 = per < nv && spots[0] ? Math.floor(hash(Math.round(spots[0].z / 60), 3, 5) * nv) : 0, sets = [], mt = (_lm[kind] ??= (() => { const m = leafMaterial(tex[LEAFTEX[kind]]()); if (/pine|bamboo|arch/.test(kind)) m.defines.EV = 1; if (kind === 'willow') m.defines.WIL = 1; m.userData.shared = true; return m; })());
   for (let v = 0; v < nv; v++) {
-    const mine = spots.map((s, i) => [s, i]).filter(q => q[1] % nv === v).sort((p, q) => q[0].z - p[0].z), zs = mine.map(q => q[0].z), n = mine.length; if (!n) continue; const B = baseOf(kind, v), gl = iAttr(n), bl = iAttr(n), has = !NOWOOD.has(kind), hasL = kind !== 'bare';
+    const mine = spots.map((s, i) => [s, i]).filter(q => (q[1] % per + b0) % nv === v).sort((p, q) => q[0].z - p[0].z), zs = mine.map(q => q[0].z), n = mine.length; if (!n) continue; const B = baseOf(kind, v), gl = iAttr(n), bl = iAttr(n), has = !NOWOOD.has(kind), hasL = kind !== 'bare';
     const wg = has && [share(B[0].wood, { iGlow: gl }), share(B[1].wood, { iGlow: gl })], lg = hasL && [share(B[0].leaf, { iBloom: bl }), share(B[1].leaf, { iBloom: bl })];
     /* 竹竿细而光，用不着木石的颗粒与皴 */ const W = has && new THREE.InstancedMesh(wg[0], kind === 'bamboo' || kind === 'arch' ? variant(solidMaterial(), 'SLIM') : solidMaterial(), n), L = hasL && new THREE.InstancedMesh(lg[0], mt, n);
-    mine.forEach(([s, gi], i) => { const put = (rx, rz) => { _q.setFromEuler(_e.set((s.tx || 0), s.rot || 0, (s.tz || 0))); if (rx || rz) _q.premultiply(_q2.setFromEuler(_e.set(rx * 0.09, 0, rz * 0.09))); _M.compose(_p.set(s.x, s.y, s.z), _q, _s.setScalar(s.s || 1)); if (W) W.setMatrixAt(i, _M); if (L) L.setMatrixAt(i, _M); }; put(0, 0); if (W) W.setColorAt(i, _w); if (L) L.setColorAt(i, s.tint ? C(s.tint) : _w); bl.setX(i, s.bloom ?? 1);
+    mine.forEach(([s, gi], i) => { const put = (rx, rz) => { _q.setFromEuler(_e.set((s.tx || 0), s.rot || 0, (s.tz || 0))); if (s.lx || s.lz) _q.premultiply(_q2.setFromEuler(_e.set(s.lz, 0, -s.lx))); if (rx || rz) _q.premultiply(_q2.setFromEuler(_e.set(rx * 0.09, 0, rz * 0.09))); _M.compose(_p.set(s.x, s.y, s.z), _q, s.sx ? _s.set(s.sx, s.sy, s.sx) : _s.setScalar(s.s || 1)); if (W) W.setMatrixAt(i, _M); if (L) L.setMatrixAt(i, _M); }; put(0, 0); if (W) W.setColorAt(i, _w); if (L) L.setColorAt(i, s.tint ? C(s.tint) : s.hue ? _hue.setRGB(...s.hue) : _w); bl.setX(i, s.bloom ?? 1);
       handles[gi] = { get bloom() { return bl.getX(i); }, set bloom(b) { bl.setX(i, b); bl.needsUpdate = true; }, x: s.x, y: s.y, z: s.z, s: s.s || 1, freq: 5.5, damp: 1.3, set: (a, b) => { put(a, b); if (W) W.instanceMatrix.needsUpdate = true; if (L) L.instanceMatrix.needsUpdate = true; } }; });
     for (const [m, g] of [[W, wg], [L, lg]]) if (m) { m.computeBoundingSphere(); m.boundingSphere.radius += 1; if (kind === 'grass') m.layers.set(3); group.add(m); if (kind === 'grass') { m.material = variant(m.material, 'GR'); m.userData.zs = zs; sets.push([m, g]); continue; } /* 远近两档同在，靠溶换过渡 */ const f = new THREE.InstancedMesh(g[1], variant(m.material, 'LF'), n); f.instanceMatrix = m.instanceMatrix; f.instanceColor = m.instanceColor; f.boundingSphere = m.boundingSphere; group.add(f); m.userData.zs = zs; sets.push([m, g, f, m.material, variant(m.material, 'LN'), f.material]); }
   }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, COMMON } from '../core/glsl.js';
 
 export const skyU = {
-  uMoonDir: { value: new THREE.Vector3(0, -0.2, -1) }, uMoonSize: { value: 0.045 }, uMoonCol: { value: new THREE.Color('#fff4dc') }, uMoonA: { value: 1 },
+  uMoonDir: { value: new THREE.Vector3(0, -0.2, -1) }, uMoonSize: { value: 0.045 }, uMoonCol: { value: new THREE.Color('#fff4dc') }, uMoonA: { value: 1 }, uMoonP: { value: 0.5 }, uMoonF: { value: 1 },
   uCloud: { value: 0.5 }, uCloudCol: { value: new THREE.Color('#e8d8d0') }, uStars: { value: 0.4 }, uGalaxy: { value: 0 }, uGalRot: { value: 0 }, uAurora: { value: 0 }, uRainbow: { value: 0 }, uHalo: { value: 0 },
 };
 
@@ -13,7 +13,7 @@ export class Sky {
       uniforms: { ...G, ...skyU }, side: THREE.BackSide, depthWrite: false,
       vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*viewMatrix*vec4(position*1200.+cameraPosition,1.); gl_Position=p.xyww; }`,
       fragmentShader: COMMON + /* glsl */`
-      varying vec3 vD; uniform vec3 uMoonDir,uMoonCol,uCloudCol; uniform float uMoonSize,uMoonA,uCloud,uStars,uGalaxy,uGalRot,uAurora,uRainbow,uHalo;
+      varying vec3 vD; uniform vec3 uMoonDir,uMoonCol,uCloudCol; uniform float uMoonP,uMoonF,uMoonSize,uMoonA,uCloud,uStars,uGalaxy,uGalRot,uAurora,uRainbow,uHalo;
       vec3 starLayer(vec3 d,float sc,float th){
         vec3 p=d*sc, i=floor(p), f=fract(p)-.5; float h=h31(i); if(h<th) return vec3(0.);
         vec3 o=(vec3(h31(i+7.1),h31(i+3.3),h31(i+9.7))-.5)*.6; float r=length(f-o);
@@ -21,7 +21,6 @@ export class Sky {
         vec3 c=mix(vec3(.65,.78,1.),vec3(1.,.86,.66),h31(i+1.7));
         return c*exp(-r*r*(150.-84.*m))*tw*(.35+1.8*m*m); }
       void main(){
-        if(uUnder>.5){ vec3 u=normalize(vD); gl_FragColor=vec4(underCol(uCamPos.y+u.y*9.)+underRay(u),1.); return; }
         vec3 d=normalize(vD); vec3 sd=vec3(d.x,max(d.y,0.),d.z); vec3 c=skyBase(normalize(sd));
         float hz=smoothstep(.0,.16,d.y);
         // 云：横向拉长的水墨笔意
@@ -55,12 +54,13 @@ export class Sky {
           vec2 ty=sp-vec2(-.18,-.62); float ray=exp(-dot(ty,ty)*60.)*.22+exp(-dot(ty,ty)*2.6)*smoothstep(.55,1.,vn(vec2(atan(ty.y,ty.x)*4.5,2.)))*.10;
           vec3 night=uMoonCol*mix(vec3(.70,.71,.735),vec3(1.,.985,.95),sea)*(1.+fine*.26+pit+ray)*(1.+.16*(1.-lim)*(1.-lim))*.78;
           vec3 day=uMoonCol*(.74+.34*smoothstep(.25,.7,mare))*(.7+.3*lim)*1.12; mc=mix(day,night,nk); }
-        float halo=exp(-max(md-uMoonSize,0.)*8.)*mix(.2,.13,nk)+exp(-max(md-uMoonSize,0.)*30.)*mix(.3,.16,nk); halo*=1.-disc;
+        float ph=uMoonP*6.28318, lp=1.; if(disc>0.){ vec2 q=mat2(.94,-.34,.34,.94)*mp; lp=smoothstep(-.05,.17,q.x*sin(ph)-sqrt(max(1.-dot(mp,mp),0.))*cos(ph)); } /* 圆缺：日光从侧面照来，暗的那半只剩一点地照 */
+        float halo=exp(-max(md-uMoonSize,0.)*8.)*mix(.2,.13,nk)+exp(-max(md-uMoonSize,0.)*30.)*mix(.3,.16,nk); halo*=(1.-disc)*(.22+.78*uMoonF);
         float above=smoothstep(-.012,.012,d.y);
         c+=uMoonCol*halo*uMoonA*(.35+.65*above);
         // 月晕：薄云后头一圈，里暖外青
         if(uHalo>.01){ float ra=(md-uMoonSize*3.1)/(uMoonSize*.62), r0=exp(-ra*ra), r1=exp(-(ra-.8)*(ra-.8)*1.6); c+=(vec3(.34,.26,.20)*r0+vec3(.10,.17,.26)*r1+vec3(.09,.10,.13)*smoothstep(uMoonSize*3.3,uMoonSize,md))*uHalo*(.18+.34*q)*above; }
-        c=mix(c,max(mc,min(c,vec3(1.25))*1.02+uMoonCol*mix(vec3(.34,.3,.24),vec3(.12,.11,.09),nk)),disc*uMoonA*above);
+        c=mix(c,max(mc,min(c,vec3(1.25))*1.02+uMoonCol*mix(vec3(.34,.3,.24),vec3(.12,.11,.09),nk)),disc*uMoonA*above*mix(.055,1.,lp));
         c=mix(c,uCloudCol*(.55+.9*halo*uMoonA)+skyBase(sd)*.35,cl*.8);
         if(uCurt.x>.01) c=curtain(c,d);
         gl_FragColor=vec4(c,1.);

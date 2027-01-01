@@ -1,0 +1,8 @@
+// 雪的几个阶段、几种落叶：远看与近看。node tests/flakes.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), E = new Set();
+const L = [['s1', 1850, 'snow', 0.25], ['s2', 1850, 'snow', 0.55], ['s3', 1850, 'snow', 1], ['l1', 560, 'fair', 0.5], ['l2', 1610, 'fair', 0.5], ['l3', 240, 'fair', 0.5]];
+await Promise.all(L.map(async ([n, s, w, k]) => { const p = await br.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => E.add(e.message)); p.on('console', m => m.type() === 'error' && E.add(m.text().slice(0, 500)));
+  await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=${s}&h=15&w=${w}&k=${k}`); try { await p.waitForFunction(() => window.__g?.tasks.length, null, { timeout: 22000 }); } catch (e) { console.log(n, '没开起来', await p.evaluate(() => [!!window.__g, window.__g?.mode, window.__g?.tasks?.length, document.body.innerText.slice(0, 200)])); return p.close(); } await p.evaluate(() => document.getElementById('boot')?.remove());
+  const r = await p.evaluate(async l => { const g = __g; for (let i = 0; i < 260; i++) { g.step(1 / 30); if (i % 20 === 0) await new Promise(r => setTimeout(r)); } if (l) { /* 近看：把镜头贴到一片叶子跟前 */ const J = g.jn || g.journey || Object.values(g).find(v => v && v.falls); const q = J.falls.a.find(q => q.d.mesh.visible); q.d.u.uSize.value *= 5; q.d.u.uAmt.value = 1; } g.engine.render(); return [g.env.cur.flake, innerWidth]; }, n[0] === 'l'); await p.screenshot({ path: `tests/out/fk_${n}.png`, clip: { x: 320, y: 90, width: 640, height: 480 } }); console.log(n, r); await p.close(); }));
+console.log([...E]); await br.close();

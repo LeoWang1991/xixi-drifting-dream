@@ -4,11 +4,12 @@ import { skyU } from '../world/sky.js';
 import { lerp, clamp, smooth } from '../core/util.js';
 import { L, band, still } from '../world/river.js';
 import { Weather, SEA } from './weather.js';
+import { moonAge } from './almanac.js';
 
 const base = {
   top: '#141f3c', mid: '#3e5080', low: '#b89aa6', midH: 0.32, sunAz: 0, sunEl: 0.02, sun: '#ffb890', glow: 0.8,
   light: '#8fa0c8', lightAz: 0.6, lightEl: 0.7, amb: '#5a6a98', gnd: '#1c2438', fog: 0.0042, mistH: 10, mist: 0.65, snow: 0, frost: 0, wind: 1, ink: '#0e1422',
-  moonAz: 0, moonEl: -0.15, moonSize: 0.05, moonCol: '#fff2d8', moonA: 1, cloud: 0.5, cloudCol: '#c8b8c8', stars: 0.4, galaxy: 0, galRot: 0, aurora: 0,
+  moonAz: 0, moonEl: -0.15, moonP: 0.5, moonSize: 0.05, moonCol: '#fff2d8', moonA: 1, cloud: 0.5, cloudCol: '#c8b8c8', stars: 0.4, galaxy: 0, galRot: 0, aurora: 0,
   deep: '#0c1c2c', shallow: '#23485a', wave: 1, glit: 1, glitCol: '#ffe8c0', reflK: 1, mirror: 0, foam: '#d8e4f0', trail: 0, trailCol: '#b0d0ff', alive: 0, sea: 0,
   fogP: 0.55, fogN: 0, hill: 0.2, steam: 0, halo: 0, curt: 0, curtAz: 0, curtW: 0.3, rain: 0, wet: 0, night: 0, rainbow: 0, petal: 0, leaf: 0, flake: 0, fly: 0, dust: 0, shadow: 0.85, ray: 0.3, ao: 0.9,
   exposure: 1, bloom: 0.75, sat: 1.05, tint: '#ffffff', paper: 0.32, edge: 0.28, vig: 0.5, pulse: '#ffd8a0',
@@ -82,8 +83,13 @@ const STOPS = [6.1, 12.2, 17.8, 22];
 /** 各处最好看的时辰 */
 const BEST = [[0, 5.8], [70, 7.6], [290, 10], [440, 13], [600, 15.6], [650, 17.5], [742, 17.9], [790, 15.5], [1000, 19], [1080, 20.2], [1200, 21.7], [1335, 22.6], [1500, 5.9], [1640, 8], [1740, 10], [1960, 17.9], [2050, 19.3], [2095, 2.4], [2330, 4.8]];
 const hourOf = s => { let r = 5.8; for (const [q, h] of BEST) if (s >= q) r = h; return r; };
+/** 月亮一夜只走一道缓弧：傍晚在低处淡淡浮出来，半夜最高，天亮前在另一边淡去 */
+const MLOW = new THREE.Color('#ffdca4'), MHIGH = new THREE.Color('#f6f2e6');
+/** 月相：0 朔 0.25 上弦 0.5 望 0.75 下弦。头一夜照今天的农历，往后一夜换一副模样；上弦月入夜已在高处、夜半先落，下弦月迟迟才升 */
+const PHASES = [0.13, 0.2, 0.28, 0.36, 0.44, 0.5, 0.55, 0.63, 0.72, 0.82], lit = p => 0.5 - 0.5 * Math.cos(p * Math.PI * 2);
+const moonAt = (h, k, c, p = 0.5) => { const q = h < 12 ? h + 24 : h, x = clamp((q - 17.4 - (p - 0.5) * (p < 0.5 ? 14 : 8)) / 13), u = Math.sin(Math.PI * x); c.moonEl = 0.07 + 0.37 * u; c.moonAz = -0.05 + 0.32 * x; c.moonSize = lerp(0.062, 0.046, u); c.moonCol.lerpColors(MLOW, MHIGH, smooth(0.1, 0.7, u)); c.moonA = smooth(17.9, 19.4, q) * (1 - smooth(28.7, 30, q)) * smooth(0, 0.28, u) * k; c.moonP = p; };
 /** 调画面时用：网址后加 ?h=18.2&w=snow 把时辰、天气停住 */
-const DAY = 400;
+const DAY = 620;
 export const HOLD = { h: null, w: null, k: null, air: null }; // k：雨雪雾多大；air：风多大
 
 /** 每一处的主色与点缀：[位置, 主色, 点缀, 其余颜色留几成] */
@@ -95,19 +101,21 @@ const HUES = [[0, '#f0b880', '#f08aa8', 0.8], [90, '#f07a9c', '#5c86a8', 0.6], [
 export class Env {
   constructor(engine, water) { this.engine = engine; const w = water.u, p = engine.post; this.cur = {}; for (const k in P[0][1]) { const v = P[0][1][k]; this.cur[k] = v.isColor ? v.clone() : v; }
     this.map = { top: G.uSkyTop, mid: G.uSkyMid, low: G.uSkyLow, midH: G.uMidH, sun: G.uSunCol, glow: G.uGlow, light: G.uLightCol, amb: G.uAmbCol, gnd: G.uGndCol, fog: G.uFogD, mistH: G.uMistH, mist: G.uMistA, snow: G.uSnow, frost: G.uFrost, wind: G.uWind, rain: G.uRain, wet: G.uWet, ink: G.uInkCol, pulse: G.uPulseCol, night: G.uNight,
-      moonSize: skyU.uMoonSize, moonCol: skyU.uMoonCol, moonA: skyU.uMoonA, cloud: skyU.uCloud, cloudCol: skyU.uCloudCol, stars: skyU.uStars, galaxy: skyU.uGalaxy, halo: skyU.uHalo, aurora: skyU.uAurora, rainbow: skyU.uRainbow,
+      moonSize: skyU.uMoonSize, moonCol: skyU.uMoonCol, moonA: skyU.uMoonA, moonP: skyU.uMoonP, cloud: skyU.uCloud, cloudCol: skyU.uCloudCol, stars: skyU.uStars, galaxy: skyU.uGalaxy, halo: skyU.uHalo, aurora: skyU.uAurora, rainbow: skyU.uRainbow,
       deep: w.uDeep, shallow: w.uShallow, wave: w.uWave, glit: w.uGlit, glitCol: w.uGlitCol, reflK: w.uReflK, mirror: w.uMirror, foam: w.uFoamCol, trail: w.uTrail, trailCol: w.uTrailCol, alive: w.uAlive, sea: w.uSea,
       exposure: p.uExposure, bloom: p.uBloom, sat: p.uSat, tint: p.uTint, paper: p.uPaper, edge: p.uEdge, vig: p.uVig };
-    this.wx = new Weather(); this.hour = 6; this.rate = 1; this.tone = 0; const copy = () => Object.fromEntries(Object.entries(this.cur).map(([k, v]) => [k, v.isColor ? v.clone() : v])); this.pl = copy(); this.tg = copy(); this.at(0); this.apply();
+    this.wx = new Weather(); this.lun = Math.min(9, Math.floor(moonAge() * 10)); this.hour = 6; this.rate = 1; this.tone = 0; const copy = () => Object.fromEntries(Object.entries(this.cur).map(([k, v]) => [k, v.isColor ? v.clone() : v])); this.pl = copy(); this.tg = copy(); this.at(0); this.apply();
   }
   /** 到了某处，先是那里最好看的时辰和天气，之后就各走各的 */
-  natural(s) { this.aim = null; this.hour = hourOf(s) + (Math.random() - 0.5) * 0.5; this.rate = 0.88 + Math.random() * 0.3; this.tone = Math.random(); this.wx.natural(s); }
-  /** 一昼夜约七分钟：晨昏走得慢些，正午快些 */
+  natural(s) { this.aim = null; this.hour = hourOf(s) + (Math.random() - 0.5) * 0.5; this.rate = 0.88 + Math.random() * 0.3; this.tone = Math.random(); this.mk = 1; this.mh = this.hour; this.wx.natural(s); }
+  /** 一昼夜约十分钟：晨昏走得慢些，正午快些 */
   /** 拨到下一个时辰：天光像延时摄影一样流过去，十来秒走完 */
   next() { const h = this.aim ? this.aim.to : this.hour, to = STOPS.find(q => q > h + 0.6) ?? STOPS[0], D = ((to - this.hour) % 24 + 24) % 24; this.aim = { from: this.hour, D, to, t: 0, T: 6 + 0.45 * D }; return to; }
-  tick(dt, s) { SEA.tick(dt); if (HOLD.h != null) this.hour = HOLD.h; else if (this.aim) { const a = this.aim, h0 = this.hour; a.t += dt; this.hour = (a.from + a.D * smooth(0, 1, a.t / a.T)) % 24; if (h0 > this.hour) this.tone = Math.random(); if (a.t >= a.T) this.aim = null; } else { const h = this.hour, v = 1 - 0.32 * (hump(h, 6, 1.6) + hump(h, 18.2, 1.8)) + 0.75 * hump(h, 12, 3.6); this.hour = (h + dt * 24 / DAY * v * this.rate) % 24; if (h < 12 && this.hour >= 12 || h > this.hour) this.tone = Math.random(); } this.wx.tick(dt, s, this); }
+  /** 中秋是满月 */
+  get phase() { return this.full ? 0.5 : PHASES[this.lun]; }
+  tick(dt, s) { const h9 = this.hour; SEA.tick(dt); if (HOLD.h != null) this.hour = HOLD.h; else if (this.aim) { const a = this.aim, h0 = this.hour; a.t += dt; this.hour = (a.from + a.D * smooth(0, 1, a.t / a.T)) % 24; if (h0 > this.hour) this.tone = Math.random(); if (a.t >= a.T) this.aim = null; } else { const h = this.hour, v = 1 - 0.32 * (hump(h, 6, 1.6) + hump(h, 18.2, 1.8)) + 0.75 * hump(h, 12, 3.6); this.hour = (h + dt * 24 / DAY * v * this.rate) % 24; if (h < 12 && this.hour >= 12 || h > this.hour) this.tone = Math.random(); } /* 拨时辰时月亮不跟着飞跑：先淡掉，到了再从新的地方浮出来 */ if (this.aim) { this.mk = Math.max(0, (this.mk ?? 1) - dt / 1.6); if (!this.mk) this.mh = this.aim.to; } else { if (this.mk > 0.999 || !this.mk) this.mh = this.hour; this.mk = Math.min(1, (this.mk ?? 1) + dt / 3); } if (h9 < 12 && this.hour >= 12) this.lun = (this.lun + 1) % PHASES.length; this.wx.tick(dt, s, this); }
   at(s, k2 = 0) {
-    const c = this.cur, p = this.pl; this.time(this.hour, c); this.sample(s, p); if (SEA.sum > 0) { p.snow = SEA.mix(p.snow, [0, 0, 0, 0.95]); p.frost = SEA.mix(p.frost, [0, 0, 0.06, 0.55]); p.petal = SEA.mix(p.petal, [Math.max(0.6, p.petal), 0, 0, 0]); p.leaf = SEA.mix(p.leaf, [0, 0, Math.max(0.75, p.leaf), 0]); } const w = SEA.w, us = G.uQtr.value; us.set(w[0], w[1], w[2], w[3]); const N = c.night, day = 1 - N;
+    const c = this.cur, p = this.pl; this.time(this.hour, c); moonAt(this.mh ?? this.hour, this.mk ?? 1, c, this.phase); this.sample(s, p); if (SEA.sum > 0) { p.snow = SEA.mix(p.snow, [0, 0, 0, 0.95]); p.frost = SEA.mix(p.frost, [0, 0, 0.06, 0.55]); p.petal = SEA.mix(p.petal, [Math.max(0.6, p.petal), 0, 0, 0]); p.leaf = SEA.mix(p.leaf, [0, 0, Math.max(0.75, p.leaf), 0]); } const w = SEA.w, us = G.uQtr.value; us.set(w[0], w[1], w[2], w[3]); const N = c.night, day = 1 - N;
     // 河段自己的：雪、花、叶、水的脾气；时辰相近时，也借它调好的水色和地色
     for (const k of ['snow', 'frost', 'petal', 'leaf', 'mirror', 'mistH', 'wave', 'alive', 'sea', 'galRot', 'wind']) c[k] = p[k];
     { /* 每天的霞色都不一样：有时金，有时粉紫 */ const h = this.hour, e = Math.exp(-((h - 18.1) ** 2) / 1.1) * this.tone, m = Math.exp(-((h - 5.8) ** 2) / 1.2) * (1 - this.tone); for (const k in ROSE) { c[k].lerp(ROSE[k], e * 0.6); c[k].lerp(PEARL[k], m * 0.6); } }
@@ -116,9 +124,9 @@ export class Env {
     if (p.snow > 0.05) { /* 雪地把天光托亮，夜里也是青白的 */ c.amb.lerp(SNOWAMB[N > 0.5 ? 1 : 0], 0.3 * p.snow); { const lowSun = hump(this.hour, 5.8, 1.6) * p.snow; c.exposure = lerp(c.exposure, Math.min(c.exposure, 1.08), p.snow * day) * (1 - 0.16 * lowSun); /* 正午的雪最亮：压一压直射的光，留住雪面的层次 */ const hi = p.snow * day * (1 - lowSun); c.light.multiplyScalar(1 - 0.3 * hi); c.bloom *= 1 - 0.45 * hi; c.exposure *= 1 - 0.1 * hi; c.bloom *= 1 - 0.5 * lowSun; c.glow *= 1 - 0.45 * lowSun; } c.sat = lerp(c.sat, 0.98, p.snow * 0.7); }
     c.fly = smooth(0.45, 0.9, N) * (1 - clamp(p.snow * 2)) * (0.25 + 0.75 * band(s, 60, 1290, 60));
     { const lo = band(s, 700, 1010, 40) * day; c.exposure *= 1 - 0.18 * lo; c.bloom *= 1 - 0.6 * lo; c.light.multiplyScalar(1 - 0.16 * lo); }
-    c.fly = Math.max(c.fly, 0.9 * w[1] * smooth(0.45, 0.9, N)); this.hue(s); { /* 芦苇月夜只要蓝和一点橙：把暮色里的紫收一收，明暗不变 */ const k = 0.85 * band(s, 1070, 1300, 50) * smooth(0.3, 0.8, N); if (k > 0.01) for (const q of ['top', 'mid', 'low', 'deep', 'shallow', 'amb', 'light']) { const o = c[q], l = o.r * 0.2126 + o.g * 0.7152 + o.b * 0.0722; TMP.copy(BLUE).multiplyScalar(l / BLUEL); o.lerp(TMP, k * (q === 'light' ? 0.4 : q === 'low' ? 0.45 : 1)); } } this.wx.paint(c, s); { /* 空水处多一层薄雾，远处退得更淡 */ const e = still(s); c.mist += 0.22 * e; c.hill += 0.12 * e; }
+    c.fly = Math.max(c.fly, 0.9 * w[1] * smooth(0.45, 0.9, N)); this.hue(s); { /* 芦苇月夜只要蓝和一点橙：把暮色里的紫收一收，明暗不变 */ const k = 0.85 * band(s, 1070, 1300, 50) * smooth(0.3, 0.8, N); if (k > 0.01) for (const q of ['top', 'mid', 'low', 'deep', 'shallow', 'amb', 'light']) { const o = c[q], l = o.r * 0.2126 + o.g * 0.7152 + o.b * 0.0722; TMP.copy(BLUE).multiplyScalar(l / BLUEL); o.lerp(TMP, k * (q === 'light' ? 0.4 : q === 'low' ? 0.45 : 1)); } } { /* 月缺时地上暗一分、星星多一分 */ const f = lit(c.moonP); skyU.uMoonF.value = f; c.glit *= lerp(1, 0.15 + 0.85 * f, c.moonA); const d = (1 - f) * c.moonA * N; c.light.multiplyScalar(1 - 0.22 * d); c.stars *= 1 + 0.45 * d; } this.wx.paint(c, s); { /* 空水处多一层薄雾，远处退得更淡 */ const e = still(s); c.mist += 0.22 * e; c.hill += 0.12 * e; }
     { /* 水有动静：清晨、雨后、没风的间歇最平，像镜子；风一来就皱 */ const q = clamp(0.75 * hump(this.hour, 5.9, 1.5) + 0.8 * (this.wx.steam || 0) * (1 - c.rain) + 0.5 * (this.lull || 0)) * (1 - 0.8 * (this.breeze || 0)); this.calm = q; if (q > 0.01) { c.mirror = Math.max(c.mirror, lerp(c.mirror, 0.92, q * 0.85)); c.wave *= 1 - 0.55 * q; } }
-    if (k2 > 0.001) { /* 零点的夜色，盖过此处的天光；雨雪花叶还是这里的 */ const n = this.tg; this.time(23.6, n); for (const k in c) { if (/^(snow|frost|rain|wet|petal|leaf|flake|fly|dust|wind|mist|mistH|mirror|wave)$/.test(k)) continue; if (c[k].isColor) c[k].lerp(n[k], k2); else c[k] = lerp(c[k], n[k], k2); } }
+    if (k2 > 0.001) { /* 零点的夜色，盖过此处的天光；雨雪花叶还是这里的 */ const n = this.tg; this.time(23.6, n); moonAt(23.6, 1, n); for (const k in c) { if (/^(snow|frost|rain|wet|petal|leaf|flake|fly|dust|wind|mist|mistH|mirror|wave)$/.test(k)) continue; if (c[k].isColor) c[k].lerp(n[k], k2); else c[k] = lerp(c[k], n[k], k2); } }
   }
   time(h, c) { h = ((h % 24) + 24) % 24; let i = T.length - 1; while (i >= 0 && T[i][0] > h) i--; const a = T[(i + T.length) % T.length], b = T[(i + 1) % T.length], h0 = i < 0 ? a[0] - 24 : a[0], h1 = i + 1 >= T.length ? b[0] + 24 : b[0]; mixTo(c, a[1], b[1], clamp((h - h0) / (h1 - h0))); }
   sample(s, c) { let i = P.length - 1; while (i > 0 && P[i][0] > s) i--; const [s0, a] = P[i], [s1, b] = i + 1 < P.length ? P[i + 1] : [P[0][0] + L, P[0][1]]; mixTo(c, a, b, clamp((s - s0) / (s1 - s0))); }
