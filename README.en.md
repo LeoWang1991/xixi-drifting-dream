@@ -6,7 +6,7 @@ A small canopied boat drifts downstream. Whatever you touch answers with a sound
 
 ### ▶ [Play online](https://boat.7760442.xyz/)
 
-Works on desktop and mobile. Headphones recommended. Full screen is offered on the title screen. For a first look, see the [introduction page](https://boat.7760442.xyz/about/en/).
+Works on desktop and mobile. Headphones recommended. On desktop, the small corner icon beside the menu goes full screen. For a first look, see the [introduction page](https://boat.7760442.xyz/about/en/).
 
 [![Star Lake](docs/star-lake.jpg)](https://boat.7760442.xyz/)
 
