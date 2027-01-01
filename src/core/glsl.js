@@ -65,7 +65,7 @@ Hull hullAt(vec2 o,float r){
     if(best>=36.) return H; float T=4.6+3.4*fract(sin(dot(o,vec2(12.9,78.2)))*437.5), k=clamp((H.age-.25)/T,0.,1.); e=1.-k*k*(3.-2.*k); }
   float c=clamp(H.lx/.3,-1.,1.); H.pu=H.rt*c*max((1.24+r*1.1)*e-abs(H.lx),0.); H.sk=(1.-c*c)*e; return H; }
 // 荷的杆：根在泥里不动，风和船推着上头走。L=(晃动x,z, 离船多近要让, 高)
-vec2 leanOf(vec2 o,vec4 L,Hull H){ if(L.z<0.) o=vec2(L.z*3.,0.); /* 盆栽跟着船走，摇摆的节拍不能跟着位置变 */ float h=L.w, ph=o.x*1.7+o.y*2.3; vec2 g=vec2(sin(uTime*.8+o.y*.4)+.45*sin(uTime*1.7+ph),.7*sin(uTime*1.05+o.x*.5)+.35*cos(uTime*1.9+ph))*.055*uWind*(.5+h*.6); g+=L.xy*(.3+.25*h)+uAir.xy*uAirK*(.10+.09*h);
+vec2 leanOf(vec2 o,vec4 L,Hull H){ if(L.z<0.) o=vec2(L.z*3.,0.); /* 盆栽跟着船走，摇摆的节拍不能跟着位置变 */ float h=L.w, ph=o.x*1.7+o.y*2.3; float r1=fract(ph*.3713), r2=fract(ph*.7317), om=.55+.45*r1-.06*h; /* 各朵各的快慢和幅度：高的慢而开，矮的短而轻 */ vec2 g=vec2(sin(uTime*om+ph)+.35*sin(uTime*om*1.7+ph*2.),.7*sin(uTime*om*.83+ph*1.3))*.042*(.35+.9*uAirK)*(.35+h*.6)*(.55+.9*r2); g+=L.xy*(.3+.25*h)+uAir.xy*(uAirK*(.05+.10*h)*(.6+.8*r1)+.10*h*exp(-pow((o.y-uGust.x+o.x*.25)/16.,2.))*uGust.y);
   if(H.age>30.) return g; float near=smoothstep(3.4,.6,abs(H.lx)), fr=fract(ph*.37); /* 立起来以后再悠悠晃两三下 */ float w=smoothstep(1.2,4.2,H.age)*exp(-max(H.age-4.,0.)*.26)*near, a=H.age*(1.15+.45*fr)+ph;
   g+=H.pu+H.rt*(.17*sin(a)*w)+H.fw*(.08*cos(a*.83)*w+.18*(H.age>0.?exp(-H.age*.8):smoothstep(4.,0.,abs(H.lz-1.)))*near*clamp(uHull.w-1.,0.,1.)); return g; }
 float bendT(float y,float h){ float f=clamp((y+1.5)/(h+1.5),0.,1.); return f*mix(f,1.,.35); }
@@ -287,27 +287,39 @@ export function fadeIn(o, sec = 2.2) {
 }
 let _solid, _leaf;
 const VERT_HEAD = /* glsl */`
+#ifdef USE_INSTANCING
+#define ORG (modelMatrix*instanceMatrix[3]).xz
+#else
+#define ORG (w.xz*.035)
+#endif
 attribute vec4 aFx; attribute vec3 aCenter;
 varying vec3 vW,vN,vC,vL,vLN; varying vec4 vFx; varying vec2 vUv; varying float vCl;
-vec3 swayF(vec3 w,float s,float ph){
+/* 一阵风走过来：宽宽一道，缓缓推过去 */
+float gustAt(vec3 w,float d){ float g=(w.z-uGust.x+w.x*.25)/d; return exp(-g*g)*uGust.y; }
+/* s：离根多远、多软（根上是 0，一点不动）；ph：这片叶子自己的拍子；o：这棵树站在哪儿，整棵同一个节拍，各棵不同。
+   节拍只认时间和位置，不认风向——风向一转，乘上几千米的坐标，满世界都会抖 */
+vec3 swayF(vec3 w,float s,float ph,vec2 o){
   #ifdef SPAN
   /* 索桥：整座桥一道长长的缓波，只看沿桥走到哪里，同一块板处处一样，所以不扭；风来时整体往一边让一点 */
   float q=min(s/3.4,1.); q=q*q*(3.-2.*q); float T=uTime, gz0=(w.z-uGust.x+w.x*.25)/16., g0=exp(-gz0*gz0)*uGust.y, k=.35+.9*uAirK;
   w.y+=q*k*(.085*sin(T*1.02-w.x*.15)+.035*sin(T*1.63+w.x*.24)); w.z+=q*(uAir.y*(.16*uAirK+.20*g0)+.07*k*sin(T*.58)); return w;
   #endif
+  if(s<=0.) return w;
+  float T=uTime, K=uAirK, P=dot(o,vec2(.731,.517)), om=.82+.30*fract(P*.318); vec2 A=uAir.xy, B=vec2(-A.y,A.x);
   #ifdef WIL
-  /* 柳条：s 是离挂着的枝头多远。越往下摆得越开，波从枝头一路传到梢；顺着风飘，也左右荡 */
-  { float T=uTime, q=min(s,6.5), k=.30+1.15*uAirK, gz1=(w.z-uGust.x+w.x*.25)/12., g1=exp(-gz1*gz1)*uGust.y, r0=T*1.25-dot(w.xz,uAir.xy)*.16; vec2 sd=vec2(-uAir.y,uAir.x);
-    float lift=q*q*(.040*uAirK*(1.+.45*sin(r0*.7))+.045*g1), fl=q*(.115*sin(r0-q*.62+ph*.5)+.035*sin(T*2.3-q*1.25+ph*2.))*k, cr=q*(.07*sin(T*.95-q*.5+ph)+.022*sin(T*1.9-q*1.1+ph*3.))*k;
-    w.xz+=uAir.xy*(lift+fl)+sd*cr; w.y+=(lift*lift*.16+abs(fl)*.12); return w; }
+  /* 柳条：s 是离挂着的枝头多远。平时只是梢头轻轻荡，波从枝头缓缓传下去；风大了才整帘往下风处斜 */
+  { float q=min(s,6.5), k=.28+.72*K, g=gustAt(w,15.), h=ph*.22+P;
+    float lift=q*q*(.003*K+.013*K*K+.007*g)*(1.+.22*sin(T*.47+P)), fl=q*k*(.021*sin(T*om-q*.34+h)+.007*sin(T*1.53-q*.62+ph)), cr=q*k*(.013*sin(T*om*.71-q*.28+h*1.7)+.004*sin(T*1.27-q*.55+ph*2.));
+    w.xz+=A*(lift+fl)+B*cr; w.y+=lift*lift*.14; return w; }
   #endif
-  float t=uTime; float a=sin(t*.9+w.x*.13+w.z*.09+ph)+.5*sin(t*2.1+w.z*.31+ph*2.);
-  w.y+=max(s-1.2,0.)*.055*sin(t*1.25+w.x*.19)*uWind; w.x+=a*s*.13*uWind; w.z+=cos(t*.7+w.x*.11)*s*.08*uWind; { float ls=min(s,1.3)*uAirK*(.62+.13*a); w.xz+=uAir.xy*ls; w.y-=ls*.2*uAirK; /* 一阵阵的风浪推过树梢、芦苇、竹林 */ float wv=sin(t*1.35-dot(w.xz,uAir.xy)*.21); w.xz+=uAir.xy*wv*min(s,1.8)*(.05+.34*uAirK);
-    #ifdef LEAF
-    float fl=uAirK*.055+.012; w.x+=fl*sin(t*4.6+ph*5.)*min(s*2.,1.); w.y+=fl*sin(t*5.7+ph*7.)*min(s*2.,1.);
-    #endif
-  } /* 顺着风往下风处倾 */
-  float gz=(w.z-uGust.x+w.x*.25)/11.; float gg=exp(-gz*gz)*uGust.y; w.xz+=uAir.xy*gg*s*(.42+.1*sin(t*9.+w.x*2.)); w.y-=gg*s*.10; return w; }
+  /* 树干、树冠、芦苇、竹：往下风处微微倾，再慢慢地来回，五六秒一个来回 */
+  float g=gustAt(w,16.), k=.24+.76*K, m=sin(T*om+P)+.42*sin(T*om*1.63+P*2.3), e=s*(.05*K+.10*K*K+.085*g+k*.042*m);
+  w.xz+=A*e+B*(s*k*.022*sin(T*om*.79+P*1.9)); w.y-=e*e*.25/max(s,.3);
+  #ifdef LEAF
+  /* 叶子自己细细地颤，只有几厘米 */
+  { float f=min(s*2.,1.)*(.004+.017*K+.012*g); w.x+=f*sin(T*2.1+ph*5.); w.y+=f*.8*sin(T*2.7+ph*7.); }
+  #endif
+  return w; }
 `;
 /* 鸭：脖子一节一节地弯。uDuck=(转头,低头,伸长,前探) uDuck2=(摆尾,头自己的俯仰,歪头,喘息) */
 const DUCKV = /* glsl */`
@@ -392,7 +404,7 @@ export function solidMaterial() {
         vC*=instanceColor;
         #endif
       #endif
-      vec4 w=modelMatrix*p; w.xyz=swayF(w.xyz,aFx.x,w.x);
+      vec4 w=modelMatrix*p; w.xyz=swayF(w.xyz,aFx.x,w.x,ORG);
       vN=normalize(mat3(modelMatrix)*n); vW=w.xyz; vL=position; vLN=normal; vCl=cloudAt(w.xz);
       #if defined(GROUND)||defined(FAR)
       vL=vW; vLN=vN;
@@ -505,7 +517,7 @@ export function leafMaterial(tex) {
         vC*=instanceColor;
         #endif
       #endif
-      vec4 w=modelMatrix*p; w.xyz=swayF(w.xyz,aFx.x,r*6.);
+      vec4 w=modelMatrix*p; w.xyz=swayF(w.xyz,aFx.x,r*6.,ORG);
       vN=normalize(mat3(modelMatrix)*n); vW=w.xyz; vCl=cloudAt(w.xz);
       gl_Position=projectionMatrix*viewMatrix*w;
       #if defined(USE_INSTANCING)&&(defined(LN)||defined(LF))

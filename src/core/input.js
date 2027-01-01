@@ -6,6 +6,8 @@ export class Input {
   constructor(el) {
     this.el = el; this.keys = new Set(); this.p = new Map(); this.hold = false; this.x = 0; this.y = 0; this.taps = []; this.orbX = 0; this.orbY = 0; this.zoom = 1; this.last = performance.now(); this.presses = 0; this.enabled = true; this.space = false; this.hx = view.w / 2; this.hy = view.h / 2; this.stick = [0, 0]; this.tilt = null;
     const act = () => { this.last = performance.now(); };
+    /* 碰了河面，就不再是在打字：把还留着的输入焦点收掉，输入法也就不会再弹出来 */
+    el.addEventListener('pointerdown', () => { const a = document.activeElement; if (a && a !== document.body) a.blur?.(); });
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', e => { const m = view.xy(e); act(); try { el.setPointerCapture(e.pointerId); } catch { /* 合成事件无捕获 */ } this.p.set(e.pointerId, { x: m.x, y: m.y, sx: m.x, sy: m.y, t: performance.now(), b: e.button }); if (e.button === 0 && this.p.size === 1) { this.hold = true; this.x = m.x; this.y = m.y; this.presses++; } else this.hold = false; });
     el.addEventListener('pointermove', e => { const m = view.xy(e); this.hx = m.x; this.hy = m.y; const q = this.p.get(e.pointerId); if (!q) return; act(); const dx = m.x - q.x, dy = m.y - q.y; q.x = m.x; q.y = m.y; if (this.p.size >= 2 || q.b === 2) { const k = this.p.size >= 2 ? 0.5 : 1; this.orbX -= dx * 0.0045 * k; this.orbY = clamp(this.orbY + dy * 0.003 * k, -0.22, 0.75); if (this.p.size === 2) { const [a, b] = [...this.p.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (this.pd) this.zoom = clamp(this.zoom * this.pd / d, 0.6, 1.7); this.pd = d; } } else { this.x = m.x; this.y = m.y; } });
@@ -13,9 +15,9 @@ export class Input {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom * (1 + Math.sign(e.deltaY) * 0.05), 0.6, 1.7); }, { passive: false });
     // 只有真在打字时才让开；拖过音量滑块后焦点还留在滑块上，方向键照样归船。按键看位置不看字符，中文输入法、大小写都不影响
-    const typing = e => { const t = e.target; return t.isContentEditable || t.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=button])'); };
-    const name = e => { const c = e.code || ''; return c.startsWith('Key') ? c.slice(3).toLowerCase() : c.startsWith('Arrow') ? c.toLowerCase() : e.key.toLowerCase(); };
-    addEventListener('keydown', e => { if (typing(e) || e.isComposing) return; if (e.metaKey || e.ctrlKey || e.altKey) { this.keys.clear(); return; } act(); const k = name(e); if ((k === ' ' || k === 'enter') && !e.target.matches?.('button')) { if (!this.space) this.presses++; this.space = true; e.preventDefault(); } if (k.startsWith('arrow')) { e.preventDefault(); if (e.target.matches?.('input')) e.target.blur(); } this.keys.delete(k); this.keys.add(k); this.onKey?.(k, e); });
+    const typing = e => { const t = e.target; if (t.readOnly || t.matches?.('input,textarea') && !t.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false; return t.isContentEditable || t.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=button])'); };
+    const name = e => { const c = e.code || ''; return c.startsWith('Key') ? c.slice(3).toLowerCase() : c.startsWith('Arrow') || c === 'Enter' ? c.toLowerCase() : c === 'Space' ? ' ' : (e.key || '').toLowerCase(); };
+    addEventListener('keydown', e => { if (typing(e)) return; if (e.metaKey || e.ctrlKey || e.altKey) { this.keys.clear(); return; } act(); const k = name(e); if ((k === ' ' || k === 'enter') && !e.target.matches?.('button')) { if (!this.space) this.presses++; this.space = true; e.preventDefault(); } if (k.startsWith('arrow')) { e.preventDefault(); if (e.target.matches?.('input')) e.target.blur(); } this.keys.delete(k); this.keys.add(k); this.onKey?.(k, e); });
     addEventListener('keyup', e => { const k = name(e); if (k === ' ' || k === 'enter') this.space = false; this.keys.delete(k); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') this.keys.clear(); /* 按着 ⌘ 时系统不报别的键松开 */ });
     addEventListener('blur', () => { this.keys.clear(); this.space = false; this.hold = false; this.p.clear(); });
   }
