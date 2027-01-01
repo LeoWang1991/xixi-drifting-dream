@@ -44,8 +44,10 @@ export class Sky {
         if(uRainbow>.01){ float ra=acos(clamp(dot(d,normalize(vec3(-.42,-.30,-1.))),-1.,1.)); float x=(ra-.66)/.05; vec3 rb=vec3(exp(-pow((x-.78)*3.4,2.)),exp(-pow((x-.48)*3.6,2.)),exp(-pow((x-.16)*3.6,2.))); rb.r+=.35*exp(-pow((x-.02)*6.,2.)); c+=rb*uRainbow*.26*smoothstep(0.,.10,d.y)*(1.-cl*.5); c+=vec3(.03)*uRainbow*smoothstep(.66,.5,ra); }
         c+=st; c+=uFlash*(vec3(.22,.25,.36)+vec3(.5,.55,.75)*cl);
         // 月
-        float md=acos(clamp(dot(d,uMoonDir),-1.,1.)); float disc=smoothstep(uMoonSize,uMoonSize*.975,md);
-        vec3 mr=normalize(cross(uMoonDir,vec3(0.,1.,0.))),mu=cross(mr,uMoonDir); vec2 mp=vec2(dot(d,mr),dot(d,mu))/uMoonSize;
+        /* 广角镜头会把偏离画面正中的圆拉成椭圆；这里按屏幕上的距离来量，月亮走到哪里都是正圆 */
+        vec3 mF=-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z); float mk=dot(uMoonDir,mF), dk=dot(d,mF); bool inv=mk>.15&&dk>.05; vec3 mo=inv?(d/max(dk,.05)-uMoonDir/max(mk,.15))*mk:vec3(0.);
+        float md=inv?length(mo):acos(clamp(dot(d,uMoonDir),-1.,1.)); float disc=smoothstep(uMoonSize,uMoonSize*.975,md);
+        vec3 mr=normalize(cross(mF,vec3(0.,1.,0.))),mu=cross(mr,mF); vec2 mp=vec2(dot(mo,mr),dot(mo,mu))/uMoonSize;
         float mare=0.,lim=0.; vec3 mc=uMoonCol; float nk=smoothstep(.15,.7,uNight);
         if(disc>0.){ mare=fbm(mp*1.6+4.)*.6+fbm(mp*4.+1.)*.4; lim=sqrt(max(1.-dot(mp,mp),0.));
           // 夜月：月海边界分明，亮处有细碎的坑洼与几道辐射纹；边缘不压暗，与光晕接顺
@@ -55,12 +57,12 @@ export class Sky {
           vec3 night=uMoonCol*mix(vec3(.70,.71,.735),vec3(1.,.985,.95),sea)*(1.+fine*.26+pit+ray)*(1.+.16*(1.-lim)*(1.-lim))*.78;
           vec3 day=uMoonCol*(.74+.34*smoothstep(.25,.7,mare))*(.7+.3*lim)*1.12; mc=mix(day,night,nk); }
         float ph=uMoonP*6.28318, lp=1.; if(disc>0.){ vec2 q=mat2(.94,-.34,.34,.94)*mp; lp=smoothstep(-.05,.17,q.x*sin(ph)-sqrt(max(1.-dot(mp,mp),0.))*cos(ph)); } /* 圆缺：日光从侧面照来，暗的那半只剩一点地照 */
-        float halo=exp(-max(md-uMoonSize,0.)*8.)*mix(.2,.13,nk)+exp(-max(md-uMoonSize,0.)*30.)*mix(.3,.16,nk); halo*=(1.-disc)*(.22+.78*uMoonF);
+        float halo=exp(-max(md-uMoonSize,0.)*8.)*mix(.2,.13,nk)+exp(-max(md-uMoonSize,0.)*30.)*mix(.3,.16,nk); halo*=(1.-disc*lp)*(.22+.78*uMoonF);
         float above=smoothstep(-.012,.012,d.y);
         c+=uMoonCol*halo*uMoonA*(.35+.65*above);
         // 月晕：薄云后头一圈，里暖外青
         if(uHalo>.01){ float ra=(md-uMoonSize*3.1)/(uMoonSize*.62), r0=exp(-ra*ra), r1=exp(-(ra-.8)*(ra-.8)*1.6); c+=(vec3(.34,.26,.20)*r0+vec3(.10,.17,.26)*r1+vec3(.09,.10,.13)*smoothstep(uMoonSize*3.3,uMoonSize,md))*uHalo*(.18+.34*q)*above; }
-        c=mix(c,max(mc,min(c,vec3(1.25))*1.02+uMoonCol*mix(vec3(.34,.3,.24),vec3(.12,.11,.09),nk)),disc*uMoonA*above*mix(.055,1.,lp));
+        c=mix(c,max(mc,min(c,vec3(1.25))*1.02+uMoonCol*mix(vec3(.34,.3,.24),vec3(.12,.11,.09),nk)),disc*uMoonA*above*mix(.13,1.,lp)); /* 暗面留一点地照，看得出是个整圆 */
         c=mix(c,uCloudCol*(.55+.9*halo*uMoonA)+skyBase(sd)*.35,cl*.8);
         if(uCurt.x>.01) c=curtain(c,d);
         gl_FragColor=vec4(c,1.);
