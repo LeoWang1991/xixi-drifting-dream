@@ -14,7 +14,7 @@ Works on desktop and mobile. Headphones recommended. Full screen is offered on t
 
 | | |
 |---|---|
-| ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Ten landscapes form a loop of about fourteen minutes. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
+| ![Title screen](docs/ui-title.jpg)<br>**Drift**<br>Let go and the boat moves on by itself; hold on the water or use the arrow keys to steer. Eleven landscapes form a loop of about sixteen minutes. | ![Water lanterns](docs/moonlit-reeds.jpg)<br>**Touch things to hear them**<br>Lanterns, lotus leaves, blossom, reeds and stars each have their own voice. Four or more notes in a row fold into a paper boat that sings your phrase back at Star Lake. |
 | ![Drift together](docs/ui-together.jpg)<br>**Together**<br>Send a friend a link and your boats share the same stretch of river, under the same sky. No typing: play the zither and they hear it; tap the lamp on their boat and theirs glows too. Up to four boats. | ![Scroll](docs/ui-scroll.jpg)<br>**Scroll**<br>After a full lap, Scroll appears inside Print. Each place leaves a picture as you pass, marked with the solar term, hour and weather. They join into one handscroll that unrolls from right to left, to keep or send to a friend. |
 | ![Sitting](docs/ui-sit.jpg)<br>**坐 · Sit**<br>Breathe in, hold and breathe out with the circle for 3, 5 or 10 minutes. Or choose Sleep for 20 or 40 minutes: the picture dims and the sound thins out until only rain is left. “Just listen” turns the picture off for one full lap; “Incense” burns at the stern for 25 minutes, then a bell. The boat breathes with you. | ![Zither](docs/ui-zither.jpg)<br>**琴 · Zither**<br>Four strings, each a full octave from left to right with the semitones in between; upper strings sound higher. The light only rests on real notes, and sliding steps through them one by one. Point at a string and press 1–7 for its seven notes; hold Shift to go up a semitone. At night, a distant flute sometimes answers. |
 | ![Print](docs/ui-print.jpg)<br>**拓 · Print**<br>Turn the view into a postcard: the place, the solar term, the hour and the weather, with a red seal. Save it, or share it straight from your phone. | ![Places](docs/ui-places.jpg)<br>**游 · Places**<br>Go to any of the ten landscapes. Rain, water, wind, wildlife and music each have a slider, so you can mix your own white noise. |
@@ -105,7 +105,12 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 ![The great snow mountain and its hot springs](docs/snow-mountain.jpg)
 
-**The great snow mountain**: at the end of Snow Ridge, a dozen hot springs spill down the foot of the mountain from pool to pool, steaming. Sloping wooden walkways lead up to the bridge towers, and the bamboo rope bridge sways a little in the wind.
+**Singing Sands**: below Snow Ridge the snow thins to gravel, then the river runs between two lines of dunes. Reeds, tamarisk and desert poplars keep to the water, the poplars solid gold in autumn. Grottoes are cut into the sandstone on both banks, with a four-storey timber hall leaning against the cliff, and a crescent spring lies at the foot of the dunes. A camel caravan crosses the ridge with its bells far off; you may meet Bactrian camels, goitered gazelles, a corsac fox, ruddy shelducks, a golden eagle overhead, and jerboas at night. Strong wind lifts sand off the ridges and yellows the horizon; winter leaves a thin snow on the dunes.
+
+| ![Caravan](docs/desert.jpg)<br>A caravan on the ridge | ![Poplar oasis](docs/oasis.jpg)<br>Desert poplars at sunset, the snow mountain and the weir ahead |
+|---|---|
+
+**The great snow mountain**: past the desert, a dozen hot springs spill down the foot of the mountain from pool to pool, steaming. Sloping wooden walkways lead up to the bridge towers, and the bamboo rope bridge sways a little in the wind.
 
 **Rain, wind, snow and mist come in different strengths**: a drizzle only dots the water, a downpour hides the far bank; light snow leaves a thin layer, and only a long fall builds up. The boat and the people show it too: a few flakes in light snow, a full cover on the canopy, hat and shoulders in heavy snow; dark patches in a drizzle, soaked and gleaming wood in a downpour, drying slowly afterwards. They rise, surge, ease and fade. The wind has a direction of its own that turns slowly, and rain, snowflakes, bamboo, smoke and lanterns all lean with it.
 
@@ -119,7 +124,7 @@ Now and then a lap holds one thing nobody announces. When you want to leave, cho
 |---|---|
 | ![Bamboo way](docs/bamboo-way.jpg)<br>Bamboo way: the canes meet overhead | ![Cliff Buddha](docs/cliff-buddha.jpg)<br>Cliff Buddha: Northern Wei style, cut from the same stone as the cliff; at night the offering lamps cast a faint glow up from the lotus seat |
 | ![Beavers](docs/beavers.jpg)<br>Beavers at their dam: one swims back with a branch and wedges it in, the other pats down mud; come too close and a tail slaps, and they are gone | ![Water town](docs/water-town.jpg)<br>Town houses after Tang and Song buildings: upright-bar windows, timber frames with white plaster, open shopfronts |
-| ![Grottoes](docs/grottoes.jpg)<br>Grottoes: plank walks along the rock, small lamps in the niches | ![The weir](docs/weir.jpg)<br>The weir, after Dujiangyan: bamboo cages, timber tripods, a bamboo rope bridge |
+| ![Grottoes](docs/grottoes.jpg)<br>Desert grottoes: plank walks along the rock, small lamps in the niches | ![The weir](docs/weir.jpg)<br>The weir, after Dujiangyan: bamboo cages, timber tripods, a bamboo rope bridge |
 
 ## Controls
 

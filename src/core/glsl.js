@@ -22,7 +22,7 @@ export const G = {
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uReflS: { value: 1 }, // 倒影只用画布的几成
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uBud: { value: new THREE.Vector4(0, -999, 0, 0) }, uAlpen: { value: new THREE.Vector3(200, 0, 0) /* 日照金山：光照到多低、多浓、由红转金几分 */ }, uHush: { value: new THREE.Vector3(0, 0, 0) /* 熄灯的一段：中心 z、半长、几分暗 */ }, uGust: { value: new THREE.Vector2(0, 0) }, uAir: { value: new THREE.Vector4(1, 0, 0, 0) }, uAirK: { value: 0.3 }, /* 风：往哪儿吹(x,z)，已经吹过多远(z,w)；多大 */ uSync: { value: 0 }, uBeat: { value: 0 }, uPB: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uRoof: { value: 0 }, uDamp: { value: 0 }, /* 船上与人身上：积了多厚的雪、湿到几分 */ uCloudS: { value: new THREE.Vector3(0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 14, 0) }, uFar: { value: 330 }, uMan: { value: new THREE.Vector4(0, 0, 0, 0) }, uMan2: { value: new THREE.Vector4(0, 0, 0, 1.24) }, uMan3: { value: new THREE.Vector4(0, 0, 0.88, 0) }, uOwn: { value: 1 }, uLate: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
+  uNear: { value: 1 }, uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uBud: { value: new THREE.Vector4(0, -999, 0, 0) }, uAlpen: { value: new THREE.Vector3(200, 0, 0) /* 日照金山：光照到多低、多浓、由红转金几分 */ }, uHush: { value: new THREE.Vector3(0, 0, 0) /* 熄灯的一段：中心 z、半长、几分暗 */ }, uGust: { value: new THREE.Vector2(0, 0) }, uAir: { value: new THREE.Vector4(1, 0, 0, 0) }, uAirK: { value: 0.3 }, /* 风：往哪儿吹(x,z)，已经吹过多远(z,w)；多大 */ uSync: { value: 0 }, uBeat: { value: 0 }, uPB: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uRoof: { value: 0 }, uDamp: { value: 0 }, /* 船上与人身上：积了多厚的雪、湿到几分 */ uCloudS: { value: new THREE.Vector3(0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 14, 0) }, uFar: { value: 330 }, uMan: { value: new THREE.Vector4(0, 0, 0, 0) }, uMan2: { value: new THREE.Vector4(0, 0, 0, 1.24) }, uMan3: { value: new THREE.Vector4(0, 0, 0.88, 0) }, uOwn: { value: 1 }, uLate: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -45,7 +45,7 @@ float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i
 
 export const COMMON = /* glsl */`
 precision highp float;
-uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uLate,uSync,uBeat,uRoof,uDamp,uAirK; uniform vec4 uAir,uPB; uniform vec2 uGust; uniform vec3 uCloudS; uniform vec4 uBeam; uniform vec4 uFogC; uniform vec3 uCurt;
+uniform float uNear,uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uLate,uSync,uBeat,uRoof,uDamp,uAirK; uniform vec4 uAir,uPB; uniform vec2 uGust; uniform vec3 uCloudS; uniform vec4 uBeam; uniform vec4 uFogC; uniform vec3 uCurt;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
 uniform vec4 uBud; uniform vec3 uHush,uAlpen; uniform float uDraft; uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec3 uTrk[14]; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
@@ -261,7 +261,7 @@ void melt(vec3 w){
   k*=1.-smoothstep(uFar*.74,uFar*.84,d);
 #endif
 #ifdef DR
-  k*=1.-smoothstep(90.,122.,d);
+  k*=1.-smoothstep(90.,122.,d*uNear);
 #endif
   if(uClip>.5){ if(n>=k) discard; return; } // 倒影也跟着慢慢显出来，不会先于实物突然亮起
 #ifdef GR
@@ -409,7 +409,10 @@ export function solidMaterial() {
         vC*=instanceColor;
         #endif
       #endif
-      vec4 w=modelMatrix*p; w.xyz=swayF(w.xyz,aFx.x,w.x,ORG);
+      vec4 w=modelMatrix*p;
+      #ifndef SAND
+      w.xyz=swayF(w.xyz,aFx.x,w.x,ORG);
+      #endif
       vN=normalize(mat3(modelMatrix)*n); vW=w.xyz; vL=position; vLN=normal; vCl=cloudAt(w.xz);
       #if defined(GROUND)||defined(FAR)
       vL=vW; vLN=vN;
@@ -449,6 +452,12 @@ export function solidMaterial() {
         float sz=smoothstep(.95,.35,hh+m1*.7+m2*.35)*q; if(sz>.01&&uClip<.5){ float bd=9.,b2=9.,hid=0.; vec2 sp=mat2(.8,.6,-.6,.8)*vW.xz*4.3+vec2(m1,m2)*.5, ip=floor(sp), fp=fract(sp); // 岸边卵石：大小不一，挤在一起
           for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); float h=h21(ip+g); vec2 dv=g+vec2(h,h21(ip+g+7.3))-fp; float dd=length(dv)*(.75+.6*h21(ip+g+3.1)); if(dd<bd){ b2=bd; bd=dd; hid=h; } else b2=min(b2,dd); }
           float eg=smoothstep(.02,.22,b2-bd); vec3 pcx=mix(vec3(.17,.165,.155),vec3(.34,.31,.265),hid*hid)*(.55+.45*eg)*(1.1-.5*bd); bc=mix(bc,pcx,sz*(.55+.45*eg)); }
+      #ifdef SAND
+        /* 沙：细浪似的沙纹顺着风向，滑面上没有；起风时一缕缕流沙贴着地跑 */
+        if(vFx.x>.01){ float sm=vFx.x*smoothstep(.25,.9,hh+m1*.5); vec3 sc=vC*mix(.86,1.12,m1)*mix(.95,1.05,m2); bc=mix(bc,sc,sm); { float lk=dot(n,uLightDir); bc*=mix(vec3(1.),mix(vec3(.50,.47,.52),vec3(1.10,1.07,1.0),smoothstep(.10,.52,lk)),sm*(1.-.5*uNight)); } /* 沙脊一面亮一面暗 */
+          if(uClip<.5){ float rq=sm*smoothstep(46.,9.,d)*smoothstep(.80,.92,n.y), wr=vn(vW.xz*.24)*5.+m2*1.3, ph=(vW.x*.52+vW.z*.85)*13.+wr*2.2; n=normalize(n+vec3(.52,0.,.85)*cos(ph)*.19*rq); bc*=1.+.06*sin(ph)*rq;
+            if(uAirK>.25){ vec2 q=vW.xz-uAir.zw*1.6, a=uAir.xy; float sv=vn(vec2(dot(q,a)*.16,dot(q,vec2(-a.y,a.x))*1.5)); bc=mix(bc,bc*1.22+.02,sm*smoothstep(.25,.9,uAirK)*smoothstep(.56,.8,sv)*smoothstep(90.,30.,d)*.8); } } }
+      #endif
         bc*=mix(.5,1.,smoothstep(.02,.42,hh+m2*.14));                                                       // 水线湿痕
         bc=mix(vec3(.062,.066,.064)*(.6+.8*fbm(vec2(vW.x+vW.z,vW.y*.6))),bc,smoothstep(0.,3.,vFx.w));
       }
@@ -456,15 +465,25 @@ export function solidMaterial() {
       #ifdef ROCK
       if(uClip<.5){ // 红砂岩：水平的岩层、竖向的裂隙、雨水冲出的深痕、石缝里的青苔
         float a=vW.z*.92+vW.x*.4, y=vW.y, k=smoothstep(.3,.75,vFx.z), nr=smoothstep(120.,30.,distance(vW,uCamPos)); float w1=vn(vec2(a,y)*.8), g1=nr>.01?vn(vec2(a*1.3,y)*9.):.5;
+        #ifdef DRY
+        const float STN=.38;
+        #else
+        const float STN=.8;
+        #endif
         float b1=vn(vec2(a*.05+w1*.22,y*2.3+w1*.5)), b2=vn(vec2(a*.35+3.,y*8.5+w1*1.2)), st=vn(vec2(a*1.5+w1*.35,y*.07+5.)), s2=vn(vec2(a*4.6,y*.16));
         bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k)*mix(1.,.80+.40*g1,k*nr);
         bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.1,.9,sin(a*.23+1.)*sin(y*.55+a*.07)+.35*(w1-.5)));                 // 有的层偏黄
-        bc=mix(bc,bc*vec3(.40,.39,.40),k*.8*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
+        bc=mix(bc,bc*vec3(.40,.39,.40),k*STN*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
         /* 裂隙顺着节理：竖的一道道错落，横的沿岩层，都断断续续、中间宽两头尖 */
         float ju=a*.40+(w1-.5)*.16+(g1-.5)*.035, ji=floor(ju), jd=abs(ju-ji-.5-(fract(sin(ji*12.99)*43758.5)-.5)*.6)/.40, jm=smoothstep(.50,.82,(.5+.30*sin(y*.62+ji*4.13)+.18*sin(y*1.37+ji*9.7)));
         float hu=y*.52+(w1-.5)*.14+a*.035+(g1-.5)*.03, hi=floor(hu), hd=abs(hu-hi-.5-(fract(sin(hi*78.23)*24634.6)-.5)*.6)/.52, hm=smoothstep(.52,.84,(.5+.30*sin(a*.71+hi*3.7)+.18*sin(a*1.53+hi*8.3)));
         float px=.004*distance(vW,uCamPos)*.5; bc*=1.-k*(.36*jm*(1.-smoothstep(.0,.075*jm+px,jd))+.28*hm*(1.-smoothstep(.0,.06*hm+px,hd)));
-        float ms=smoothstep(.42,.80,n.y+(w1-.5)*.7)+.7*smoothstep(.66,.80,w1*.6+st*.5)*smoothstep(16.,3.,y); bc=mix(bc,mix(vec3(.10,.125,.05),vec3(.22,.25,.10),g1),clamp(ms,0.,1.)*k*.75); }
+        #ifndef DRY
+        float ms=smoothstep(.42,.80,n.y+(w1-.5)*.7)+.7*smoothstep(.66,.80,w1*.6+st*.5)*smoothstep(16.,3.,y); bc=mix(bc,mix(vec3(.10,.125,.05),vec3(.22,.25,.10),g1),clamp(ms,0.,1.)*k*.75);
+        #else
+        bc=mix(bc,vec3(.66,.38,.14)*(.85+.3*w1),smoothstep(.45,.80,n.y+(w1-.5)*.35)*smoothstep(3.,6.,y)*.92); /* 崖顶和宽些的石棱上都落着沙 */
+        #endif
+      }
       #endif
       #ifdef ALP
       { float q=vn(vec2(vW.x+vW.y*.6,vW.z-vW.y*.3)*.17)*.5+vn(vec2(vW.x*.5+vW.y,vW.z*.5)*.55)*.32+vn(vW.xz*1.7+vW.y)*.18, hi=smoothstep(.5,.85,vC.g); /* 陡处的岩脊从雪里透出来，雪线参差 */ bc=mix(bc,vec3(.13,.14,.155)*(.7+.9*q),hi*smoothstep(.50,.66,q*.62+(1.-n.y)*.62)*.85); }
@@ -549,7 +568,9 @@ export function leafMaterial(tex) {
       if(uClip>1.5){ if(t.a<.5) discard; gl_FragColor=vec4(1.); return; }
       vec3 n=normalize(vN);
       vec3 base=vC*t.rgb*mix(.45,1.,vB);
-      #ifndef EV
+      #ifdef POP
+      { float mx=max(base.r,max(base.g,base.b)), gk=clamp(uQtr.x+uQtr.y,0.,1.)*(1.-smoothstep(.0,.12,base.b-base.g)); base=mix(base,mix(vec3(.44,.56,.20),vec3(.34,.46,.18),uQtr.y)*mx,gk); base=mix(base,vec3(.50,.40,.26)*mx,.8*uQtr.w); }
+      #elif !defined(EV)
       base=seaF(base,vW.xz);
       #endif
       vec3 c=inkLight(base,n,vW,0.,vFx.w);

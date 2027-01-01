@@ -24,9 +24,10 @@ export function amounts(s, c, q, sum, out) {
   out.bamboo = band(s, 480, 615, 30) * 0.34 * (1 - 0.5 * cold) * dry;
   out.willow = wil * 0.28 * (1 - 0.8 * cold) * (1 - 0.5 * sp) * dry;
   out.lotus = band(s, 830, 1010, 35) * 0.1 * (1 - cold) * (1 - 0.8 * au - wi) * (1 - 0.5 * sp);
+  out.gold = Math.max(out.gold, band(s, 2215, 2320, 25) * 0.3 * (sum > 0 ? 0.25 * sp + 0.15 * su + au + 0.1 * wi : 1) * (1 - cold) * dry); /* 胡杨的金叶 */
   out.reed = band(s, 1085, 1290, 40) * 0.45 * (1 - 0.7 * cold) * (1 - clamp(c.rain * 2)) * (1 - 0.6 * sp);
   out.maple = Math.max(map, 0) * 0.4 * (1 - sp - su * 0.85 - wi * 0.9) * (1 - 0.7 * cold) * dry;
-  out.plum = band(s, 1770, 2040, 45) * 0.26 * (1 - su) * (1 - 0.7 * au) * dry;
+  out.plum = band(s, 1770, 1950, 40) * 0.26 * (1 - su) * (1 - 0.7 * au) * dry;
   return out;
 }
 

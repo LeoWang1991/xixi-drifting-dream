@@ -15,7 +15,7 @@ const MODES = { gong: [0, 2, 4, 7, 9], shang: [0, 2, 5, 7, 10], zhi: [0, 2, 5, 7
 /** 各河段的调：相邻两段只差一两个音，转调时像光线变了 */
 export const KEYS = {
   mist: { root: 50, mode: 'gong', bar: 7.6 }, peach: { root: 50, mode: 'gong', bar: 6.4 }, bamboo: { root: 57, do: 36, mode: 'yu', bar: 7.4 }, lotus: { root: 57, mode: 'zhi', bar: 6.8 },
-  reed: { root: 52, mode: 'yu', bar: 7.6 }, town: { root: 52, mode: 'shang', bar: 7 }, maple: { root: 52, mode: 'yu', bar: 8 }, snow: { root: 54, do: 40, mode: 'shang', bar: 9.5 }, star: { root: 50, mode: 'gong', bar: 8.4 },
+  reed: { root: 52, mode: 'yu', bar: 7.6 }, town: { root: 52, mode: 'shang', bar: 7 }, maple: { root: 52, mode: 'yu', bar: 8 }, snow: { root: 54, do: 40, mode: 'shang', bar: 9.5 }, sand: { root: 52, mode: 'yu', bar: 9 }, star: { root: 50, mode: 'gong', bar: 8.4 },
 };
 /** 稀疏的乐句：[音级, 拍位]，留白比音多 */
 const PHRASES = [[[5, 0], [7, .9], [8, 1.7]], [[9, 0], [8, .7], [7, 1.3], [5, 2.4]], [[3, 0], [5, 1], [6, 1.6], [8, 3]], [[10, 0], [8, 1.2]], [[7, 0], [8, .35], [7, .8], [5, 1.6], [3, 2.8]], [[5, 0], [8, 1.4], [10, 2.6]], [[12, 0], [10, .6], [9, 1.1], [7, 2.2]], [[6, 0], [5, .8], [3, 2]]];
@@ -155,6 +155,10 @@ export class Audio {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * 0.25); g.gain.exponentialRampToValueAtTime(v * 0.02, t + d); n.connect(f).connect(g).connect(p).connect(this.near); n.start(t, Math.random() * 1.8, d + 0.02); n.onended = () => p.disconnect();
   }
   clack(v = 0.2, pan = 0) { this.shot('clack', { v, pan, out: this.sfx }); }
+  /** 驼铃：闷闷的一声，紧跟着半声 */
+  camel(v = 0.2, pan = 0) { if (!this.on) return; const T = this.ctx.currentTime, b = this.B.bell_A4 || this.B.bell_D4; if (!b) return; const r = 0.5 + 0.02 * this.seed(); this._play(b, { v: v * 0.3, rate: r, pan, lp: 1500, out: this.sfx, t: T }); this._play(b, { v: v * 0.13, rate: r * 1.19, pan, lp: 1300, out: this.sfx, t: T + 0.24 }); }
+  /** 鸣沙：沙子滑下来，整座沙山低低地嗡一声 */
+  dune(v = 0.2, pan = 0) { const b = this.on && this.B.xiao_D3; if (b) for (const [r, k] of [[0.5, 1], [0.374, 0.7]]) this._play(b, { v: v * k, rate: r, pan, lp: 420, atk: 1.6, out: this.sfx }); }
   chime(m, v = 0.1, pan = 0, t = 0) { this.inst('bell', m, { v, pan, t }); }
   /** 远处寺里的钟：管钟与锣的真实录音放慢到钟的音高 */
   bell(v = 0.5, pan = 0) { if (!this.on) return; const o = { out: this.sfx, pan }; const b = this.B.deep_C3; if (b) this._play(b, { v: v * 0.6, rate: 0.42, ...o, lp: 1500 }); this.shot('gong', { v: v * 0.55, rate: 0.62, lp: 900, ...o }); }

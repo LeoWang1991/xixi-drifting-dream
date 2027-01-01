@@ -8,7 +8,7 @@ import { Shades, hush } from '../world/shades.js';
 const soft = { stroke: 0.1, snow: 4 };
 
 /* 猫叼回来的小东西：在哪段河上，就带那里的 */
-const FIND = [['peach', 90, 430], ['bamboo', 440, 640], ['feather', 640, 800], ['pod', 800, 1020], ['reed', 1030, 1310], ['coin', 1340, 1490], ['maple', 1500, 1720], ['cone', 1750, 2020], ['shell', 2060, 2490]];
+const FIND = [['peach', 90, 430], ['bamboo', 440, 640], ['feather', 640, 800], ['pod', 800, 1020], ['reed', 1030, 1310], ['coin', 1340, 1490], ['maple', 1500, 1720], ['cone', 1750, 1985], ['shell', 2310, 2850]];
 const blade = (b, L, w, c, y = 0) => { for (let i = 0; i < 6; i++) { const f = (i + 0.5) / 6; b.add(prim.sphere(6, 4), mat(0, 0.004, -L * f, 0, y, 0, w * Math.sin(Math.PI * (0.12 + 0.8 * f)), 0.003, L / 9), C(c), soft); } };
 const THING = {
   peach: b => { stick(b, V3(-0.05, 0.01, 0.05), V3(0.05, 0.018, -0.06), 0.005, 0.003, C('#6a4632'), soft); for (const [x, z, s] of [[0.03, -0.035, 1], [-0.01, 0.0, 0.85], [0.055, -0.065, 0.6]]) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(prim.sphere(6, 4), mat(x + Math.cos(a) * 0.014 * s, 0.022, z + Math.sin(a) * 0.014 * s, 0, 0, 0, 0.012 * s, 0.005, 0.012 * s), C(i % 2 ? '#ffb4c8' : '#ffd0dc'), soft); } },
@@ -68,7 +68,7 @@ export class Years {
 
   // —— 雾天 ——
   /** 每走满一圈问一次：这一圈有没有雾。隔得太久就一定来。雾只起一小段（一分钟出头），在哪儿起不一定 */
-  lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fogIn = rr(120, 2100); s.noFog = 0; } }
+  lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fogIn = rr(120, 2460); s.noFog = 0; } }
   env(c) { c.fly *= 1 - 0.8 * hush(this.g.boat.pos.z);
     const k = this.k; if (k < 0.002) return; const e = smooth(0, 1, k); /* 夜雾灰蓝而暗，只剩灯；白天的雾是白的 */ c.low.lerp(this._fc ??= C('#2c3a4a'), 0.9 * e * clamp(c.night * 1.2)); c.amb.multiplyScalar(1 - 0.35 * e * clamp(c.night)); for (const n of ['top', 'mid']) c[n].lerp(c.low, 0.92 * e); c.sun.multiplyScalar(1 - 0.75 * e); c.fog = lerp(c.fog, 0.034, e); c.fogP = lerp(c.fogP, 1, e); c.fogN = lerp(c.fogN, 15, e); c.hill = lerp(c.hill, 0.85, e); c.mist = lerp(c.mist, 1, e); c.cloud *= 1 - 0.8 * e; c.stars *= 1 - e; c.galaxy *= 1 - e; c.aurora *= 1 - e; c.rainbow *= 1 - e; c.moonA *= 1 - 0.95 * e; c.glow *= 1 - 0.8 * e; c.ray *= 1 - e; c.shadow *= 1 - 0.8 * e; c.glit *= 1 - 0.8 * e; c.night = Math.max(c.night, 0.5 * e); c.rain *= 1 - 0.6 * e; c.bloom = lerp(c.bloom, Math.max(c.bloom, 0.5), e); c.wind *= 1 - 0.5 * e; }
   fog(dt, t, s) {

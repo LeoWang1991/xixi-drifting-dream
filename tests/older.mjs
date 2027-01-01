@@ -1,0 +1,7 @@
+// 旧存档：加长河道之后，记着的位置有没有挪对；顺带听听驼铃和鸣沙有没有报错。node tests/older.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] }), p = await br.newPage(), E = []; p.on('pageerror', e => E.push(e.message)); const u = `file://${process.cwd()}/dist/index.html?dbg&manual`, ok = (n, v, x = '') => console.log(v ? 'PASS' : 'FAIL', n, x);
+await p.goto(u); await p.waitForFunction(() => window.__g?.ui); const k = await p.evaluate(() => { __g.persist(); return Object.keys(localStorage); }); const K = k.find(q => { return true; });
+await p.evaluate(K => { const q = JSON.parse(localStorage.getItem(K)); delete q.river; q.s = 2133; q.lit = ['1400,12', '2050,-9']; q.afloat = [100, 340]; q.moor = [{ s: 2200, sd: 1, p: 'a' }]; localStorage.setItem(K, JSON.stringify(q)); __g.persist = () => {}; }, K);
+const rd = async () => { await p.goto(u); await p.waitForFunction(() => window.__g?.ui && window.__g.save); return p.evaluate(() => { const s = __g.save; __g.persist(); return JSON.stringify([s.s, s.lit, s.afloat, s.moor[0].s, s.river]); }); }; const a = await rd(), b = await rd(); ok('挪了一次', a === '[2493,["1400,12","2410,-9"],[100,400],2560,2]', a); ok('再开不再挪', a === b, b);
+ok('驼铃与鸣沙', await p.evaluate(async () => { const a = __g.audio; await a.start(); await a.ready; const v = a.voices; a.camel(0.3); a.dune(0.2); return a.voices - v; }) === 4); ok('无报错', !E.length, E[0]); await br.close();

@@ -1,6 +1,6 @@
 // 快进走一整圈：node tests/lap.mjs <起点> <走多少米>；看有没有报错、撞岸、卡住、泄漏，天色是否连续
 import { chromium } from 'playwright-core';
-const s0 = +process.argv[2] || 0, D = +process.argv[3] || 2400;
+const s0 = +process.argv[2] || 0, D = +process.argv[3] || 2760;
 const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const pg = await br.newPage({ viewport: { width: 480, height: 270 } }); const e = []; pg.on('pageerror', x => e.push(x.stack.slice(0, 400))); pg.on('console', m => ['error', 'warning'].includes(m.type()) && e.push(m.text().slice(0, 300)));
 await pg.goto(`http://localhost:5178/?dbg&manual&s=${s0}`); await pg.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, R, rr } from '../core/util.js';
-import { band } from '../world/river.js';
+import { L, band } from '../world/river.js';
 import { HOLD } from './env.js';
 import { G } from '../core/glsl.js';
 
@@ -15,10 +15,10 @@ const LOOK = {
 const KEEP = { top: 0.82, mid: 0.72, low: 0.6, light: 0.7, amb: 0.65, cloudCol: 0.8, deep: 0.55, shallow: 0.55 };
 /** 哪里合适：荷塘和桃柳不落雪，雪岭不落雨，星湖难得有雨 */
 const FIT = {
-  rain: s => 1 - band(s, 1700, 2130, 50), snow: s => Math.max(0.55 * band(s, 470, 630, 30), band(s, 1110, 2230, 60)), over: () => 1, mist: () => 1,
+  rain: s => 1 - band(s, 1700, 2340, 50), snow: s => Math.max(0.55 * band(s, 470, 630, 30), 0.55 * band(s, 2020, 2590, 40), band(s, 1110, 2000, 60)), over: () => 1, mist: () => 1,
 };
 /* 各处偏爱什么：[晴, 云, 雨, 雪, 雾] */
-const LIKE = s => s < 440 ? [4, 1.5, 2.2, 0, 1.6] : s < 640 ? [3, 1, 2.6, 0.8, 2] : s < 780 ? [4, 2, 1.6, 0, 1] : s < 1040 ? [2, 1, 4.5, 0, 1.2] : s < 1310 ? [4, 1.5, 1.4, 1, 1.4] : s < 1520 ? [3, 0.8, 2.6, 2.4, 0.8] : s < 1720 ? [3.5, 1.2, 1.4, 1.8, 2] : s < 2080 ? [3, 1, 0, 5, 1] : s < 2340 ? [6, 0.6, 0.3, 1, 0.8] : [3, 1, 1, 0, 3];
+const LIKE = s => s < 440 ? [4, 1.5, 2.2, 0, 1.6] : s < 640 ? [3, 1, 2.6, 0.8, 2] : s < 780 ? [4, 2, 1.6, 0, 1] : s < 1040 ? [2, 1, 4.5, 0, 1.2] : s < 1310 ? [4, 1.5, 1.4, 1, 1.4] : s < 1520 ? [3, 0.8, 2.6, 2.4, 0.8] : s < 1720 ? [3.5, 1.2, 1.4, 1.8, 2] : s < 1990 ? [3, 1, 0, 5, 1] : s < 2320 ? [6, 0.8, 0, 0.3, 1.5] : s < 2700 ? [6, 0.6, 0.3, 1, 0.8] : [3, 1, 1, 0, 3];
 const BLUE = ['#6c8ccc', '#bcd0ff', '#3f5fa4'].map(c => new THREE.Color(c));
 /* 无云无雾的深夜：头顶深蓝，往天边慢慢亮成青蓝 */
 const DAYC = ['#3f86d2', '#93c3ea', '#dfeef2', '#ffffff', '#a4bede'].map(h => new THREE.Color(h));
@@ -58,7 +58,7 @@ export class Weather {
       const h = this.hand, k = h.k, to = (n, a, sec) => { v[n] += clamp(a - v[n], -dt / sec, dt / sec); }; h.t += dt; const wet = k === 'rain' || k === 'snow'; to('mist', k === 'mist' ? h.a * this.swell(0, 0.3) : 0, 10); /* 云先聚拢，雨雪才落；雨雪停了，云才散 */ to('rain', k === 'rain' && v.over > 0.5 ? Math.min(1, h.a * this.swell(0, 0.42)) : 0, 9); to('snow', k === 'snow' && v.over > 0.5 ? Math.min(1, h.a * this.swell(40, 0.38)) : 0, 9); if (wet || k === 'over' || Math.max(v.rain, v.snow) < 0.35) to('over', wet ? 1 : k === 'over' ? 0.85 : 0, 9);
       this.pre = k === 'rain' ? smooth(1, 4, h.t) * smooth(14, 9, h.t) : 0; this.sunny = 0; if (this.cur) { this.cur[0] -= dt / 6; if (this.cur[0] <= 0) this.cur = null; }
       if (h.t > 300) { this.hand = null; if (k) { this.start(k); this.sp = { ...this.sp, t: 70, d: 135, a: h.a || 1, sun: false, far: null }; } }
-    } else if (!q) { v.over = v.rain = v.snow = v.mist = this.pre = 0; if ((this.gap -= dt / SLOW) < 0) { const k = roll((s + 90) % 2400, this.last); if (k) { this.start(k); q = this.sp; } else { this.last = ''; this.gap = rr(25, 65); } } }
+    } else if (!q) { v.over = v.rain = v.snow = v.mist = this.pre = 0; if ((this.gap -= dt / SLOW) < 0) { const k = roll((s + 90) % L, this.last); if (k) { this.start(k); q = this.sp; } else { this.last = ''; this.gap = rr(25, 65); } } }
     if (q) {
       q.t += dt / SLOW; const { t, d, k, a } = q, open = smooth(0, 30, t) * smooth(0, 34, d - t), fall = smooth(20, 48, t) * smooth(15, 42, d - t); v.over = k === 'mist' ? 0 : open * (k === 'over' ? 0.85 * a : q.sun ? 0.3 : lerp(0.62, 1, smooth(0.25, 0.7, a))); this.sunny = q.sun ? 1 : 0; /* 雨幕从天边过来：先窄后宽，到了跟前就化进雨里 */ this.cur = q.far != null && !q.sun ? [0.9 * smooth(3, 17, t) * smooth(46, 30, t), q.far * (1 - 0.5 * smooth(8, 38, t)), 0.2 + 0.5 * smooth(8, 42, t)] : null; v.rain = k === 'rain' ? Math.min(1, fall * a * this.swell(0, 0.42)) : 0; v.snow = k === 'snow' ? Math.min(1, fall * a * this.swell(40, 0.38)) : 0; v.mist = k === 'mist' ? Math.min(1, open * a * this.swell(0, 0.3)) : 0; this.pre = k === 'rain' ? smooth(5, 18, t) * smooth(38, 28, t) : 0;
       if (t >= d) { this.sp = null; this.gap = rr(25, 75); this.after = k === 'rain' && q.bow ? 1 : 0; }

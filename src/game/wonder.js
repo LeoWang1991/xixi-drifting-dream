@@ -6,9 +6,9 @@ import { L, cx, hw, land, BRIDGE } from '../world/river.js';
 
 /** 河上走着的时候，别处也在发生的事：船上落了什么、远处有谁、这一圈的那一件奇景 */
 /* 夜里在对岸提灯赶路的人：[从, 到, 哪边, 离水多远] */
-const ROAD = [[262, 318, 1, 24], [1146, 1204, -1, 26], [1850, 1900, -1, 25], [2150, 2205, 1, 24]];
+const ROAD = [[262, 318, 1, 24], [1146, 1204, -1, 26], [1850, 1900, -1, 25], [2510, 2565, 1, 24]];
 /* 山脚一户人家：入夜时那扇窗才亮，亮的先后不一 */
-const HUT = [[402, -1, 40, 0.34], [770, 1, 42, 0.42], [1236, 1, 44, 0.3], [1690, -1, 42, 0.38], [2086, 1, 40, 0.46]];
+const HUT = [[402, -1, 40, 0.34], [770, 1, 42, 0.42], [1236, 1, 44, 0.3], [1690, -1, 42, 0.38], [2446, 1, 40, 0.46]];
 
 export class Wonder {
   constructor(g) {
@@ -21,10 +21,10 @@ export class Wonder {
   /** 走过桃溪落花，走过枫山换成红叶；一路上又被风一片片带走 */
   trace(dt, s, c) {
     const A = this.g.life.gA || 0, set = (q, to) => { q.k = this.snap ? to : q.k + clamp(to - q.k, -dt * (0.012 + 0.05 * A), dt * 0.03); const n = Math.round(q.k * q.n); q.m.visible = n > 0; if (n !== q.c) { q.c = n; q.m.geometry.setDrawRange(0, Math.round(n / q.n * q.N / 3) * 3); } };
-    const cold = clamp(c.snow * 2); set(this.petal, smooth(110, 420, s) * smooth(860, 540, s) * (1 - cold)); set(this.leaf, smooth(1550, 1735, s) * smooth(2010, 1800, s) * (1 - 0.6 * cold)); this.snap = false;
+    const cold = clamp(c.snow * 2); set(this.petal, smooth(110, 420, s) * smooth(860, 540, s) * (1 - cold)); set(this.leaf, smooth(1550, 1735, s) * smooth(1980, 1800, s) * (1 - 0.6 * cold)); this.snap = false;
   }
   /** 篷上的雪自己记着：离了雪岭还留一会儿，到星湖才化完 */
-  roof(s, c) { return Math.max(c.snow, 0.72 * smooth(1830, 1930, s) * smooth(2330, 2060, s)); }
+  roof(s, c) { return Math.max(c.snow, 0.72 * smooth(1830, 1930, s) * smooth(2040, 1970, s)); }
   far(dt, t, s, c) {
     const g = this.g, b = g.boat.pos, N = c.night, fog = clamp((c.fog - 0.008) * 60); this.smoke.length = 0;
     if (N > 0.45) for (const [a, e, sd, off] of ROAD) { const d = ((a - s) % L + L) % L; if (d > 150 && d < L - 70) continue; const Q = (e - a) / 0.62, u = (t + a) % (Q * 2), k = u < Q ? u / Q : 2 - u / Q, S = a + (e - a) * k, z = b.z - (((S - s) % L + L + L / 2) % L - L / 2), x = cx(z) + sd * (hw(z) + off + 2 * Math.sin(S * 0.13)), y = Math.max(0.6, land(x, z)) + 0.95 + 0.05 * Math.sin(t * 4.7), K = smooth(0.45, 0.7, N) * smooth(0, 0.04, k) * smooth(1, 0.96, k) * (1 - 0.5 * clamp(c.rain)); g.aura.push([x + 0.12 * Math.sin(t * 2.35), y, z, 0.5, '#ffc070', 0.9 * K], [x, y, z, 2.6, '#ff9a48', 0.2 * K]); }

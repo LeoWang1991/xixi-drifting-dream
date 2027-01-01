@@ -51,7 +51,7 @@ export class Moments {
 
   // —— 升到上头看：按住船，不松手。船自己顺水走，镜头慢慢升起来往下看 ——
   /** 升上去时，近处总有一两群鱼正好游过 */
-  school(y) { const g = this.g, P = g.boat.pos, c = Math.cos(y), s = Math.sin(y), sn = sOf(P.z), cold = G.uSnow.value > 0.3, K = cold ? ['dark'] : G.uNight.value > 0.6 && sn > 2050 ? ['star', 'star', 'grass'] : ['koi', 'fry', 'silver']; K.forEach((k, i) => { const f = [-6, -2.5, -9][i], r = [3.4, -3.2, -1.5][i], x = P.x + s * f + c * r, z = P.z + c * f - s * r; if (height(x, z) < -1) g.wild.shoal.add(k, x, z, y + rr(-0.6, 0.6)); }); }
+  school(y) { const g = this.g, P = g.boat.pos, c = Math.cos(y), s = Math.sin(y), sn = sOf(P.z), cold = G.uSnow.value > 0.3, K = cold ? ['dark'] : G.uNight.value > 0.6 && sn > 2410 ? ['star', 'star', 'grass'] : ['koi', 'fry', 'silver']; K.forEach((k, i) => { const f = [-6, -2.5, -9][i], r = [3.4, -3.2, -1.5][i], x = P.x + s * f + c * r, z = P.z + c * f - s * r; if (height(x, z) < -1) g.wild.shoal.add(k, x, z, y + rr(-0.6, 0.6)); }); }
   /** 从「坐」里选了俯看：一直在上头，点一下才落回来 */
   aloft(on) { const g = this.g; this.high = on; if (!on) return; const d = () => { removeEventListener('pointerup', d, true); this.high = false; }; setTimeout(() => { if (this.high) addEventListener('pointerup', d, true); }, 700); g.ui.hint('点一下，就落回船边¦Tap to come back down', 3.5); }
   rise(dt) {
@@ -92,5 +92,5 @@ export class Moments {
 }
 
 /* 每处放手时的镜头：[从, 到, 渐变, 远近, 高低, 抬眼]。竹廊压低看竹梢，桥洞贴水，空水与星湖退远 */
-const SHOTS = [[414, 450, 30, 1.45, -0.05, 0.4], [505, 610, 26, 1, -0.1, 2.6], [650, 684, 20, 1.05, -0.12, 3.4], [846, 914, 26, 0.84, -0.07, 0.3], [1088, 1126, 30, 1.5, -0.05, 0.4], [1376, 1420, 26, 0.84, -0.15, 1.5], [1514, 1558, 26, 1.4, -0.04, 0.4], [1880, 1980, 40, 1.22, 0.02, 0.4], [2094, 2140, 26, 1.45, -0.04, 0.6], [2180, 2330, 34, 1.75, 0.05, 1.6]];
+const SHOTS = [[414, 450, 30, 1.45, -0.05, 0.4], [505, 610, 26, 1, -0.1, 2.6], [650, 684, 20, 1.05, -0.12, 3.4], [846, 914, 26, 0.84, -0.07, 0.3], [1088, 1126, 30, 1.5, -0.05, 0.4], [1376, 1420, 26, 0.84, -0.15, 1.5], [1514, 1558, 26, 1.4, -0.04, 0.4], [1880, 1980, 40, 1.22, 0.02, 0.4], [2454, 2500, 26, 1.45, -0.04, 0.6], [2540, 2690, 34, 1.75, 0.05, 1.6]];
 const VIEW = s => { const o = [1, 0, 0]; for (const [a, b, f, d, e, l] of SHOTS) { const k = band(s, a, b, f); if (k > 0) { o[0] += (d - 1) * k; o[1] += e * k; o[2] += l * k; } } return o; };

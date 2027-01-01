@@ -10,8 +10,8 @@ import { Clip } from './clip.js';
 export const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 /** 中文旁边的英文小字 */
 export const en = (t, e) => `${t}<small class="en" lang="en">${e}</small>`;
-/** 河上的十处：[位置, 名, 英文名, 颜色] */
-export const PLACES = [[0, '晨雾', 'Morning Mist', '#7fa6d4,#e2c8cc 48%,#ffdcb8 70%,#86a4a0'], [70, '桃溪', 'Peach Creek', '#6a9fd4,#cfe0e8 40%,#f6b8c8 66%,#7d9a4c'], [470, '竹里', 'Bamboo Grove', '#a6cebc,#7ab070 45%,#3f7a44 75%,#22483c'], [655, '柳岸', 'Willow Bank', '#4c62a0,#e09478 45%,#ffb468 66%,#7a7264'], [800, '荷雨', 'Lotus Rain', '#33404e,#6c808c 45%,#5a8a6c 72%,#1a2e36'], [1090, '芦月', 'Moonlit Reeds', '#0c1838,#2c4c8c 48%,#c8b48c 70%,#0a1c38'], [1335, '水镇', 'Water Town', '#0a1430,#2c4468 42%,#e08a48 70%,#0a1628'], [1535, '枫山', 'Maple Hills', '#7a94ba,#ffd0a0 45%,#c8401c 72%,#4a3428'], [1745, '雪岭', 'Snow Ridge', '#b0bcc8,#e6e9ea 50%,#c4ccd2 72%,#5c6c78'], [2100, '星湖', 'Star Lake', '#060b22,#3a3a80 42%,#a88cc0 56%,#0a1230']];
+/** 河上的十一处：[位置, 名, 英文名, 颜色] */
+export const PLACES = [[0, '晨雾', 'Morning Mist', '#7fa6d4,#e2c8cc 48%,#ffdcb8 70%,#86a4a0'], [70, '桃溪', 'Peach Creek', '#6a9fd4,#cfe0e8 40%,#f6b8c8 66%,#7d9a4c'], [470, '竹里', 'Bamboo Grove', '#a6cebc,#7ab070 45%,#3f7a44 75%,#22483c'], [655, '柳岸', 'Willow Bank', '#4c62a0,#e09478 45%,#ffb468 66%,#7a7264'], [800, '荷雨', 'Lotus Rain', '#33404e,#6c808c 45%,#5a8a6c 72%,#1a2e36'], [1090, '芦月', 'Moonlit Reeds', '#0c1838,#2c4c8c 48%,#c8b48c 70%,#0a1c38'], [1335, '水镇', 'Water Town', '#0a1430,#2c4468 42%,#e08a48 70%,#0a1628'], [1535, '枫山', 'Maple Hills', '#7a94ba,#ffd0a0 45%,#c8401c 72%,#4a3428'], [1745, '雪岭', 'Snow Ridge', '#b0bcc8,#e6e9ea 50%,#c4ccd2 72%,#5c6c78'], [2030, '鸣沙', 'Singing Sands', '#4a80c4,#f0d8b0 46%,#d8a050 68%,#6c8a84'], [2460, '星湖', 'Star Lake', '#060b22,#3a3a80 42%,#a88cc0 56%,#0a1230']];
 
 /** 说明：[做什么, 会怎样, 英文]。触屏与电脑只显示用得上的那一组 */
 const rows = (cls, L) => `<dl class="${cls}">${L.map(([a, b, e]) => `<div><dt>${a}</dt><dd>${b}<small class="en" lang="en">${e}</small></dd></div>`).join('')}</dl>`, head = (t, e) => `<h4>${en(t, e)}</h4>`;

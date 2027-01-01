@@ -27,7 +27,7 @@ export class Rig {
     const m = this.mesh = new THREE.Mesh(geo, rigMat()); m.rotation.order = 'YXZ'; m.visible = false;
   }
   /** 画它之前把这副骨头递给着色器（要在 fadeIn 之后接上） */
-  wire() { const m = this.mesh, f0 = m.onBeforeRender, B = this.B; m.onBeforeRender = (r, s, c, g, mt) => { f0?.call(m, r, s, c, g, mt); if (mt.uniforms?.uBone) { mt.uniforms.uBone.value = B; mt.uniformsNeedUpdate = true; } }; return this; }
+  wire() { const m = this.mesh, f0 = m.onBeforeRender, B = this.B; m.onBeforeRender = (r, s, c, g, mt) => { f0?.call(m, r, s, c, g, mt); if (mt.uniforms?.uBone) { mt.uniforms.uBone.value = B; G.uNear.value = this.near || 1; mt.uniformsNeedUpdate = true; } }; const f1 = m.onAfterRender; m.onAfterRender = (r, s, c, g, mt) => { f1?.call(m, r, s, c, g, mt); if (G.uNear.value !== 1) { G.uNear.value = 1; mt.uniformsNeedUpdate = true; } }; return this; }
   solve() { const { J, r, o, k, B } = this; for (let i = 0; i < J.length; i++) { const [x, y, z, p] = J[i], m = B[i]; m.compose(V.set(x + o[i][0], y + o[i][1], z + o[i][2]), Q.setFromEuler(E.set(r[i][0], r[i][1], r[i][2])), S.set(k[i][0], k[i][1], k[i][2])); M.makeTranslation(-x, -y, -z); m.multiply(M); if (p >= 0) m.premultiply(B[p]); } }
 }
 /** 一条腿在一步里的样子：f 0–1 是相位；着地时匀匀往后蹬，离地时收起来往前送 → [摆, 收] */

@@ -16,7 +16,7 @@ import { dwell } from './dwell.js';
  * 不是家家都有：几户里空一户，留白。
  */
 const N0 = { stroke: 0, snow: 0 }, dull = { stroke: 0.6, snow: 3 }, wd = { stroke: 0.8, snow: 1.6 };
-const inSnow = s => s > 1690 && s < 2070, seg = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
+const inSnow = s => s > 1690 && s < 1990, seg = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 
 /** 各家的小物件：都按房子自己的坐标摆，脚下贴着地 */
 const kit = (b, H, r, lamps, tops) => { const box = (x, y, z, w, h, d, c, o = wd, ry = 0, rx = 0, rz = 0) => b.add(prim.box(), mat(x, y, z, rx, ry, rz, w, h, d), c.isColor ? c : C(c), o), st = (a, c, q, col, o = {}) => stick(b, a, c, q, q * 0.85, C(col), { n: 5, stroke: 0.6, snow: 1, ...o });

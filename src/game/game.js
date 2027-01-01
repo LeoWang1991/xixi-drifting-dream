@@ -11,7 +11,7 @@ import { makeGlow } from '../world/life.js';
 import { Rain, Koi } from '../world/things.js';
 import { SkyLanterns } from '../world/skylamp.js';
 import { Stream } from '../world/stream.js';
-import { terrain, height, sOf, way, hw, band, BRIDGE, L as LOOP } from '../world/river.js';
+import { terrain, height, sOf, way, hw, band, BRIDGE, SAND, L as LOOP } from '../world/river.js';
 import { Audio } from '../audio/audio.js';
 import { Env } from './env.js';
 import { Touch } from './touch.js';
@@ -44,7 +44,7 @@ export class Game {
     this.sky = new Sky(this.scene); this.water = new Water(e); yield; this.env = new Env(e, this.water); this.boat = new Boat(); yield* this.boat.build(this.scene); this.boat.cape.visible = false; yield;
     this.glow = makeGlow(1400); this.scene.add(this.glow.mesh); /* 进洞时也留着的：天、水、船、光点 */ this.core = new Set(this.scene.children); yield;
     this.audio = new Audio(); yield; this.input = new Input(canvas); this.ui = new UI(this); yield;
-    this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } if (this.save.land && view.touch) this.ui.land(true); yield;
+    this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } this.longer(); if (this.save.land && view.touch) this.ui.land(true); yield;
     this.alm = new Almanac(); this.mem = new Memory(this); this.mo = new Moments(this); this.sea = new Seasons(this); this.cave = new Cave(this); yield; this.bot = null; yield;
     this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = []; yield;
     this.rain = new Rain(e.mobile ? 900 : 2200); this.scene.add(this.rain.mesh); this.koi = new Koi(8); yield; this.scene.add(this.koi.mesh); this.skyL = new SkyLanterns(this.scene); yield;
@@ -57,6 +57,8 @@ export class Game {
     this.frame = this.frame.bind(this); yield;
   }
   get s() { return sOf(this.boat.pos.z); }
+  /** 河后来加长过一段（沙漠）：旧存档里记着的下游位置跟着往后挪 */
+  longer() { const S = this.save, mv = s => s >= SAND.s0 ? s + SAND.D : s; if (S.river === 2) return; if (S.s != null) S.s = mv(S.s); for (const m of S.moor || []) m.s = mv(m.s); S.lit = (S.lit || []).map(k => { const [a, b] = k.split(','); return `${mv(+a)},${b}`; }); S.afloat = (S.afloat || []).map(k => k >= SAND.s0 / 6 ? k + SAND.D / 6 : k); S.river = 2; }
   keep() { if (this.mode === 'play') { this.save.s = Math.round(this.s); this.persist(); } }
   persist() { try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* 忽略 */ } }
 

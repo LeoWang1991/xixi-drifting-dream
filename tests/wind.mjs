@@ -5,5 +5,5 @@ const go = async (tag, q, f, shots) => { const p = await br.newPage({ viewport: 
 await Promise.all([
   go('a', 's=1180&h=17.5&w=fair', () => { const g = __g; for (let k = 0; k < 120; k++) g.step(1 / 60); g.life.gustT = 0; }, [150, 260, 200]),
   go('b', 's=300&h=13&w=fair', () => { const g = __g; g.life.beamT = 1; for (let k = 0; k < 60; k++) g.step(1 / 60); }, [500, 300]),
-  go('c', 's=2200&h=6&w=clear', () => { const g = __g; }, [400]),
+  go('c', 's=2560&h=6&w=clear', () => { const g = __g; }, [400]),
 ]); console.log(E.slice(0, 4)); await br.close();

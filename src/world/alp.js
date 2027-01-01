@@ -7,10 +7,10 @@ import { L, cx, hw, land } from './river.js';
  * 雪岭尽头的大雪山，接着对岸的坡地一路长上去；山脚一道缓坡上，十几汪温泉一汪漫进一汪。
  * 山只有一座，走近一公里才分帧雕出来；热气由 wild 里的烟统一画。
  */
-const S0 = 2050, S1 = 2345, NU = 92, NS = 112, WID = 275, X = (s, u) => cx(-s) + hw(-s) + u;
-const PK = [[112, 2212, 132, 98], [176, 2272, 108, 92], [140, 2140, 74, 74], [78, 2262, 44, 60], [206, 2160, 92, 84]].map(([u, s, h, w]) => ({ x: X(s, u), z: -s, h, w }));
+const S0 = 2410, S1 = 2705, NU = 92, NS = 112, WID = 275, X = (s, u) => cx(-s) + hw(-s) + u;
+const PK = [[112, 2572, 132, 98], [176, 2632, 108, 92], [140, 2500, 74, 74], [78, 2622, 44, 60], [206, 2520, 92, 84]].map(([u, s, h, w]) => ({ x: X(s, u), z: -s, h, w }));
 /* 泉池：[离岸, 沿河, 高出池脚多少, 半径]。从山腰往河边一级级落下来，大小错着 */
-const POOL = [[92, 2118, 25.5, 4.6], [84, 2112, 22.6, 6.4], [87, 2123, 21.4, 3.2], [74, 2108, 19.2, 5.2], [76, 2118, 17.6, 4.0], [65, 2113, 15.0, 7.2], [66, 2101, 13.8, 3.4], [55, 2106, 11.4, 5.0], [56, 2117, 10.6, 3.6], [47, 2111, 8.2, 6.6], [45, 2099, 7.2, 3.0], [37, 2104, 5.0, 5.4], [37, 2115, 4.2, 3.4], [29, 2108, 2.4, 6.0], [27, 2097, 1.5, 3.6]].map(([u, s, y, r], i) => ({ x: X(s, u), z: -s, y, r, i }));
+const POOL = [[92, 2478, 25.5, 4.6], [84, 2472, 22.6, 6.4], [87, 2483, 21.4, 3.2], [74, 2468, 19.2, 5.2], [76, 2478, 17.6, 4.0], [65, 2473, 15.0, 7.2], [66, 2461, 13.8, 3.4], [55, 2466, 11.4, 5.0], [56, 2477, 10.6, 3.6], [47, 2471, 8.2, 6.6], [45, 2459, 7.2, 3.0], [37, 2464, 5.0, 5.4], [37, 2475, 4.2, 3.4], [29, 2468, 2.4, 6.0], [27, 2457, 1.5, 3.6]].map(([u, s, y, r], i) => ({ x: X(s, u), z: -s, y, r, i }));
 export const SPRINGS = POOL;
 const edge = (p, a) => p.r * (1 + 0.13 * Math.sin(a * 2 + p.i * 1.7) + 0.08 * Math.sin(a * 3 + p.i * 2.9) + 0.045 * Math.sin(a * 7 + p.i));
 let base = 0; const level = p => base + p.y * 0.66, tilt = p => 0.03 + 0.085 * smooth(3, 12, p.y); /* 高处的池子往河这边微微倾着，从船上望得见一线水光 */
@@ -50,6 +50,6 @@ export class Alp {
   constructor(scene) { this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.job = null; this.ok = false; this.smoke = []; }
   *build() { const g = yield* mountain(), M = variant(farMaterial(), 'ALP'), m = this.m = new THREE.Mesh(g, M); m.renderOrder = 0.6; this.g.add(m); yield; this.rim = new THREE.Mesh(basins(), solidMaterial()); this.g.add(this.rim); yield; this.wat = waters(); this.g.add(this.wat); this.smoke = POOL.filter(p => p.r > 3.3).map(p => ({ x: p.x, y: level(p) + 0.3, z: p.z, hot: p.r, ph: p.i * 1.7 })); this.ok = true; }
   /** d：山还在前头多远 */
-  update(z, now) { const d = ((2190 + z) % L + L) % L, a = d > L - 330 ? d - L : d; if (!this.ok) { if (a > 1050) return; this.job ??= this.build(); const t = performance.now(); do { if (this.job.next().done) break; } while (now || performance.now() - t < 2); if (!this.ok) return; } const on = a < 900 && a > -330; this.g.visible = on; if (!on) return; const gz = z - a + 2190; if (gz !== this.gz) { for (const q of this.smoke) q.z += gz - (this.gz || 0); this.gz = gz; this.g.position.z = gz; } const near = a < 430; this.rim.visible = this.wat.visible = near; this.m.position.y = -130 * (1 - smooth(900, 690, a)); }
+  update(z, now) { const d = ((2550 + z) % L + L) % L, a = d > L - 330 ? d - L : d; if (!this.ok) { if (a > 1050) return; this.job ??= this.build(); const t = performance.now(); do { if (this.job.next().done) break; } while (now || performance.now() - t < 2); if (!this.ok) return; } const on = a < 900 && a > -330; this.g.visible = on; if (!on) return; const gz = z - a + 2550; if (gz !== this.gz) { for (const q of this.smoke) q.z += gz - (this.gz || 0); this.gz = gz; this.g.position.z = gz; } const near = a < 430; this.rim.visible = this.wat.visible = near; this.m.position.y = -130 * (1 - smooth(900, 690, a)); }
   get puffs() { return this.ok && this.g.visible && this.rim.visible ? this.smoke : []; }
 }

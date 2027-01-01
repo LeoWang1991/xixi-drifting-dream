@@ -5,6 +5,7 @@ import { rigMat, step } from '../world/rig.js';
 import { make, beast, ready } from '../world/beasts.js';
 import { L, cx, hw, height } from '../world/river.js';
 import { crest, damH, GAP } from '../world/dam.js';
+import { Folk, cast } from '../world/folk.js';
 
 const S = Math.sin, K = 0.001;
 /** 一只眨眼似的小动作：平时 0，隔一阵快快地来一下 */
@@ -14,10 +15,10 @@ const put = (a, x, y = 0, z = 0) => { a[0] = x; a[1] = y; a[2] = z; };
 /* ———————— 姿势：把“走、吃、望、坐、卧、游”的分量化成每块骨头的转角 ———————— */
 /** 四条腿的。a: v 速度 p 步子 graze sit lie look lookY tilt alert bound wag；q: 各家的身量 */
 const quad = (a, t, q) => {
-  const { r, o, k } = a.rig, W = a.w, v = a.v / a.rig.s, mv = clamp(v / 0.5), run = a.bound, A = clamp(0.2 + 0.15 * v, 0, q.A) * mv * (1 - run), trot = smooth(q.trot, q.trot * 1.3, v), up = 1 - Math.max(W.sit, W.lie), L0 = [0.25 - 0.25 * trot, 0.75 - 0.25 * trot, 0, 0.5];
+  const { r, o, k } = a.rig, W = a.w, v = a.v / a.rig.s, mv = clamp(v / 0.5), run = a.bound, A = clamp(0.2 + 0.15 * v, 0, q.A) * mv * (1 - run), trot = smooth(q.trot, q.trot * 1.3, v), up = 1 - Math.max(W.sit, W.lie), L0 = q.pace ? [0.1, 0.6, 0, 0.5] /* 驼步：同一边的前后腿一起迈 */ : [0.25 - 0.25 * trot, 0.75 - 0.25 * trot, 0, 0.5];
   const br = S(t * (1.7 + 2.2 * mv) + a.ph), pit = q.sitP * W.sit, B = a.p * TAU, fl = Math.max(0, S(B));
   a.lift = (-q.hip * 0.5 * W.sit - q.low * W.lie) * a.rig.s + (0.012 * Math.abs(S(a.p * TAU * (trot > 0.5 ? 1 : 2))) * mv * q.H + run * q.jump * fl) * a.rig.s; a.pit = run * 0.2 * Math.cos(B);
-  put(r[0], pit, 0.03 * S(a.p * TAU) * mv * (1 - run), 0.02 * S(a.p * TAU) * mv * (1 - run)); put(r[1], -0.16 * W.graze * q.bow - 0.1 * run * Math.cos(B), -0.05 * S(a.p * TAU) * mv * (1 - run), 0); put(k[1], 1 + 0.014 * br, 1 + 0.01 * br, 1);
+  put(r[0], pit, 0.03 * S(a.p * TAU) * mv * (1 - run), (0.02 + 0.035 * (q.pace || 0)) * S(a.p * TAU) * mv * (1 - run)); put(r[1], -0.16 * W.graze * q.bow - 0.1 * run * Math.cos(B), -0.05 * S(a.p * TAU) * mv * (1 - run), 0); put(k[1], 1 + 0.014 * br, 1 + 0.01 * br, 1);
   for (let i = 0; i < 4; i++) { const f = i < 2, b = 8 + i * 2, [s, fd] = step(a.p + L0[i], A, lerp(0.66, 0.5, trot)), j = run * (f ? 0.75 * S(B + 0.9) + 0.25 : -0.8 * S(B + 0.35) + 0.05), jf = run * (f ? clamp(S(B + 2.0)) : clamp(-S(B + 1.3))), sd = i & 1 ? 1 : -1;
     const st = f ? -pit : q.hSit - pit, sk = f ? 0 : q.hSit2, ly = f ? q.fLie : q.hLie, lk = f ? q.fLie2 : q.hLie2; put(r[b], (s + (f ? 0.5 : 0.3) * fd * mv * (1 - run) + j) * up + st * W.sit + ly * W.lie + (f ? 0.16 * W.graze * q.bow + (i ? -0.24 : 0.2) * W.graze * q.bow * (1 - mv) : 0), 0, sd * (f ? 0.03 : 0.12) * Math.max(W.sit, W.lie)); put(r[b + 1], (f ? -1.15 : 0.62) * fd * clamp(A * 3.2) * up + (f ? -1.5 : 0.8) * jf * up + sk * W.sit + lk * W.lie, 0, 0); }
   // 颈与头：低头吃、抬头望、左右看；走起来一点一点
@@ -30,12 +31,19 @@ const tails = {
   deer: (a, t) => { const { r, k } = a.rig, f = tic(t, a.ph, 4.1, 0.9); put(r[5], -0.5 * f * Math.abs(S(t * 16)) - 1.5 * a.w.flare, 0.5 * f * S(t * 19), 0); put(k[5], 1 + 0.5 * a.w.flare, 1 + 0.35 * a.w.flare, 1 + 0.5 * a.w.flare); },
   roe: (a) => { const f = a.w.flare; put(a.rig.r[5], 0); put(a.rig.k[5], 0.92 + 0.5 * f, 0.92 + 0.45 * f, 0.9 + 0.9 * f); },
   dog: (a, t) => { const { r } = a.rig, w = a.wag, q = S(t * 13 + a.ph), ly = Math.max(a.w.lie, 0) * 0.9 - w * 0.2; put(r[5], -1.1 * ly, 0.35 * w * q, 0.55 * w * q); put(r[6], 0.3 * ly, 0.2 * w * S(t * 13 + a.ph - 0.7), 0.3 * w * S(t * 13 + a.ph - 0.6)); put(r[7], 0.3 * ly, 0, 0.3 * w * S(t * 13 + a.ph - 1.1)); },
+  camel: (a, t) => { const { r } = a.rig; put(r[5], 0.1 * tic(t, a.ph, 3.3, 0.8), 0, 0.3 * S(t * 1.2 + a.ph)); put(r[6], 0, 0, 0.35 * S(t * 1.2 + a.ph - 0.8)); put(r[7], 0, 0, 0.35 * S(t * 1.2 + a.ph - 1.5)); },
+  fox: (a, t) => { const { r } = a.rig, up = a.w.sit * 0.72; put(r[5], 0.15 - up * 0.2 - 0.35 * a.bound, 0.5 * a.w.sit + 0.05 * S(t * 1.1), 0); put(r[6], 0.1 * S(t * 1.3 - 0.6) + 0.35 * up, 0.8 * a.w.sit, 0); put(r[7], 0.1 * S(t * 1.3 - 1.3), 0.7 * a.w.sit, 0); },
   tiger: (a, t) => { const { r } = a.rig, c = 0.5 + 0.5 * S(t * 0.31 + a.ph); put(r[5], 0.05 * S(t * 0.7), 0.16 * S(t * 1.1), 0); put(r[6], 0.12 * S(t * 0.9 - 0.8), 0.3 * S(t * 1.1 - 0.9), 0); put(r[7], 0.25 * c + 0.2 * S(t * 1.3 - 1.4), 0.5 * S(t * 1.1 - 1.9) + 0.4 * tic(t, a.ph, 2.9, 0.5), 0); },
 };
 const DEER = { A: 0.46, trot: 9, H: 0.8, hip: 0.8, low: 0.5, sitP: 0, hSit: 0, hSit2: 0, fLie: 1.2, fLie2: -2.5, hLie: 1.15, hLie2: 0.45, bow: 1, g1: 1.55, g2: 0.5, g3: 0.75, reach: 0.07, al: 0.16, jump: 0.34, ear: 0.5, nap: 0.3, duty: 0.66 };
 const DOG = { ...DEER, trot: 2.0, H: 0.46, A: 0.55, hip: 0.43, low: 0.3, sitP: 0.72, hSit: 1.0, hSit2: 0.55, fLie: 1.45, fLie2: 0.1, hLie: 1.15, hLie2: 0.4, bow: 0.5, g1: 1.1, g2: 0.5, g3: 0.5, reach: 0.04, al: 0.15, jump: 0.2, ear: 0.7, nap: 0.85 };
 const TIGER = { ...DEER, trot: 9, H: 0.72, A: 0.42, hip: 0.7, low: 0.45, fLie: 1.45, fLie2: 0.1, hLie: 1.1, hLie2: 0.4, bow: 0.3, g1: 0.5, g2: 0.3, g3: 0.3, reach: 0, al: 0.22, jump: 0.2, ear: 0.3, nap: 0.5 };
 
+const CAMEL = { ...DEER, trot: 99, H: 0.95, A: 0.42, pace: 1, hip: 0.8, low: 0.5, bow: 0.12, g1: 0.75, g2: 1.75, g3: 1.0, reach: 0.02, al: 0.06, nap: 0.05, fLie: 1.35, fLie2: -2.65, hLie: 1.2, hLie2: 0.5 }, FOX = { ...DOG, trot: 1.2, A: 0.5, g1: 1.0 };
+/** 跳鼠：只用两条后腿一蹦一蹦，落地时缩成一团，尾巴在后头甩着找平衡 */
+const jerboaPose = (a, t) => { const { r, k } = a.rig, B = a.p * TAU, mv = clamp(a.v / 0.5), fl = Math.max(0, S(B)) * mv, sq = Math.max(0, -S(B)) * mv; a.lift = (0.16 * fl - 0.012 * sq) * a.rig.s; a.pit = 0.3 * Math.cos(B) * mv; put(r[0], 0.12 * (1 - mv)); put(r[1], 0); const br = S(t * 9 + a.ph); put(k[1], 1 + 0.03 * br, 1 + 0.02 * br, 1); put(r[2], 0, a.look * 0.3, 0); put(r[3], 0); put(r[4], 0.1 * S(t * 1.3 + a.ph), a.look * 0.6, a.tilt); for (const b of [8, 10]) { put(r[b], 0.5 + 0.2 * S(t * 11) * (1 - mv)); put(r[b + 1], 0.3); } for (const b of [12, 14]) { put(r[b], -0.9 * fl + 0.35 * sq); put(r[b + 1], 0.9 * fl - 0.4 * sq); } put(r[5], -0.25 * mv + 0.35 * S(B - 0.7) * mv, 0.12 * S(t * 0.9), 0); put(r[6], 0.3 * S(B - 1.3) * mv); put(r[7], 0.35 * S(B - 1.9) * mv); const e = tic(t, a.ph, 2.3, 0.2); put(r[16], 0.5 * mv, 0, 0.3 * e); put(r[17], 0.5 * mv, 0, -0.3 * tic(t, a.ph + 1, 3.1, 0.2)); };
+/** 金雕：平伸着翅膀滑翔，隔一会儿才懒懒地扇两下 */
+const eaglePose = (a, t) => { const { r } = a.rig, f = a.flap || 0; for (const b of [0, 1, 2, 3, 5, 10, 11, 12, 13]) put(r[b], 0); put(r[4], 0.1, 0.35 * S(t * 0.43 + a.ph), 0); a.lift = a.pit = 0; wings(a.rig, 1, 0.13 + 0.02 * S(t * 2.1) + 0.55 * f * S(t * 9), 0, 0.17 + 0.5 * f * S(t * 9 - 0.8)); put(r[14], 0, 0.1 * S(t * 0.7), 0.25 * S(t * 0.5 + 1)); fishOn(a.rig, false); };
 /** 河狸：坐起来啃、四脚爬、在水里游 */
 const beaverPose = (a, t) => {
   const { r, k } = a.rig, W = a.w, v = a.v / a.rig.s, mv = clamp(v / 0.3) * (1 - W.swim), up = W.sit, pit = 0.78 * up, gn = up * S(t * 15 + a.ph) * (S(t * 1.1 + a.ph) > -0.35 ? 1 : 0.1); a.lift = 0.02 * a.rig.s * Math.abs(S(a.p * TAU)) * mv; a.pit = 0;
@@ -71,8 +79,8 @@ const pelicanPose = (a, t) => {
 /** 鸬鹚：左顾右盼、张翅晾干、伸直了颈扎进水里 */
 export const cormorantPose = (rig, t, ph, { dry = 0, look = 0, dive = 0, swim = 0, fish = false, gulp = 0 }) => { const { r } = rig, tw = tic(t, ph, 5.1, 0.5) * S(t * 24); put(r[0], 0.1 * dry - 0.5 * swim, 0, 0); put(r[1], -0.25 * (1 - dive) * (0.5 + 0.5 * S(t * 0.37 + ph)) - 0.7 * dive + 0.4 * swim, look * 0.2, 0); put(r[2], 0.85 * (1 - dive) * (0.5 + 0.5 * S(t * 0.37 + ph)) - 0.3 * dive, look * 0.3, 0); put(r[3], -0.7 * (1 - dive) * (0.5 + 0.5 * S(t * 0.37 + ph)), look * 0.35, 0); put(r[4], 0.06 * S(t * 1.1 + ph) + 0.3 * dive + 0.95 * gulp, look * 0.4, 0.12 * tw); put(r[5], -0.3 * gulp, 0, 0); wings(rig, dry, dry * (0.1 + 0.035 * S(t * 2.3 + ph) + 0.1 * tic(t, ph, 4.3, 0.9) * S(t * 11)), 0.95 * dry, dry * (0.02 - 0.12 * S(t * 2.3 + ph - 0.6))); const pd = swim * S(t * 7 + ph); put(r[10], 0.5 * pd); put(r[12], -0.5 * pd); put(r[11], 0); put(r[13], 0); put(r[14], 0.25 * tw, 0.3 * tw, 0); fishOn(rig, fish, t); rig.solve(); };
 
-const POSE = { sika: [quad, DEER, tails.deer], hind: [quad, DEER, tails.deer], white: [quad, DEER, tails.deer], water: [quad, { ...DEER, al: 0.1 }, tails.deer], roe: [quad, DEER, tails.roe], doe: [quad, DEER, tails.roe], tiger: [quad, TIGER, tails.tiger], yellow: [quad, DOG, tails.dog], black: [quad, DOG, tails.dog], husk: [quad, DOG, tails.dog], beaver: [beaverPose], squirrel: [squirrelPose], egret: [egretPose], pelican: [pelicanPose] };
-const DRY = new Set(['deer', 'follow', 'tiger', 'dog', 'squirrel']), LEG = { beaver: 0.13, squirrel: 0.2, egret: 0.5, pelican: 9 };
+const POSE = { camel: [quad, CAMEL, tails.camel], pack: [quad, CAMEL, tails.camel], gazelle: [quad, { ...DEER, al: 0.2 }, tails.deer], ewe: [quad, { ...DEER, al: 0.2 }, tails.deer], fox: [quad, FOX, tails.fox], jerboa: [jerboaPose], eagle: [eaglePose], sika: [quad, DEER, tails.deer], hind: [quad, DEER, tails.deer], white: [quad, DEER, tails.deer], water: [quad, { ...DEER, al: 0.1 }, tails.deer], roe: [quad, DEER, tails.roe], doe: [quad, DEER, tails.roe], tiger: [quad, TIGER, tails.tiger], yellow: [quad, DOG, tails.dog], black: [quad, DOG, tails.dog], husk: [quad, DOG, tails.dog], beaver: [beaverPose], squirrel: [squirrelPose], egret: [egretPose], pelican: [pelicanPose] };
+const DRY = new Set(['deer', 'follow', 'tiger', 'dog', 'squirrel', 'camel', 'fox', 'jerboa']), LEG = { beaver: 0.13, squirrel: 0.2, jerboa: 0.35, fox: 0.43, egret: 0.5, pelican: 9 };
 
 /* ———————— 谁在哪儿 ———————— */
 /* s 沿河位置，sd 岸（-1 左 1 右），off 离水边多远；if 什么天气、什么时辰才在 */
@@ -80,11 +88,14 @@ const day = c => c.night < 0.55, CAST = [
   { s: 368, sd: 1, off: 4, k: ['sika', 'hind'], b: 'deer', shy: 8.5 }, { s: 1655, sd: -1, off: 4.5, k: ['sika', 'hind', 'hind'], b: 'deer', shy: 8.5 },
   { s: 446, sd: -1, off: 5.5, k: ['doe', 'roe'], b: 'deer', shy: 14, run: 1 }, { s: 1566, sd: 1, off: 5.5, k: ['roe', 'doe', 'doe'], b: 'deer', shy: 14, run: 1 },
   { s: 1148, sd: 1, off: 3.5, k: ['water'], b: 'deer', shy: 11, run: 1, zig: 1 }, { s: 1862, sd: 1, off: 4.4, k: ['white'], b: 'follow' },
-  { s: 1985, sd: -1, off: 23, k: ['tiger'], b: 'tiger', if: c => c.snow > 0.35 },
+  { s: 1948, sd: -1, off: 23, k: ['tiger'], b: 'tiger', if: c => c.snow > 0.35 },
   { s: 206, sd: 1, off: 7, k: ['yellow'], b: 'dog', home: [196, 5.4] }, { s: 833, sd: 1, off: 7, k: ['black'], b: 'dog', home: [834, 6.2] }, { s: 1366, sd: -1, off: 12.5, k: ['yellow'], b: 'dog', stay: 1 }, { s: 1590, sd: -1, off: 7, k: ['black'], b: 'dog', home: [1591, 6.2] }, { s: 1801, sd: -1, off: 6, k: ['husk'], b: 'dog', home: [1794, 6], cold: 1 },
-  { s: 952, sd: 1, off: 0, k: ['beaver', 'beaver'], b: 'beaver', if: c => c.snow < 0.5 }, { s: 2225, sd: -1, off: 0, k: ['pelican', 'pelican'], b: 'pelican' },
+  { s: 952, sd: 1, off: 0, k: ['beaver', 'beaver'], b: 'beaver', if: c => c.snow < 0.5 }, { s: 2585, sd: -1, off: 0, k: ['pelican', 'pelican'], b: 'pelican' },
   { s: 1618, sd: 1, off: 2.6, k: ['squirrel'], b: 'squirrel', if: c => day(c) && c.rain < 0.3 }, { s: 118, sd: -1, off: 2.6, k: ['squirrel'], b: 'squirrel', if: c => day(c) && c.rain < 0.3 && c.snow < 0.5 },
-  { s: 268, sd: 1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 }, { s: 642, sd: -1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 }, { s: 2318, sd: 1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 },
+  /* 沙漠：一路上隔一阵才遇见一样 */
+  { s: 2100, sd: 1, off: 50, k: ['pack', 'pack', 'pack', 'pack'], b: 'caravan', wide: 165, if: c => c.night < 0.8 && c.rain < 0.3 }, { s: 2040, sd: 1, off: 7, k: ['gazelle', 'ewe', 'ewe'], b: 'deer', shy: 17, run: 1, if: day },
+  { s: 2216, sd: -1, off: 9, k: ['camel', 'camel', 'camel'], b: 'camel' }, { s: 2284, sd: 1, off: 8, k: ['fox'], b: 'fox' }, { s: 2026, sd: -1, off: 8, k: ['fox'], b: 'fox', if: c => !day(c) }, { s: 2068, sd: -1, off: 2, k: ['jerboa', 'jerboa'], b: 'jerboa', if: c => c.night > 0.6 && c.snow < 0.3 }, { s: 2190, sd: -1, off: 30, k: ['eagle'], b: 'eagle', wide: 180, if: c => day(c) && c.rain < 0.2 },
+  { s: 268, sd: 1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 }, { s: 642, sd: -1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 }, { s: 2678, sd: 1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 },
 ];
 
 export class Beasts {
@@ -97,11 +108,11 @@ export class Beasts {
   work(ms) { const t0 = performance.now(); while (this.job && performance.now() - t0 < ms) if (this.job.it.next().done) this.job = null; }
   take(k) { const r = this.pool[k]?.pop(); if (r) { fadeIn(r.mesh, 2); r.mesh.visible = true; return r; } const q = beast(k); fadeIn(q.mesh, 2); q.wire(); this.g.scene.add(q.mesh); q.mesh.visible = true; return q; }
   give(k, r) { r.mesh.visible = false; (this.pool[k] ??= []).push(r); }
-  drop(q) { for (const a of q.on) { this.give(a.k, a.rig); if (a.it) a.it.dead = true; } q.on = null; this.g.touch.sweep(); this.live = this.live.filter(a => a.q !== q); }
+  drop(q) { this['out_' + q.b]?.(q); for (const a of q.on) { this.give(a.k, a.rig); if (a.it) a.it.dead = true; } q.on = null; this.g.touch.sweep(); this.live = this.live.filter(a => a.q !== q); }
   reset() { for (const q of this.c) { if (q.on) this.drop(q); q.done = false; } for (const r of this.stand) if (r.q) { this.give('egret', r.a.rig); r.q = null; } this.stand = []; }
   has(b) { return this.c.some(q => q.b === b && q.on); }
   spawn(q, z0) {
-    const g = this.g; q.z0 = z0; q.t = 0; q.on = q.k.map((k, i) => { const a = { q, k, i, rig: this.take(k), ph: R() * 9, v: 0, want: 0, p: R(), yaw: R() * TAU, to: null, look: 0, lookY: 0, tilt: 0, wag: 0, bound: 0, slap: 0, hold: 0, eat: 0, strike: 0, gulp: 0, sc: 0, yawn: 0, fl: 0, fish: false, mode: '', mt: 0, pos: V3(), y: 0, lift: 0, pit: 0, slope: 0, w: {}, W: {} }; for (const n of ['graze', 'sit', 'lie', 'alert', 'nap', 'flare', 'swim', 'ext', 'aim', 'fly', 'stir', 'wing', 'rest']) a.w[n] = a.W[n] = 0; this['in_' + q.b](a, q); a.y = this.ground(a); a.poke = 0; const bird = k === 'pelican' || k === 'egret'; a.it = g.touch.add({ kind: bird ? 'duck' : 'panda', o: a.pos, x: 0, y: 0.7 * a.rig.s, z: 0, r: 0.8 * a.rig.s, pri: 4, deg: 2 + i * 2, on: (_, own) => { if (own) a.poke = 1; } }); this.live.push(a); return a; });
+    const g = this.g; q.z0 = z0; q.t = 0; q.on = q.k.map((k, i) => { const a = { q, k, i, rig: this.take(k), ph: R() * 9, v: 0, want: 0, p: R(), yaw: R() * TAU, to: null, look: 0, lookY: 0, tilt: 0, wag: 0, bound: 0, slap: 0, hold: 0, eat: 0, strike: 0, gulp: 0, sc: 0, yawn: 0, fl: 0, fish: false, mode: '', mt: 0, pos: V3(), y: 0, lift: 0, pit: 0, slope: 0, w: {}, W: {} }; for (const n of ['graze', 'sit', 'lie', 'alert', 'nap', 'flare', 'swim', 'ext', 'aim', 'fly', 'stir', 'wing', 'rest']) a.w[n] = a.W[n] = 0; a.rig.near = q.wide ? 0.55 : 1; this['in_' + q.b](a, q); a.y = this.ground(a); a.poke = 0; const bird = k === 'pelican' || k === 'egret'; a.it = g.touch.add({ kind: bird ? 'duck' : 'panda', o: a.pos, x: 0, y: 0.7 * a.rig.s, z: 0, r: 0.8 * a.rig.s, pri: 4, deg: 2 + i * 2, on: (_, own) => { if (own) a.poke = 1; } }); this.live.push(a); return a; });
   }
   ground(a) { return height(a.x, a.z); }
   bank(s, sd, off) { const z = this.zOf(s); return [cx(z) + sd * (hw(z) + off), z]; }
@@ -112,7 +123,7 @@ export class Beasts {
     const g = this.g, b = g.boat.pos; this.work(1.2); if (g.cave.on) return;
     for (const q of this.c) {
       let d = ((q.s - s) % L + L) % L; if (d > L / 2) d -= L; if (this.only && !q.k.includes(this.only)) continue;
-      if (!q.on) { if (Math.abs(d) > 170) { q.done = false; continue; } if (q.done || d > 165 || d < -8 || q.if && !q.if(c)) continue; if (!q.k.every(k => this.need(k)) || d > 84) continue; if (q.b === 'tiger' && !this.only && R() < 0.35) { q.done = true; continue; } this.spawn(q, b.z - d); continue; }
+      if (!q.on) { if (Math.abs(d) > 185) { q.done = false; continue; } if (q.done || d > (q.wide || 165) || d < -8 || q.if && !q.if(c)) continue; if (!q.k.every(k => this.need(k)) || d > (q.wide || 84)) continue; if (q.b === 'tiger' && !this.only && R() < 0.35) { q.done = true; continue; } this.spawn(q, b.z - d); continue; }
       q.t += dt; const away = q.on.every(a => a.z > b.z + 34 || a.z < b.z - 130); if (away) { this.drop(q); q.done = true; continue; }
       const n = q.on.length; for (const a of q.on) { a.d = Math.hypot(a.x - b.x, a.z - b.z); a.mt -= dt; this['do_' + q.b](a, dt, t, c, q); this.move(a, dt, t); if (q.on === null) break; }
     }
@@ -123,8 +134,8 @@ export class Beasts {
     const m = a.rig.mesh, w = a.w, W = a.W; for (const n in w) if (w[n] !== W[n]) w[n] = Math.abs(w[n] - W[n]) < 0.002 ? W[n] : damp(w[n], W[n], a.fast ? 9 : n === 'flare' ? 7 : n === 'wing' ? 6 : 3.2, dt); a.v = damp(a.v, a.want, a.acc ?? 2.6, dt); if (a.v < 0.01 && !a.want) a.v = 0; if (a.to != null) { const e = angDiff(a.yaw, a.to); a.yaw += clamp(e * 3, -(a.turn ?? 1.9), a.turn ?? 1.9) * dt; }
     if (a.v && !a.held) { a.x -= S(a.yaw) * a.v * dt; a.z -= Math.cos(a.yaw) * a.v * dt; const s = a.rig.s, LG = (LEG[a.k] ?? (a.q.b === 'dog' ? 0.43 : a.k === 'tiger' ? 0.7 : 0.78)) * s; a.p += a.bound > 0.5 ? dt * (1.75 + 0.1 * a.v) / Math.sqrt(s) : a.v * dt * 0.66 / (2 * clamp(0.2 + 0.15 * a.v / s, 0.2, 0.5) * LG); if (a.q.b !== 'pelican' && !a.w.swim) for (const c of this.g.stream.near()) if (Math.abs(c.z0 - 30 - a.z) < 42) for (const [x, z, r] of c.taken || []) { const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz), q = r * 0.72; if (d < q && d > 0.01) { a.x = x + dx / d * q; a.z = z + dz / d * q; } } }
     /* 岸上走的不往水里闯：贴着岸边滑过去 */ if (a.v && DRY.has(a.q.b) && this.ground(a) < 0.16) { a.x += a.q.sd * (a.v + 1) * dt; if (a.q.b !== 'follow') a.to = -a.q.sd * 1.2; }
-    const gy = a.fy ?? this.ground(a); a.y = a.fy != null ? gy : damp(a.y, gy, 12, dt); if (Math.abs(a.y - gy) > 1.5) a.y = gy; if (a.fy == null) { const e = 0.4 * a.rig.s, h1 = height(a.x - S(a.yaw) * e, a.z - Math.cos(a.yaw) * e), h2 = height(a.x + S(a.yaw) * e, a.z + Math.cos(a.yaw) * e); a.slope = damp(a.slope, clamp(Math.atan2(h1 - h2, 2 * e), -0.5, 0.5), 6, dt); } else a.slope = damp(a.slope, 0, 6, dt);
-    const [P, q, T] = POSE[a.k], far = a.d > 70; if (!far || !a.rig.posed) { P(a, t, q); T?.(a, t); a.rig.solve(); a.rig.posed = true; } m.position.set(a.x, a.y + a.lift - (a.fy == null ? 0.03 : 0), a.z); m.rotation.set(a.pit + a.slope * 0.85 + (a.px || 0), a.yaw, a.roll || 0); a.pos.copy(m.position); m.layers.set(a.d < (a.fy == null && a.k !== 'egret' ? 17 : 30) ? 0 : 1); m.visible = !a.hid && a.d < 95;
+    const gy = a.fy ?? this.ground(a); if (a.k === 'eagle') { a.slope = 0; } a.y = a.fy != null ? gy : damp(a.y, gy, 12, dt); if (Math.abs(a.y - gy) > 1.5) a.y = gy; if (a.fy == null) { const e = 0.4 * a.rig.s, h1 = height(a.x - S(a.yaw) * e, a.z - Math.cos(a.yaw) * e), h2 = height(a.x + S(a.yaw) * e, a.z + Math.cos(a.yaw) * e); a.slope = damp(a.slope, clamp(Math.atan2(h1 - h2, 2 * e), -0.5, 0.5), 6, dt); } else a.slope = damp(a.slope, 0, 6, dt);
+    const [P, q, T] = POSE[a.k], far = a.d > 70; if (!far || !a.rig.posed) { P(a, t, q); T?.(a, t); a.rig.solve(); a.rig.posed = true; } m.position.set(a.x, a.y + a.lift - (a.fy == null ? 0.03 : 0), a.z); m.rotation.set(a.pit + a.slope * 0.85 + (a.px || 0), a.yaw, a.roll || 0); a.pos.copy(m.position); m.layers.set(a.d < (a.fy == null && a.k !== 'egret' ? 17 : 30) ? 0 : 1); m.visible = !a.hid && a.d < (a.q.wide || 95);
   }
   at(a, x, z) { return Math.atan2(-(x - a.x), -(z - a.z)); }
   toBoat(a) { const b = this.g.boat.pos; return this.at(a, b.x, b.z); }
@@ -144,6 +155,26 @@ export class Beasts {
     else if (a.mode === 'up') { a.want = 0; W.graze = 0; W.alert = 0.7; this.watch(a, a.d < 40 ? 1 : 0.4 * S(t * 0.6 + a.ph), dt); if (a.mt < 0) { a.mode = R() < 0.6 ? 'graze' : 'walk'; a.mt = rr(3, 8); a.to = this.at(a, cx(a.z) + q.sd * (hw(a.z) + q.off + rr(-1.5, 3)), q.z0 + rr(-6, 6)); if (a.mode === 'walk') a.mt = rr(2, 4.5); } }
     else { a.want = 0; W.graze = 1; W.alert = 0; W.flare = 0; a.to = null; this.watch(a, 0, dt); if (a.mt < 0) { a.mode = R() < 0.62 ? 'up' : 'walk'; a.mt = rr(2.2, 5); a.to = this.at(a, cx(a.z) + q.sd * (hw(a.z) + q.off + rr(-1.5, 3)), q.z0 + rr(-6, 6)); } }
   }
+  /* —— 骆驼：慢吞吞地走、低头啃刺、卧着反刍；船来了只扭头看看 —— */
+  in_camel(a, q) { a.z = q.z0 + (a.i - 1) * 5 + rr(-1, 1); a.x = cx(a.z) + q.sd * (hw(a.z) + q.off + [2, -2, 5][a.i % 3]); a.yaw = q.sd * (Math.PI / 2 + rr(-0.9, 0.9)); a.mode = a.i === 1 ? 'lie' : 'graze'; a.mt = a.i === 1 ? 999 : rr(4, 10); if (a.i === 1) a.w.lie = a.W.lie = 1; else a.w.graze = a.W.graze = 1; }
+  do_camel(a, dt, t, c, q) { const W = a.W, see = a.d < 26; if (a.poke) { a.poke = 0; a.mode = a.mode === 'lie' ? 'lie' : 'up'; a.mt = 5; a.tilt = 0.2; } a.tilt = damp(a.tilt, 0, 1, dt); a.acc = 0.8; a.turn = 0.45; W.lie = a.mode === 'lie' ? 1 : 0; W.graze = a.mode === 'graze' ? 0.95 : 0; W.alert = see ? 1 : 0.3; a.want = 0; a.to = null;
+    if (a.mode === 'walk') { a.want = 0.85; a.to = a.go; this.watch(a, 0, dt); } else this.watch(a, a.mode === 'graze' ? 0 : see ? 1 : 0.35 * S(t * 0.3 + a.ph), dt, 1.9); if (a.mt < 0 && a.mode !== 'lie') { const k = R(); a.mode = a.mode === 'walk' || k < 0.45 ? 'graze' : k < 0.75 ? 'up' : 'walk'; a.mt = a.mode === 'walk' ? rr(4, 7) : rr(6, 13); a.go = this.at(a, cx(a.z) + q.sd * (hw(a.z) + q.off + rr(-3, 4)), q.z0 + rr(-9, 9)); } }
+  /* —— 驼队：沿着沙脊一匹跟一匹，前头一个牵驼的人；铃声远远地飘过来 —— */
+  ridge(z, sd) { let b = -1, bd = 50; for (let d = 34; d < 92; d += 2) { const h = height(cx(z) + sd * (hw(z) + d), z); if (h > b) { b = h; bd = d; } } return cx(z) + sd * (hw(z) + bd - 0.5); }
+  in_caravan(a, q) { a.z = q.z0 + a.i * 4.6 + 4; a.x = this.ridge(a.z, q.sd); a.yaw = 0; a.acc = 1; if (!a.i) { q.folk ??= new Folk(this.g.scene, cast({ robe: '#7a5a3c', sash: '#a8402c', hat: 'straw', fixed: 1 }, 7)); q.B = { x: a.x, y: 0, z: a.z - 3.6, yaw: 0, sd: q.sd, v: 0.85 }; q.bt = 2; } }
+  do_caravan(a, dt, t, c, q) { const lead = q.on[0], z1 = a.z - 5, x1 = this.ridge(z1, q.sd); a.turn = 0.5; a.to = damp(a.to ?? 0, Math.atan2(-(x1 - a.x), 5), 1.2, dt); a.want = 0.85 + (a.i ? clamp((a.z - lead.z - a.i * 4.6) * 0.3, -0.35, 0.35) : 0); this.watch(a, 0, dt); a.lookY = 0.04 * S(t * 0.7 + a.ph);
+    if (!a.i) { const B = q.B, d = a.d; B.z = a.z - 3.7; B.x = damp(B.x, this.ridge(B.z, q.sd), 1.2, dt); B.y = height(B.x, B.z) + 0.02; B.yaw = a.yaw; q.folk.live(t, dt, B, d, true); if ((q.bt -= dt) < 0) { q.bt = rr(1.25, 1.5); q.n = (q.n || 0) + 1; if (q.n % 9 < 6) this.g.audio.camel((1 - clamp(d / 150)) * 0.5 + 0.12, clamp((a.x - this.g.boat.pos.x) / 60, -0.7, 0.7)); } } }
+  out_caravan(q) { if (q.folk) q.folk.m.visible = false; }
+  /* —— 沙狐：碎步小跑，忽然停住，歪着头听沙底下的动静，扑一下；船近了一溜烟上沙坡，回头看 —— */
+  in_fox(a, q) { [a.x, a.z] = this.bank(q.s, q.sd, q.off); a.z = q.z0; a.yaw = R() * TAU; a.mode = 'sit'; a.mt = rr(3, 6); a.w.sit = a.W.sit = 1; }
+  do_fox(a, dt, t, c, q) { const W = a.W, off = q.sd * (a.x - cx(a.z)) - hw(a.z); if ((a.poke || a.d < 11) && a.mode !== 'bolt' && a.mode !== 'stare') { a.mode = 'bolt'; a.mt = 2.6; a.to = Math.atan2(-q.sd, rr(-0.3, 0.7)); } a.poke = 0; W.sit = a.mode === 'sit' ? 1 : 0; W.graze = a.mode === 'hark' ? 0.45 : 0; W.alert = a.mode === 'stare' || a.mode === 'sit' ? 0.8 : 0; a.bound = damp(a.bound, a.mode === 'bolt' || a.mode === 'leap' ? 1 : 0, 9, dt); a.tilt = damp(a.tilt, a.mode === 'hark' ? 0.4 * S(t * 1.7 + a.ph) : 0, 6, dt); a.turn = 3; a.acc = 4;
+    if (a.mode === 'bolt') { a.want = 4.2; this.watch(a, 0, dt); if (a.mt < 0 || off > 26) { a.mode = 'stare'; a.mt = rr(5, 8); } } else if (a.mode === 'leap') { a.want = 1.9; if (a.mt < 0) { a.mode = 'hark'; a.mt = rr(1.5, 3); } } else if (a.mode === 'trot') { a.want = 1.15; a.to = a.go; this.watch(a, 0, dt); if (a.mt < 0) { a.mode = R() < 0.6 ? 'hark' : 'sit'; a.mt = rr(2, 5); } } else { a.want = 0; const e = angDiff(a.yaw, this.toBoat(a)); a.to = a.mode === 'stare' && Math.abs(e) > 1.2 ? a.yaw + e * 0.5 : null; this.watch(a, a.mode === 'hark' ? 0 : a.d < 40 ? 1 : 0.5 * S(t * 0.5), dt); if (a.mt < 0) { if (a.mode === 'hark' && R() < 0.5) { a.mode = 'leap'; a.mt = 0.42; } else { a.mode = 'trot'; a.mt = rr(2, 4); a.go = this.at(a, cx(a.z) + q.sd * (hw(a.z) + q.off + rr(-2, 6)), q.z0 + rr(-10, 10)); } } } }
+  /* —— 跳鼠：夜里出来，蹦几下，停下来搓搓脸 —— */
+  in_jerboa(a, q) { a.z = q.z0 + a.i * 3; a.x = cx(a.z) + q.sd * (hw(a.z) + q.off + a.i); a.yaw = R() * TAU; a.mt = rr(1, 3); a.mode = 'rest'; }
+  do_jerboa(a, dt, t, c, q) { a.turn = 6; a.acc = 9; if ((a.d < 6 || a.poke) && a.mode !== 'hop') { a.mode = 'hop'; a.mt = 1.6; a.to = Math.atan2(-q.sd, rr(-1, 1)); } a.poke = 0; a.want = a.mode === 'hop' ? 1.5 : 0; this.watch(a, a.mode === 'hop' ? 0 : 0.8, dt); if (a.mt < 0) { if (a.mode === 'hop') { a.mode = 'rest'; a.mt = rr(1.5, 5); a.to = null; } else { a.mode = 'hop'; a.mt = rr(0.7, 1.8); a.to = this.at(a, cx(a.z) + q.sd * (hw(a.z) + q.off + rr(-1, 4)), q.z0 + rr(-7, 7)); } } }
+  /* —— 金雕：在沙山上头盘旋，一圈比一圈高一点 —— */
+  in_eagle(a, q) { a.held = 1; a.an = R() * TAU; a.R = rr(24, 30); }
+  do_eagle(a, dt, t, c, q) { a.an += dt * 7.5 / a.R; a.flap = damp(a.flap || 0, tic(t, a.ph, 13, 1.6) > 0.2 ? 1 : 0, 3, dt); a.x = cx(q.z0) + q.sd * q.off + a.R * Math.cos(a.an); a.z = q.z0 + a.R * S(a.an); a.fy = 42 + 4 * S(t * 0.06 + a.ph); a.to = null; a.yaw = -a.an + Math.PI; a.roll = 0.32; a.want = 0; }
   /* —— 白鹿：在雪岸上陪船走一段，停下来望一望 —— */
   in_follow(a, q) { a.z = q.z0; a.sd = q.sd; a.x = cx(a.z) + a.sd * (hw(a.z) + q.off); a.yaw = this.toBoat(a); a.gone = 0; a.mt = 3; }
   do_follow(a, dt, t, c, q) {

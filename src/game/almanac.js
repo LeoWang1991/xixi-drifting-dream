@@ -14,7 +14,7 @@ const CNY = { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3], 2031: [1
 const spring = d => { const c = CNY[d.getFullYear()]; if (c) return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), c[0] - 1, c[1])) / 864e5); const [m, q] = lunar(d), [m2, q2] = lunar(new Date(+d + 864e5)); return m === 1 ? q - 1 : m2 === 1 && q2 === 1 ? -1 : 99; };
 
 /** 几点钟，河上哪一段最像此刻：[钟点, 河上的位置] */
-const HOURS = [[5, 8], [8, 120], [11, 300], [14, 500], [16.5, 690], [19, 1120], [21, 1300], [23, 1360], [1, 2170]];
+const HOURS = [[5, 8], [8, 120], [11, 300], [14, 500], [16.5, 690], [19, 1120], [21, 1300], [23, 1360], [1, 2530]];
 
 /** 历书：开船的地方跟着钟点走，几个日子里河上会有些不同。都不提示 */
 export class Almanac {
@@ -29,7 +29,7 @@ export class Almanac {
     const sec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); this.show = this.first && sec < 240 ? smooth(0, 10, sec + 4) * smooth(240, 215, sec) : 0;
     const chime = this.first && sec < 20; if (!chime) this.rung = false; return chime;
   }
-  start() { const d = now(), h = d.getHours() + d.getMinutes() / 60; let b = null; for (const [q, s] of HOURS) if (q !== 1 && h >= q) b = s; return b ?? (h >= 1 ? 2170 : 1360); }
+  start() { const d = now(), h = d.getHours() + d.getMinutes() / 60; let b = null; for (const [q, s] of HOURS) if (q !== 1 && h >= q) b = s; return b ?? (h >= 1 ? 2530 : 1360); }
   update(dt, g) { g.env.full = this.moon; this.hour = g.env.hour; this.t -= dt; if (this.t > 0) return; this.t = 1; if (this.look() && !this.rung && g.mode === 'play') { this.rung = true; [0, 5, 10].forEach((t, i) => g.wait(t + 0.01).then(() => g.audio.bell(0.5 - i * 0.1)).catch(() => {})); } }
   /** 改一改当下的天色 */
   env(c) {
