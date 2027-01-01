@@ -144,7 +144,7 @@ export function plant(kind, spots) { spots = spots.map(q => grown(kind, q));
 let _padMat;
 function padMaterial() {
   if (_padMat) return _padMat; _padMat = new THREE.ShaderMaterial({ uniforms: G, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    attribute vec4 iLean; varying vec3 vW,vN,vC,vL; varying float vS;
+    attribute vec4 iLean; varying vec3 vW,vN,vC,vL; varying float vS; varying vec3 vB;
     void main(){ vC=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
       vC=instanceColor;
@@ -155,9 +155,15 @@ function padMaterial() {
       Hull U=hullAt(o.xz,iLean.z); vec2 pu=U.pu; w.y-=U.sk*1.1; float l=length(pu); w.xz+=pu; if(l>.001){ vec2 dr=pu/l; float tl=min(l*.32,.42)*.25; w.y-=dot(w.xz-o.xz-pu,dr)*tl; nn.xz+=dr*tl; w.y+=min(l,1.)*.05; }
       #endif
       }
+      /* 雨后叶心聚着一汪水：xy 在叶上哪里，z 多少。风里慢慢滚，船擦过就倾掉，隔一阵才又聚起来 */
+      float h0=fract(sin(dot(o.xz,vec2(41.3,17.9)))*971.3), wt=smoothstep(.12,.55,uWet)*step(.22,h0); vB=vec3(0.); if(wt>0.){ vec2 wb=vec2(-.09,0.)+vec2(sin(uTime*(.7+h0)+h0*40.),cos(uTime*(.6+h0*.7)+h0*23.))*(.02+.05*uAirK*tall); float sp=1.;
+      #ifdef PUSH
+      Hull V=hullAt(o.xz,iLean.z); float nx=smoothstep(1.9,1.2,abs(V.lx)); sp=V.age<0.?1.-nx*smoothstep(4.6,2.6,V.lz):1.-nx*smoothstep(34.,20.,V.age);
+      #endif
+      vB=vec3(wb,(.11+.12*fract(h0*7.3))*wt*sp*(1.-smoothstep(.12,.4,length(iLean.xy)))); }
       vN=normalize(nn); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: COMMON + FADE + /* glsl */`
-    varying vec3 vW,vN,vC,vL; varying float vS;
+    varying vec3 vW,vN,vC,vL; varying float vS; varying vec3 vB;
     void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW);
       float r=length(vL.xz), a=atan(vL.z,vL.x); float dc=distance(vW,uCamPos), nr=smoothstep(50.,14.,dc);
       // 叶脉：二十一条主脉，近缘处分叉
@@ -172,6 +178,8 @@ function padMaterial() {
       // 蜡质高光与雨珠
       vec3 H=normalize(V+uLightDir); c+=uLightCol*pow(max(dot(n,H),0.),34.)*.22*sh; float fr=pow(1.-max(dot(n,V),0.),4.); c+=skyBase(reflect(-V,n))*fr*.32;
       if(uWet>.02&&nr>.05){ vec2 q=vL.xz*13.; vec2 id=floor(q); float h=h21(id+floor(vC.xy*50.)); vec2 o=vec2(h21(id+3.),h21(id+8.))*.5-.25; vec2 dv=fract(q)-.5-o; float R=.10+.20*h*h; float d=length(dv)/R; float on=step(.45,h)*uWet*nr; if(d<1.){ vec3 dn=normalize(vec3(dv.x/R,1.1*sqrt(1.-d*d)+.2,dv.y/R)); float sp=pow(max(dot(normalize(dn),H),0.),60.); c=mix(c,c*.8+skyBase(reflect(-V,dn))*.38+uLightCol*sp*1.6,on*smoothstep(1.,.8,d)); } }
+      if(vB.z>.02&&!bk){ vec2 dv=vL.xz-vB.xy; float wv=1.+.10*sin(a*3.+uTime*1.3+vC.x*9.)+.05*sin(a*5.-uTime*1.9), d=length(dv)/(vB.z*wv); if(d<1.08){ float in1=smoothstep(1.06,.94,d), e=min(d,1.); vec2 u=dv/max(length(dv),1e-4); vec3 dn=normalize(vec3(u.x*pow(e,3.)*1.5,1.,u.y*pow(e,3.)*1.5)); float f=.06+.94*pow(1.-max(dot(dn,V),0.),4.); vec3 w2=c*(.62+.5*smoothstep(-.9,.9,-dot(u,uLightDir.xz)*e))+uLightCol*b*.5*smoothstep(.2,.95,e)*max(-dot(u,uLightDir.xz),0.); /* 迎光一点亮，背光一弯透亮 */
+        w2+=skyBase(reflect(-V,dn))*(f*.9+.10); w2+=uLightCol*pow(max(dot(dn,H),0.),220.)*2.6; c=mix(c,w2,in1*smoothstep(46.,24.,dc)); } }
       c+=b*pointLights(vW,n)*1.4; c+=(b+.04)*uPulseCol*pulseAt(vW.xz); gl_FragColor=vec4(applyFog(c,vW),1.); }` });
   _padMat.userData.shared = true; return _padMat;
 }
@@ -203,7 +211,7 @@ export function lotusPads(spots) { spots = farFirst(spots); // 带缺口、边�
 }
 
 /** 荷花：花瓣在着色器中绽放。iB=0 含苞，1 盛开 */
-import { G, COMMON, VERT_HEAD } from '../core/glsl.js';
+import { G, COMMON } from '../core/glsl.js';
 let _lotusMat;
 const _lotusGeo = [];
 /** 花的品种：[瓣身, 瓣尖, 尖色从多高处起（越大越只染尖）, 瓣宽, 重瓣, 莲蓬色] */

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, damp, lerp, smooth, GeoBuilder, prim, mat, stick } from '../core/util.js';
+import { V3, C, TAU, clamp, damp, lerp, smooth, GeoBuilder, prim, mat, stick, R, pick, rr } from '../core/util.js';
 import { G, solidMaterial } from '../core/glsl.js';
-import { L, sOf, cx, hw } from '../world/river.js';
+import { L } from '../world/river.js';
 import { LIFE } from '../world/shore.js';
+import { Shades, hush } from '../world/shades.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = a => a[R() * a.length | 0], soft = { stroke: 0.1, snow: 4 };
+const soft = { stroke: 0.1, snow: 4 };
 
 /* 猫叼回来的小东西：在哪段河上，就带那里的 */
 const FIND = [['peach', 90, 430], ['bamboo', 440, 640], ['feather', 640, 800], ['pod', 800, 1020], ['reed', 1030, 1310], ['coin', 1340, 1490], ['maple', 1500, 1720], ['cone', 1750, 2020], ['shell', 2060, 2490]];
@@ -25,10 +26,12 @@ const CELL9 = i => V3(0.36 + (i % 3) * 0.135, 0.105 + UP, 2.42 + (i / 3 | 0) * 0
 
 const FOG = 185; // 一段雾有多少米
 /** 一圈一圈积下来的事：雾、学会的琴声、长大的树和鸭、猫的小盒子、船尾的香。都不提示 */
+/** 夜深时一盏灯也没有的那段河的中心：芦荡里 */
+const DARK = 1180;
 export class Years {
   constructor(g) {
     this.g = g; const s = g.save; s.gifts ??= []; s.fog ??= 0; s.fogIn ??= 0; s.noFog ??= 0; s.tree ??= s.loops; s.met ??= {}; s.giftAt ??= 0; LIFE.save = s; LIFE.boat = g.boat;
-    this.k = 0; this.go = 0; this.ps = null; this.echoT = 70; this.frogT = 3; this.bellT = 14; this.oarT = 4; this.sh = 6; this.lamp = V3(); this.inc = null; this.initBox(); this.initIncense();
+    this.shades = new Shades(g.scene); this.k = 0; this.go = 0; this.ps = null; this.echoT = 70; this.frogT = 3; this.bellT = 14; this.oarT = 4; this.sh = 6; this.lamp = V3(); this.inc = null; this.initBox(); this.initIncense();
   }
   clear() { const s = this.g.save; s.gifts = []; s.fog = 0; s.fogIn = 0; s.noFog = 0; s.tree = s.loops; s.met = {}; s.giftAt = 0; this.gifts.forEach(m => { m.visible = false; }); this.gift = null; if (this.g.boat.pet) this.g.boat.pet.carry = null; }
 
@@ -66,7 +69,7 @@ export class Years {
   // —— 雾天 ——
   /** 每走满一圈问一次：这一圈有没有雾。隔得太久就一定来。雾只起一小段（一分钟出头），在哪儿起不一定 */
   lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fogIn = rr(120, 2100); s.noFog = 0; } }
-  env(c) {
+  env(c) { c.fly *= 1 - 0.8 * hush(this.g.boat.pos.z);
     const k = this.k; if (k < 0.002) return; const e = smooth(0, 1, k); /* 夜雾灰蓝而暗，只剩灯；白天的雾是白的 */ c.low.lerp(this._fc ??= C('#2c3a4a'), 0.9 * e * clamp(c.night * 1.2)); c.amb.multiplyScalar(1 - 0.35 * e * clamp(c.night)); for (const n of ['top', 'mid']) c[n].lerp(c.low, 0.92 * e); c.sun.multiplyScalar(1 - 0.75 * e); c.fog = lerp(c.fog, 0.034, e); c.fogP = lerp(c.fogP, 1, e); c.fogN = lerp(c.fogN, 15, e); c.hill = lerp(c.hill, 0.85, e); c.mist = lerp(c.mist, 1, e); c.cloud *= 1 - 0.8 * e; c.stars *= 1 - e; c.galaxy *= 1 - e; c.aurora *= 1 - e; c.rainbow *= 1 - e; c.moonA *= 1 - 0.95 * e; c.glow *= 1 - 0.8 * e; c.ray *= 1 - e; c.shadow *= 1 - 0.8 * e; c.glit *= 1 - 0.8 * e; c.night = Math.max(c.night, 0.5 * e); c.rain *= 1 - 0.6 * e; c.bloom = lerp(c.bloom, Math.max(c.bloom, 0.5), e); c.wind *= 1 - 0.5 * e; }
   fog(dt, t, s) {
     const g = this.g, S = g.save, a = g.audio, b = g.boat; if (this.ps != null && g.mode === 'play') { let d = s - this.ps; if (d < -L / 2) d += L; if (S.fog > FOG) S.fog = FOG; if (d > 0 && d < 60) { if (S.fog > 0) S.fog = Math.max(0, S.fog - d); else if (S.fogIn > 0 && (S.fogIn -= d) <= 0) { S.fogIn = 0; S.fog = FOG; } } } this.ps = s;
@@ -94,7 +97,8 @@ export class Years {
 
   update(dt, t, s) {
     const g = this.g; LIFE.laps = g.save.loops; LIFE.hour = g.env.hour; LIFE.rain = g.env.cur.rain; this.fog(dt, t, s); this.echo(dt, s); this.bring(dt, s); this.smoke(dt);
+    { const q = G.uHush.value, d = ((DARK - s + L / 2) % L + L) % L - L / 2; q.set(g.boat.pos.z - d, 62, Math.abs(d) < 320 ? 0.97 * smooth(0.22, 0.5, G.uLate.value) : 0); } if (s > 1290 && s < 1580) { const H = this._H ??= []; H.length = 0; for (const c of g.stream.near()) if (c.homes) H.push(...c.homes); this.shades.update(dt, t, g.boat.pos, H, g.env.cur.night, G.uLate.value); } else this.shades.update(dt, t, g.boat.pos, [], 0, 0);
     /* 夜深了，水镇的窗一扇扇暗下去；过节的晚上不熄 */ const late = g.alm.year || g.alm.show ? 0 : (h => h > 21.5 ? clamp((h - 22.3) / 4.6) : h < 8 ? clamp((h + 1.7) / 4.6) : 0)(g.env.hour); G.uLate.value = Math.abs(late - G.uLate.value) > 0.3 ? late : damp(G.uLate.value, late, 2, dt); if (late > 0.06 && late < 0.95 && s > 1330 && s < 1560 && g.mode === 'play' && (this.sh -= dt) < 0) { this.sh = rr(6, 13); g.audio.clack(rr(0.012, 0.03), rr(-0.7, 0.7)); }
   }
 }
-void sOf;
+

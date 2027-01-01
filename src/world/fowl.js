@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, C, TAU, prim, mat, GeoBuilder, noise2, smooth } from '../core/util.js';
+import { V3, C, prim, mat, GeoBuilder, noise2, smooth } from '../core/util.js';
 import { blob, el, limb } from '../core/blob.js';
 import { rgb, mix, once } from './critters.js';
 
@@ -35,4 +35,4 @@ export const swanBody = () => once('swanB', () => { const b = new GeoBuilder();
   return b.build(); });
 /* 头小，额头一路平顺地滑进嘴里；眼前一块黑，尖尖地指向眼睛 */
 export const swanHead = () => once('swanH', () => bits(blob([el(0, 0.006, -0.03, 0.0255, 0.0285, 0.05, 0.02), limb([0, 0, 0.012], [0, 0.002, -0.03], 0.0265, 0.026, 0.02), limb([0, 0.003, -0.06], [0, -0.009, -0.112], 0.0225, 0.0165, 0.025)], 0.0072, (x, y, z) => mix(rgb('#e8dfcc'), rgb('#17161a'), smooth(-0.066, -0.074, z + Math.abs(y - 0.008) * 0.9)), O), b => { b.add(prim.sphere(10, 7), mat(0, -0.0165, -0.15, 0.17, 0, 0, 0.0165, 0.0125, 0.052), C('#dd7a30'), Q); b.add(prim.sphere(8, 5), mat(0, 0.0065, -0.107, 0.35, 0, 0, 0.0085, 0.008, 0.013), C('#17161a'), Q); eye(b, 0.0228, 0.0135, -0.052, 0.0043); }));
-void TAU;
+

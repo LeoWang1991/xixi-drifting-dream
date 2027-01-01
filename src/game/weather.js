@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from '../core/util.js';
+import { clamp, lerp, smooth, R, rr } from '../core/util.js';
 import { band } from '../world/river.js';
 import { HOLD } from './env.js';
 import { G } from '../core/glsl.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R();
 const P = o => { for (const k in o) if (typeof o[k] === 'string') o[k] = new THREE.Color(o[k]); return o; };
 /* 每种天气各有白天、夜里两副颜色；晨昏在两者之间，并留住自己的霞色 */
 const LOOK = {

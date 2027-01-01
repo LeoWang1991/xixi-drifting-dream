@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { V3, C, GeoBuilder, mat, stick, clamp, smooth, damp, noise2 } from '../core/util.js';
+import { V3, C, GeoBuilder, mat, stick, damp, noise2 } from '../core/util.js';
 import { SEA } from './weather.js';
 import { G, solidMaterial, variant } from '../core/glsl.js';
 import { person } from '../world/critters.js';
-import { cx, hw, height, sOf, L } from '../world/river.js';
+import { cx, hw, height, L } from '../world/river.js';
 
 /** 春天河岸上放的沙燕。线那头是个孩子；下雨、入夜就收了 */
 const KITES = [[232, 1, 7, '#c8443a', '#5c86a8', 0], [700, -1, 8, '#3c6ea8', '#c88a4c', 2.4]];
@@ -24,4 +24,4 @@ export class Seasons {
       q.k.position.set(kx, ky, kz); q.k.rotation.set(-0.42 + 0.08 * Math.sin(t * 1.3), 0.1 * Math.sin(a), -Math.cos(a) * 0.28 * w + 0.05 * Math.sin(t * 2.1)); q.ln.position.copy(H); q.ln.lookAt(H.x * 2 - kx, H.y * 2 - ky, H.z * 2 - kz); q.ln.scale.set(1, 1, H.distanceTo(q.k.position)); }
   }
 }
-void clamp; void smooth; void sOf;
+

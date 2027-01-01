@@ -43,7 +43,7 @@ const kit = (b, H, r, lamps, tops) => { const box = (x, y, z, w, h, d, c, o = wd
 
 /** 篱与墙：沿着地势一节一节走；gate 是门在哪一段的哪里 */
 function fence(b, H, r, kind, A, B, W, gate) {
-  const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, ry = Math.atan2(-uz, ux), at = (t, h) => { const x = A[0] + ux * t, z = A[1] + uz * t; return V3(x, H(x, z) + h, z); }, hit = (a, c) => gate != null && c > gate - 0.72 && a < gate + 0.72;
+  const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, ry = Math.atan2(-uz, ux), at = (t, h) => { const x = A[0] + ux * t, z = A[1] + uz * t; return V3(x, H(x, z) + h, z); };
   const runs = gate == null ? [[0, L]] : [[0, gate - 0.75], [gate + 0.75, L]], bam = ['#a8955a', '#978450', '#b8a468'];
   for (const [t0, t1] of runs) { const l = t1 - t0; if (l < 0.3) continue;
     if (kind === 'wattle') { const n = Math.max(1, Math.round(l / 0.5)), T = seg(t0, t1, n), hh = T.map(() => r.range(0.88, 1.08)); T.forEach((t, i) => stick(b, at(t, -0.2), at(t, hh[i]), 0.03, 0.022, C('#7c6446'), { n: 5, stroke: 0.6, snow: 1.6 })); for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) { const e = (i + j) % 2 ? 0.035 : -0.035, p = at(T[i], 0.12 + j * 0.135 + r.range(-0.02, 0.02)), q = at(T[i + 1], 0.12 + j * 0.135 + r.range(-0.02, 0.02)); p.x -= uz * e; p.z += ux * e; q.x += uz * e; q.z -= ux * e; stick(b, p, q, 0.021, 0.019, C(r.pick(['#94784e', '#a4885c', '#806642'])), { n: 4, stroke: 0.5, snow: j > 4 ? 2 : 0 }); } }

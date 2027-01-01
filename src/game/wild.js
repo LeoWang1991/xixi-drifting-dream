@@ -1,17 +1,16 @@
 import { Beasts } from './beasts.js';
 import * as THREE from 'three';
 import { LIFE } from '../world/shore.js';
-import { V3, C, TAU, clamp, lerp, damp, smooth, angDiff, prim, mat, stick, GeoBuilder } from '../core/util.js';
+import { V3, C, TAU, clamp, lerp, damp, smooth, angDiff, prim, mat, stick, GeoBuilder, R, pick, rr } from '../core/util.js';
 import { G, solidMaterial, variant, fadeIn } from '../core/glsl.js';
 import { Birds, Lamps, Billboards } from '../world/life.js';
 import { tex } from '../world/textures.js';
-import { terrain, L, sOf, band, cx, hw, way, height } from '../world/river.js';
+import { terrain, L, band, cx, hw, way, height } from '../world/river.js';
 import { Fowl, fowlKin } from './fowl.js';
 import { Fisher, fisherKin } from './fisher.js';
 import { Striders } from '../world/pond.js';
 import { BIRDS, duckGeo, duckWing, turtleGeo, frogGeo, bird, egretGeo, snowLeopard, Shoal } from '../world/critters.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = a => a[R() * a.length | 0];
 const turn = (o, to, k, dt) => { let q = (to - o.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; o.rotation.y += clamp(q * (1 - Math.exp(-k * dt)), -2.4 * dt, 2.4 * dt); };
 
 /** 一群群鸭子各在各的水面：[位置, 偏向, 成员] */
@@ -142,6 +141,6 @@ export class Wild {
     const dr = B(660, 1010, 25) * (1 - smooth(0.3, 0.6, c.rain)); this.dfly.b.forEach((q, i) => { if (dr > 0.5 && (q.mode === 'off' || q.p.z > b.pos.z + 18)) { const z = b.pos.z - rr(5, 26); q.mode = 'flit'; q.o = V3(way(z) + rr(-1, 1) * 6, rr(0.5, 1.3), z); q.p.copy(q.o); } else if (dr <= 0.5 && q.mode === 'flit') { q.mode = 'off'; q.p.y = -50; } /* 有几只要歇脚：落在花苞上，船近了才飞 */ if (i > 4) return; if (q.mode === 'perch') { q.rest -= dt; if (q.rest < 0 || dr < 0.5 || Math.hypot(q.p.x - b.pos.x, q.p.z - b.pos.z) < 4.4) { q.mode = 'flit'; q.o = q.p.clone().add(V3(rr(-1.5, 1.5), rr(0.2, 0.6), rr(-1, 1))); q.nx = rr(9, 20); } } else if (q.mode === 'flit' && (q.nx = (q.nx ?? rr(1, 8)) - dt) < 0) { q.nx = 3; for (const k of g.stream.near()) { if (Math.abs(k.z0 - 30 - b.pos.z) > 50) continue; const F = k.veg.find(v => v.userData.kind === 'lotus' && v.userData.handles[0].y > 0.3), h = F && pick(F.userData.handles), d = h && b.pos.z - h.z; if (h && h.y > 0.55 && d > 7 && d < 24) { q.mode = 'perch'; q.p.set(h.x, h.y + h.s * lerp(1.06, 0.52, clamp(h.bloom * 1.6)), h.z); q.v.set(rr(-1, 1), 0.1, rr(-1, 1)).normalize(); q.f = 0; q.rest = rr(14, 40); break; } } } }); this.dfly.update(dt, t);
   }
 }
-void G;
+
 /** 沿途会遇见的活物，趁标题画面先把模样捏好 */
 export const kin = ['drake', 'hen', 'mandarin', 'chick', 'grebe'].map(k => () => duckGeo(k)).concat(turtleGeo, frogGeo, egretGeo, BIRDS.map(k => () => bird(k)), snowLeopard, fowlKin, fisherKin);

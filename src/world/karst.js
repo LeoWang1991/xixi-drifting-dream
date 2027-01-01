@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { V3, C, TAU, GeoBuilder, prim, mat, stick, clamp, lerp, smooth, noise2, fbm } from '../core/util.js';
+import { V3, C, TAU, GeoBuilder, mat, stick, smooth, noise2 } from '../core/util.js';
 import { G, COMMON, solidMaterial } from '../core/glsl.js';
 import { plant } from './flora.js';
 import { GROT, land } from './river.js';
 
 /** 水道后半程的三处景：石幔与边石坝、满顶洞萤映在静水里、一口露天的深坑里落下来的一线泉 */
-const { pos, wide, tall, arch, D1, D3 } = GROT, Z = { stroke: 0.25, snow: 0 };
+const { pos, wide, tall, arch, D1, D3 } = GROT;
 const surf = (V, K, idx, want) => { const g = new THREE.BufferGeometry(), A = (n, v, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, s)), n = V.length / 3; A('position', V, 3); A('color', K, 3); A('uv', new Array(n * 2).fill(0), 2); A('aCenter', V, 3); A('aFx', new Array(n).fill([0, 0, 0.28, 0]).flat(), 4); g.setIndex(idx); g.computeVertexNormals(); const N = g.attributes.normal; let q = 0; for (let i = 0; i < n; i++) q += N.getX(i) * want.x + N.getY(i) * want.y + N.getZ(i) * want.z; if (q < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); } return g; };
 const cream = C('#efe4cf'), ochre = C('#c8a074'), ash = C('#a8a69c');
 
@@ -25,7 +25,7 @@ const threadMat = () => new THREE.ShaderMaterial({ uniforms: G, transparent: tru
 export function* karst(o, at, roofY, r) {
   const gp = o.group, zone = (m, a, b) => { o.zones.push({ m, a, b }); m.layers.set(1); gp.add(m); };
   // —— 石幔厅 ——
-  const b = new GeoBuilder(), F = { stroke: 0.25, snow: 0 }; 
+  const b = new GeoBuilder(), F = { stroke: 0.25, snow: 0 };
   b.add(pools(at, D1 - 3, -1), mat(), C('#fff'), { stroke: 0.1, snow: 0 }); yield;
   /* 水边一簇簇石笋，一节节地长，敲得响 */ for (const [du, sd, k, dg] of [[0.5, 1, 1, 2], [-12, 1, 0.8, 4], [13, -1, 0.9, 7], [6.5, 1, 0.75, 6], [-17, -1, 0.7, 5]]) for (let e = 0; e < 5; e++) { const u = D1 + du + (e ? r.range(-1.7, 1.7) : 0), l = sd * (wide(u) - 0.5 + (e ? r.range(-0.5, 0.9) : -0.2)), p = at(u, l, 0), h = k * (e ? r.range(0.7, 1.7) : 2.7), R0 = k * (e ? 0.30 : 0.46), n = e ? 9 : 14, lx = r.range(-0.12, 0.12), lz = r.range(-0.12, 0.12); let a = null, w0 = 0; for (let i = 0; i <= n; i++) { const f = i / n, w = R0 * (1 - 0.62 * Math.pow(f, 0.8)) * (1 + 0.16 * (i % 2) + 0.12 * (noise2(i, e + du) - 0.5)) * (f > 0.94 ? 0.6 : 1) + (i ? 0 : R0 * 0.7), q = V3(p.x + lx * f * f * 2, -0.9 + (h + 0.9) * f, p.z + lz * f * f * 2); if (a) stick(b, a, q, w0, w, cream.clone().lerp(ochre, 0.45 + 0.4 * noise2(i * 0.7, du)).lerp(ash, 0.6).multiplyScalar(0.66 + 0.2 * f), { n: 11, ...F }); a = q; w0 = w; } if (!e) o.items.push({ kind: 'drip', x: p.x, y: 1.4, z: p.z, r: 0.95, deg: dg }); }
   zone(new THREE.Mesh(b.build(), solidMaterial()), D1 - 20, D1 + 20); yield;

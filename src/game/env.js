@@ -134,5 +134,10 @@ export class Env {
   hue(s) { let i = HUES.length - 1; while (i > 0 && HUES[i][0] > s) i--; const a = HUES[i], b = HUES[(i + 1) % HUES.length], s1 = i + 1 < HUES.length ? b[0] : L, k = smooth(0, 1, (s - a[0]) / (s1 - a[0])), p = this.engine.post; p.uKeepA.value.lerpVectors(a[1], b[1], k).normalize(); p.uKeepB.value.lerpVectors(a[2], b[2], k).normalize(); p.uMute.value = lerp(a[3], b[3], k); }
   /** 雨要来了：好让天色先暗下来、雨点先落几颗 */
   rainAt() { return Math.max(this.cur.rain, 0.9 * this.wx.pre * (1 - clamp(this.pl.snow * 3))); }
-  apply() { const c = this.cur, en = this.engine; en.wantShadow = c.shadow; en.rayK = c.ray; en.post.uAO.value = en.noAO ? 0 : c.ao; en.rayDir = c.moonEl > 0.02 && c.moonA > 0.5 && c.sunEl < 0.05 ? skyU.uMoonDir.value : null; for (const k in this.map) { const u = this.map[k]; if (c[k].isColor) u.value.copy(c[k]); else u.value = c[k]; } G.uFogC.value.set(c.fogP, c.fogN, c.hill, c.steam); G.uCurt.value.set(c.curt, c.curtAz, c.curtW); G.uSunDir.value.copy(dir(c.sunAz, c.sunEl)); G.uLightDir.value.copy(dir(c.lightAz, c.lightEl)); skyU.uMoonDir.value.copy(dir(c.moonAz, c.moonEl)); }
+  /** 天还暗着，高处先亮；暮色里高处最后暗。晴天才看得见 */
+  alpen(c) {
+    const h = this.hour, am = h < 12, k = am ? smooth(4.25, 4.55, h) * smooth(5.95, 5.3, h) : smooth(17.95, 18.35, h) * smooth(19.7, 19.35, h), t = am ? smooth(0, 1, (h - 4.15) / 1.4) : smooth(0, 1, (19.75 - h) / 1.4);
+    G.uAlpen.value.set(lerp(128, 4, t), k > 0.001 ? k * (1 - clamp(c.rain * 3)) * smooth(0.95, 0.55, c.cloud) * smooth(0.02, 0.006, c.fog) : 0, t);
+  }
+  apply() { const c = this.cur, en = this.engine; this.alpen(c); en.wantShadow = c.shadow; en.rayK = c.ray; en.post.uAO.value = en.noAO ? 0 : c.ao; en.rayDir = c.moonEl > 0.02 && c.moonA > 0.5 && c.sunEl < 0.05 ? skyU.uMoonDir.value : null; for (const k in this.map) { const u = this.map[k]; if (c[k].isColor) u.value.copy(c[k]); else u.value = c[k]; } G.uFogC.value.set(c.fogP, c.fogN, c.hill, c.steam); G.uCurt.value.set(c.curt, c.curtAz, c.curtW); G.uSunDir.value.copy(dir(c.sunAz, c.sunEl)); G.uLightDir.value.copy(dir(c.lightAz, c.lightEl)); skyU.uMoonDir.value.copy(dir(c.moonAz, c.moonEl)); }
 }

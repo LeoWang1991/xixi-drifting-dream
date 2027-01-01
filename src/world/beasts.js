@@ -1,8 +1,8 @@
-import { V3, C, TAU, clamp, smooth, noise2, GeoBuilder, prim, mat, stick } from '../core/util.js';
+import { V3, C, clamp, smooth, noise2, prim, mat, stick } from '../core/util.js';
 import { el, limb } from '../core/blob.js';
 import { rgb, mix } from './critters.js';
 import { Rig, skin } from './rig.js';
-void GeoBuilder; void clamp;
+
 
 const Z0 = { stroke: 0, snow: 4 }, ball = (b, x, y, z, r, c, o = Z0) => b.add(prim.sphere(8, 6), mat(x, y, z, 0, 0, 0, ...(Array.isArray(r) ? r : [r, r, r])), C(c), o);
 /** 一双有神的眼：深色眼珠，上头一点亮 */
@@ -91,7 +91,7 @@ const dogKin = o => { const F = o.fur || 1, E = o.ear ?? 1, tl = o.tl || 1, q = 
   for (const s of [-1, 1]) { const f = s < 0 ? 8 : 10, h = s < 0 ? 12 : 14; P.push([f, limb([s * 0.062, 0.43, -0.19], [s * 0.062, 0.27, -0.165], q(0.056), q(0.034), 0.03)], [f, limb([s * 0.062, 0.27, -0.165], [s * 0.06, 0.16, -0.185], q(0.033), 0.026, 0.02)], [f + 1, limb([s * 0.06, 0.16, -0.185], [s * 0.06, 0.04, -0.18], 0.025, 0.022, 0.015)], [f + 1, el(s * 0.06, 0.021, -0.2, 0.028, 0.021, 0.04, 0.014)], [h, limb([s * 0.06, 0.43, 0.22], [s * 0.064, 0.29, 0.16], q(0.072), q(0.044), 0.035)], [h, limb([s * 0.064, 0.29, 0.16], [s * 0.06, 0.165, 0.27], q(0.04), 0.023, 0.02)], [h + 1, limb([s * 0.06, 0.165, 0.27], [s * 0.06, 0.04, 0.24], 0.022, 0.021, 0.015)], [h + 1, el(s * 0.06, 0.021, 0.22, 0.027, 0.021, 0.038, 0.014)]); }
   return { parts: P, J: [[0, 0.44, 0.2, -1], [0, 0.46, 0, 0], [0, 0.49, -0.21, 1], [0, 0.58, -0.28, 2], [0, 0.63, -0.32, 3], [0, 0.52, 0.29, 0], [0, 0.62, 0.37, 5], [0, 0.72, 0.31, 6], ...two(s => [[s * 0.062, 0.44, -0.185, 1], [s * 0.06, 0.16, -0.185, s < 0 ? 8 : 10]]), ...two(s => [[s * 0.06, 0.43, 0.22, 0], [s * 0.06, 0.165, 0.27, s < 0 ? 12 : 14]]), [-0.042, 0.72, -0.335, 4], [0.042, 0.72, -0.335, 4]], s: 1.3 * (o.s || 1), cell: 0.0145, col: o.col, bits: [[4, b => { eyes(b, 0.039, 0.69, -0.416, 0.0095); ball(b, 0, 0.642, -0.528, [0.016, 0.013, 0.011], '#131010'); }]] }; };
 /** 水鸟的腿、翅、喙都是硬件，装在各自的骨上 */
-const bird = o => { const [hx, hy, hz] = o.hip, [kx, ky, kz] = o.knee, [wx, wy, wz, span, ch, c1, c2] = o.wing, n = '#ffffff', bits = [[4, o.bill]]; void n; if (o.plume) bits.push([0, o.plume]);
+const bird = o => { const [hx, hy, hz] = o.hip, [kx, ky, kz] = o.knee, [wx, wy, wz, span, ch, c1, c2] = o.wing, n = '#ffffff', bits = [[4, o.bill]];  if (o.plume) bits.push([0, o.plume]);
   for (const s of [-1, 1]) { const L = s < 0 ? 10 : 12, W = s < 0 ? 6 : 8; bits.push([L, b => stick(b, V3(s * hx, hy, hz), V3(s * kx, ky, kz), 0.0125, 0.0075, C(o.leg), { n: 6, ...Z0 })], [L + 1, b => { stick(b, V3(s * kx, ky, kz), V3(s * kx, o.foot, hz), 0.0078, 0.0068, C(o.leg), { n: 6, ...Z0 }); for (let i = -1; i <= 1; i++) stick(b, V3(s * kx, o.foot + 0.006, hz), V3(s * kx + i * 0.032, o.foot, hz - 0.07), 0.0062, 0.003, C(o.toe), { n: 5, ...Z0 }); stick(b, V3(s * kx, o.foot + 0.006, hz), V3(s * kx, o.foot, hz + 0.035), 0.005, 0.003, C(o.toe), { n: 5, ...Z0 }); if (o.web) b.add(prim.sphere(7, 4), mat(s * kx, o.foot + 0.003, hz - 0.042, 0, 0, 0, 0.034, 0.004, 0.036), C(o.toe), Z0); }]);
     const fe = (b, x, z, l, w, a, c) => b.add(prim.sphere(7, 5), mat(s * x + s * Math.sin(a) * l * 0.5, wy, z + Math.cos(a) * l * 0.5, 0, s * a, 0, w, 0.0045, l * 0.56), C(c), Z0), in_ = span * 0.46;
     bits.push([W, b => { line(b, [[s * wx, wy, wz], [s * (wx + in_ * 0.5), wy + 0.01, wz - ch * 0.16], [s * (wx + in_), wy, wz]], ch * 0.11, ch * 0.075, c1, Z0); for (let i = 0; i < 8; i++) fe(b, wx + in_ * (i + 0.3) / 8, wz - ch * 0.06, ch * (0.94 + 0.08 * Math.sin(i)), in_ * 0.085, 0.03 * i, i % 2 ? c1 : C(c1).lerp(C(c2), 0.12).getStyle()); for (let i = 0; i < 6; i++) fe(b, wx + in_ * (i + 0.4) / 6, wz - ch * 0.1, ch * 0.5, in_ * 0.1, 0.03 * i, c1); }],
@@ -105,4 +105,4 @@ export function* make(kind) { if (made[kind]) return made[kind]; const o = SPEC[
 export const ready = kind => made[kind];
 export const beast = kind => { const o = made[kind], r = new Rig(o.geo, o.J); r.mesh.scale.setScalar(o.s); r.s = o.s; return r; };
 export const KINDS = Object.keys(SPEC);
-void TAU;
+

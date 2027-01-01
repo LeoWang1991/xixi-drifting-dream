@@ -7,7 +7,7 @@ import { V3, C, TAU, clamp, lerp, damp, smooth, easeInOut, angDiff } from '../co
 import { Sky } from '../world/sky.js';
 import { Water } from '../world/water.js';
 import { Boat, STOVE } from '../world/boat.js';
-import { makeGlow, Lamps } from '../world/life.js';
+import { makeGlow } from '../world/life.js';
 import { Rain, Koi } from '../world/things.js';
 import { SkyLanterns } from '../world/skylamp.js';
 import { Stream } from '../world/stream.js';
@@ -141,7 +141,7 @@ export class Game {
   /** 船尾走过的路，每三米多记一点：荷花照着它一株一株慢慢立起来 */
   track(t) { const b = this.boat, T = G.uTrk.value, x = b.pos.x - b.fwd.x * 3.4, z = b.pos.z - b.fwd.z * 3.4; if (Math.hypot(T[0].x - x, T[0].y - z) > 20) for (const q of T) q.set(x, z, t - 99); else if (Math.hypot(T[1].x - x, T[1].y - z) > 3.4) { const l = T.pop(); T.unshift(l); } T[0].set(x, z, t); }
   steering(dt) {
-    let steer = null, thr = 0, helm = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt; 
+    let steer = null, thr = 0, helm = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt;
     if (this.mo.at) return { steer, thr: this.mo.at.t < this.mo.at.T ? 0.12 : 0 }; const up = this.mo.upT > 0.3; if (up) this.away = 9; /* 按着船看上头时，船自己走 */ if (this.mode !== 'play' || this.ui.modal && this.away < 0) return { steer, thr }; const own = this.away === 0; if (!(I.hold && I.p.size === 1)) this.aim = null;
     if (!this.hold && !I.act) { const q = this.cave.lead(this.away); if (q) { this.lane = 0; return q; } }
     let [h, v] = I.axis(); if (Math.abs(h) < 0.04) h = 0; if (Math.abs(v) < 0.04) v = 0;

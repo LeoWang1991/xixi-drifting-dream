@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { V3, TAU, clamp, lerp, smooth, damp, angDiff } from '../core/util.js';
+import { V3, TAU, clamp, lerp, smooth, damp, angDiff, R, rr } from '../core/util.js';
 import { fadeIn } from '../core/glsl.js';
 import { rigMat, step } from '../world/rig.js';
 import { make, beast, ready } from '../world/beasts.js';
 import { L, cx, hw, height } from '../world/river.js';
 import { crest, damH, GAP } from '../world/dam.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R(), S = Math.sin, K = 0.001;
+const S = Math.sin, K = 0.001;
 /** 一只眨眼似的小动作：平时 0，隔一阵快快地来一下 */
 const tic = (t, ph, every, len) => { const q = (t + ph * 7.3) % every; return q < len ? S(q / len * Math.PI) : 0; };
 const put = (a, x, y = 0, z = 0) => { a[0] = x; a[1] = y; a[2] = z; };
@@ -114,7 +114,7 @@ export class Beasts {
       let d = ((q.s - s) % L + L) % L; if (d > L / 2) d -= L; if (this.only && !q.k.includes(this.only)) continue;
       if (!q.on) { if (Math.abs(d) > 170) { q.done = false; continue; } if (q.done || d > 165 || d < -8 || q.if && !q.if(c)) continue; if (!q.k.every(k => this.need(k)) || d > 84) continue; if (q.b === 'tiger' && !this.only && R() < 0.35) { q.done = true; continue; } this.spawn(q, b.z - d); continue; }
       q.t += dt; const away = q.on.every(a => a.z > b.z + 34 || a.z < b.z - 130); if (away) { this.drop(q); q.done = true; continue; }
-      const n = q.on.length; for (const a of q.on) { a.d = Math.hypot(a.x - b.x, a.z - b.z); a.mt -= dt; this['do_' + q.b](a, dt, t, c, q); this.move(a, dt, t); if (q.on === null) break; } void n;
+      const n = q.on.length; for (const a of q.on) { a.d = Math.hypot(a.x - b.x, a.z - b.z); a.mt -= dt; this['do_' + q.b](a, dt, t, c, q); this.move(a, dt, t); if (q.on === null) break; }
     }
     this.egrets(dt, t);
   }

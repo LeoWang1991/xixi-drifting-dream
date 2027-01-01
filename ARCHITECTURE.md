@@ -1,0 +1,44 @@
+# 项目架构
+
+给改代码的人看的地图：东西在哪、每帧怎么走、往哪里加。约定见 [AGENTS.md](AGENTS.md)。
+
+## 分层
+
+| 目录 | 管什么 | 可以引用 |
+| --- | --- | --- |
+| `src/core` | 着色器公共段、渲染流程、几何合并、输入、屏幕方向 | 只引用 `core` |
+| `src/world` | 景物的样子：河道、地形、草木、房子、人和动物的模型 | `core`、`world` |
+| `src/game` | 会发生的事：天气、时辰、行为、界面、联网、存档 | 都可以 |
+| `src/audio` | 声音。`pack/` 是录音，`audio.js` 是混音与空间 | 不引用别处 |
+| `server` | 竹筒琴声与在线船只的小服务（Python + SQLite） | — |
+| `site` | 介绍网页，由 `site/build.mjs` 生成 | — |
+
+## 一帧里的顺序
+
+`game.step(dt)`：触碰 → 船（`world/boat`）→ 天气时辰（`env`、`almanac`、`weather`）→ 沿途的事（`journey`、`wild`、`beasts`、`fowl`、`years`、`wonder`、`cave`）→ 灯与光点 → 镜头 → 声音 → 界面。
+
+`engine.render()`：影子与倒影隔帧轮流画 → 主画面 → 泛光、接触影、墨线、调色。
+
+## 几个关键的做法
+
+- **河是一个圈**：`world/river.js` 里 `s` 是沿河位置（0–2400 米），`z` 一直向前。`cx`、`hw`、`way`、`height` 给出河心、半宽、航线和地面高度。
+- **分段加载**：`world/stream.js` 把河切成 60 米一段，走近才造、走远就拆。`build` 是生成器，每做一小块就 `yield`，一帧只花几毫秒。
+- **远近两档**：草木有近档和远档；大件另有简模（`leanBy`），给远处、倒影和影子用。
+- **分遍裁剪**：`Stream.pass(kind)` 决定影子、倒影、主画面各画什么。相机图层：0 都画；1 不投影子；3 只进主画面；4 只进倒影和影子。
+- **材质变体**：`variant(材质, '名字')` 打开着色器里的一段，不另写一份材质。`USE_INSTANCING` 只在顶点着色器里有，片元里不能拿它判断。
+- **统一的参数**：所有着色器共用 `core/glsl.js` 里的 `G`（风、雾、雪、光、船的轨迹）。
+- **自动流畅**：`engine.adapt` 掉出 60 帧时逐档减负，长久流畅再加回来。
+
+## 往哪里加
+
+- 新景物：模型写在 `world/`，在 `stream.js` 或相应的 `game/` 模块里决定出现在哪一段。
+- 新动物：走兽用 `world/rig.js` 的骨架，行为写进 `game/beasts.js`；水鸟看 `game/fowl.js`；成群的飞鸟用 `world/life.js` 的 `Birds`，燕子见 `world/swallow.js`。
+- 新的随机效果：可重复的（布景）用 `rng(种子)`，随手的用 `util.js` 的 `R`、`rr`、`pick`。
+
+## 检查
+
+```bash
+node scripts/tidy.mjs               # 找没用的导入和变量，加 --fix 动手删
+node tests/tri.mjs 1420             # 影子、倒影、主画面各画多少面
+node tests/duel.mjs <旧网页> 1420   # 新旧两版同一处的耗时
+```

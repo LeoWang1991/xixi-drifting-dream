@@ -1,4 +1,4 @@
-import { clamp, lerp, smooth, C } from '../core/util.js';
+import { clamp, C } from '../core/util.js';
 import { band } from '../world/river.js';
 
 /* 岸上长什么，水上就飘什么。

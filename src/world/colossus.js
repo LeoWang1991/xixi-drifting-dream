@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, lerp, smooth, noise2, fbm } from '../core/util.js';
+import { C, TAU, clamp, lerp, smooth, fbm } from '../core/util.js';
 import { blobs, el, limb, merge } from '../core/blob.js';
 
 /**

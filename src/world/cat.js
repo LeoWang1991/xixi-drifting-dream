@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, damp, lerp, smooth, noise2, prim, mat, stick, GeoBuilder, angDiff } from '../core/util.js';
+import { V3, C, clamp, damp, lerp, smooth, noise2, prim, mat, stick, GeoBuilder, angDiff } from '../core/util.js';
 import { solidMaterial } from '../core/glsl.js';
 import { blob, el, limb, Tube } from '../core/blob.js';
 
@@ -61,6 +61,6 @@ export class Cat {
     // 尾巴：绕在身侧，尾尖自己有主意
     if (R() < dt * (st === 'sleep' ? 0.05 : 0.2)) this.flick = 1; this.flick *= Math.exp(-dt * 0.8); const f = this.flick, cu = this.curl = damp(this.curl, st === 'pet' ? 1 : 0, 1.6, dt), P = this._p ??= V3();
     this.tail.set(k => { const a = lerp(1.62, -0.62, k), w = smooth(0.45, 1, k), tip = Math.sin(t * 1.5 + k * 2) * 0.014 + f * Math.sin(t * 6.5 - k * 3) * 0.05; const x0 = 0.015 + Math.cos(a) * 0.185, z0 = 0.05 + Math.sin(a) * 0.235, y0 = 0.075 * (1 - smooth(0, 0.22, k)) + 0.03 + w * (0.022 + tip * 0.8 + 0.012); P.set(lerp(x0 + w * tip * 0.4, 0.03 + 0.07 * Math.sin(k * 3 + t * 1.8) * k, cu), lerp(y0, 0.09 + 0.36 * Math.sin(k * 1.5), cu), lerp(z0, 0.25 + 0.1 * Math.sin(k * 3.4), cu)); if (k < 0.2) P.lerp((this._b ??= V3()).set(0.01, 0.1, 0.13), smooth(0.2, 0, k)); if (up > 0.01) P.lerp(V3(Math.sin(t * 2.2 - k * 2.6) * 0.05 * k, 0.215 - 0.05 * this.sq + 0.27 * Math.pow(k, 1.25), 0.19 + 0.2 * Math.sin(k * 2.3)), smooth(0, 1, up)); return P.clone(); });
-    const near = this.camD < 8.5; for (const f of this.fur) f.visible = near; void sp; void TAU;
+    const near = this.camD < 8.5; for (const f of this.fur) f.visible = near;
   }
 }

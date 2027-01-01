@@ -10,7 +10,7 @@ const FILES = import.meta.glob('./pack/*.mp3', { eager: true, query: '?inline', 
  * 唯一的合成音是猫的呼噜与环境混响。
  * 所有音高都落在当地的五声音阶里；调式随河流的位置渐渐变化，在换和弦的缝隙里切换，听不出接缝。
  */
-const midi = m => 440 * Math.pow(2, (m - 69) / 12);
+
 const MODES = { gong: [0, 2, 4, 7, 9], shang: [0, 2, 5, 7, 10], zhi: [0, 2, 5, 7, 9], yu: [0, 3, 5, 7, 10] };
 /** 各河段的调：相邻两段只差一两个音，转调时像光线变了 */
 export const KEYS = {
@@ -59,6 +59,7 @@ export class Audio {
     this.echo = G(0); for (const [t, v, f] of [[0.21, 0.5, 2600], [0.43, 0.32, 1900], [0.66, 0.18, 1400]]) { const d = c.createDelay(1), g = G(v), l = c.createBiquadFilter(); d.delayTime.value = t; l.type = 'lowpass'; l.frequency.value = f; this.echo.connect(d).connect(l).connect(g).connect(this.muf); }
     const bus = (v, wet, e = 1) => { const g = G(v), w = G(wet); g.connect(this.muf); g.connect(w).connect(this.rev); if (e) g.connect(this.echo); return g; };
     this.music = bus(this.musicOn ? 0.8 : 0, 0.42); this.sfx = bus(0.95, 0.42); this.dry = bus(0.95, 0.14); this.amb = bus(0.9, 0.03, 0);
+    /* 手边的声音：不受远处那层“闷”的影响 */ { const g = this.near = G(0.95), w = G(0.1); g.connect(this.master); g.connect(w).connect(this.rev); }
     this.voices = 0; this.epoch = (this.epoch || 0) + 1; // 重建后重新计数，免得旧的计数把新声音挡在门外
     this.A = {}; this.live = {}; for (const k of BEDS) { const g = G(0); g.connect(this.amb); this.A[k] = g; } this.levels(0.05);
   }
@@ -136,7 +137,7 @@ export class Audio {
 
   // —— 自然小声 ——
   splash(v = 0.3, size = 0.5, pan = 0) { const id = size > 0.66 ? 'splash_2' : size > 0.33 ? 'splash_1' : 'splash_3'; this.shot(id, { v, rate: 1.3 - size * 0.45 + Math.random() * 0.15, pan }); }
-  drop(v = 0.12, pan = 0, t = 0, big = 0.5) { this.shot(Math.random() < 0.5 ? 'drop_2' : 'drop_4', { v: v * 1.6, pan, t, rate: 1.7 - big * 0.8 + Math.random() * 0.35, out: this.sfx }); }
+  drop(v = 0.12, pan = 0, t = 0, big = 0.5, out = this.sfx) { this.shot(Math.random() < 0.5 ? 'drop_2' : 'drop_4', { v: v * 1.6, pan, t, rate: 1.7 - big * 0.8 + Math.random() * 0.35, out }); }
   /** 洞里的一滴水：h 落差，d 水深，far 离船多远（0 近 1 远）。越远直达声越小，回音越显 */
   cave(h, d, pan = 0, far = 0, v = 0.12) {
     if (!this.on) return; const c = this.ctx; let w = this.cv; if (!w || w.ep !== this.epoch) { const conv = c.createConvolver(), g = c.createGain(); conv.buffer = caveIR(c); g.gain.value = 0.85; conv.connect(g).connect(this.muf); w = this.cv = { conv, ep: this.epoch }; }
@@ -147,7 +148,12 @@ export class Audio {
   leafDrop(size = 0.5, v = 0.12, pan = 0, t = 0) { this.any('tap', 5, { v: v * 1.3, pan, t, rate: 1.35 - size * 0.75 + Math.random() * 0.12, lp: 5200 - size * 2600 }); }
   rustle(v = 0.2, pan = 0, soft = 0.5, t = 0) { this.any('rustle', 3, { v, pan, t, rate: 0.8 + Math.random() * 0.35, lp: 9000 - soft * 6000, atk: 0.03 + soft * 0.08 }); }
   wings(n = 6, v = 0.1, pan = 0) { if (!this.on) return; const t = this.ctx.currentTime; for (let i = 0; i < Math.min(12, n * 2); i++) this.any('rustle', 3, { v: v * (1 - i / 16), pan: pan + Math.random() * 0.4 - 0.2, t: t + i * 0.105 + Math.random() * 0.05, rate: 1.5 + Math.random() * 0.5, lp: 3000, atk: 0.02 }); }
-  oar(v = 0.09, pan = 0) { if (!this.on) return; const t = this.ctx.currentTime; this.shot('splash_1', { v, rate: 0.72 + Math.random() * 0.12, lp: 1900, pan, atk: 0.12 }); this.drop(v * 0.5, pan, t + 0.7 + Math.random() * 0.3, 0.6); if (Math.random() < 0.6) this.drop(v * 0.35, pan, t + 1.05 + Math.random() * 0.3, 0.3); }
+  oar(v = 0.09, pan = 0, far = false) { if (!this.on) return; const t = this.ctx.currentTime, out = far ? this.dry : this.near; this.shot('splash_1', { v, rate: 0.72 + Math.random() * 0.12, lp: 1900, pan, atk: 0.12, out }); this.drop(v * 0.5, pan, t + 0.7 + Math.random() * 0.3, 0.6, far ? this.sfx : out); if (Math.random() < 0.6) this.drop(v * 0.35, pan, t + 1.05 + Math.random() * 0.3, 0.3, far ? this.sfx : out); }
+  /** 一粒雪落在篾篷上：极轻极短的一声沙 */
+  flake(v = 0.01) {
+    if (!this.on || this.voices > 30) return; const c = this.ctx, t = c.currentTime + Math.random() * 0.08, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(), d = 0.018 + Math.random() * 0.05; n.buffer = this._hiss(); f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = 2600 + Math.random() * 3800; p.pan.value = Math.random() * 1.1 - 0.55;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * 0.25); g.gain.exponentialRampToValueAtTime(v * 0.02, t + d); n.connect(f).connect(g).connect(p).connect(this.near); n.start(t, Math.random() * 1.8, d + 0.02); n.onended = () => p.disconnect();
+  }
   clack(v = 0.2, pan = 0) { this.shot('clack', { v, pan, out: this.sfx }); }
   chime(m, v = 0.1, pan = 0, t = 0) { this.inst('bell', m, { v, pan, t }); }
   /** 远处寺里的钟：管钟与锣的真实录音放慢到钟的音高 */

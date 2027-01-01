@@ -1,17 +1,19 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, lerp, damp, smooth, noise2 } from '../core/util.js';
+import { V3, TAU, clamp, lerp, damp, smooth, noise2, R, rr } from '../core/util.js';
 import { G } from '../core/glsl.js';
 import { Birds, Drift } from '../world/life.js';
 import { Floats, paperBoatGeo, lotusLampGeo, boxLampGeo } from '../world/things.js';
 import { frogGeo } from '../world/critters.js';
-import { solidMaterial, fadeIn } from '../core/glsl.js';
+import { solidMaterial } from '../core/glsl.js';
 import { swayer } from '../world/flora.js';
+import { hush } from '../world/shades.js';
 import { AIR } from '../world/folk.js';
 import { Falls } from './falls.js';
+import { Rafts } from '../world/rafts.js';
+import { Swallows } from '../world/swallow.js';
 import { SEA } from './weather.js';
 import { terrain, L, sOf, band, still, cx, hw, way, height, BRIDGE } from '../world/river.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R();
 const PAPER = ['#fffaf0', '#fffaf0', '#fdf3e0', '#f7e4d8', '#e6eef4', '#f4d6d2', '#efe6c8', '#dbe6df'];
 
 /** 沿途会遇见的一切：都由“舟在哪里”决定，没有剧本，也没有切换 */
@@ -19,13 +21,13 @@ export class Journey {
   constructor(g) {
     this.g = g; const S = g.scene, m = g.engine.mobile;
     this.lotusL = new Floats(46, lotusLampGeo()); this.boxL = new Floats(46, boxLampGeo()); this.papers = new Floats(m ? 90 : 150, paperBoatGeo()); for (const f of [this.lotusL, this.boxL, this.papers]) S.add(f.mesh);
-    this.egret = new Birds(20, { color: '#f4f2ec', tip: '#b8b2a4', size: 0.8, kind: 'heron' }); this.geese = new Birds(13, { color: '#4a4640', tip: '#2a2826', size: 0.8, kind: 'goose' }); this.bfly = new Birds(9, { color: '#f6e0a0', tip: '#e8a860', size: 0.13 }); for (const b of [this.egret, this.geese, this.bfly]) S.add(b.mesh);
+    this.egret = new Birds(20, { color: '#f4f2ec', tip: '#b8b2a4', size: 0.6, kind: 'heron' }); this.geese = new Birds(13, { color: '#4a4640', tip: '#2a2826', size: 0.8, kind: 'goose' }); this.bfly = new Birds(9, { color: '#f6e0a0', tip: '#e8a860', size: 0.13 }); this.swal = new Swallows(); for (const b of [this.egret, this.geese, this.bfly, this.swal]) S.add(b.mesh);
     const D = (k, n, o) => { const d = new Drift(k, Math.round(n * (m ? 0.55 : 1)), o); d.mesh.visible = false; S.add(d.mesh); return d; };
-    this.falls = new Falls(i => D('fall', 300, { box: [46, 14, 46], flow: [0.65, 0.2], seed: 7 + i * 5 }));
+    this.rafts = new Rafts(S); this.falls = new Falls(i => D('fall', 300, { box: [46, 14, 46], flow: [0.65, 0.2], seed: 7 + i * 5 }));
     this.dr = { flake: D('snow', 3600, { box: [60, 24, 60], c1: '#ffffff', size: 0.075, fall: 1.1, flow: [0.5, 0.3] }), fly: D('fly', 240, { box: [80, 7, 80], c1: '#d8ff80', c2: '#ffe888', size: 0.2 }), dust: D('dust', 260, { box: [40, 16, 40], c1: '#fff0c0', size: 0.05, fall: 0.05, flow: [0.15, 0.05] }) };
     this.frogs = []; this.lamps = []; this.L5 = Array.from({ length: 5 }, () => g.light(V3(0, -99, 0), '#ff9a48', 0, 4.5)); this.reset();
   }
-  reset() { const z = this.g.boat.pos.z; for (const f of [this.lotusL, this.boxL, this.papers]) { f.b.forEach(b => { if (b.it) b.it.dead = true; }); f.b = []; } this.g.touch.sweep(); this.stars(false); this.spz = z + 24; this.flockAt = null; this.gooseT = 6; this.fishT = 4; this.gustT = 6; this.gz = null; this.gA = 0; this.beam = null; this.beamT = undefined; G.uGust.value.y = 0; this.boltT = 8; this.metT = rr(30, 90); this.bellT = 6; this.bellN = -1; this.lanT = 2; this.dripT = 0; this.ds = 0; this.singT = 8; this.geese.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.egret.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.bfly.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); }
+  reset() { const z = this.g.boat.pos.z; for (const f of [this.lotusL, this.boxL, this.papers]) { f.b.forEach(b => { if (b.it) b.it.dead = true; }); f.b = []; } this.g.touch.sweep(); this.stars(false); this.spz = z + 24; this.flockAt = null; this.swal.reset(); this.gooseT = 6; this.fishT = 4; this.gustT = 6; this.gz = null; this.gA = 0; this.beam = null; this.beamT = undefined; G.uGust.value.y = 0; this.boltT = 8; this.metT = rr(30, 90); this.bellT = 6; this.bellN = -1; this.lanT = 2; this.dripT = 0; this.ds = 0; this.singT = 8; this.geese.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.egret.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.bfly.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); }
 
   // —— 与河段同来同去 ——
   adopt(c) {
@@ -39,9 +41,16 @@ export class Journey {
     g.tween(dur, k => { const e = e0; f.m.position.lerpVectors(s, e, k); f.m.position.y += Math.sin(k * Math.PI) * H; f.m.rotation.set(0.9 * Math.cos(k * Math.PI), Math.atan2(-(e.x - s.x), -(e.z - s.z)), 0, 'YXZ'); }, x => x).then(() => { { g.plunge(e0.x, e0.z, { m: 0.06, h: 0.6, flat: 0.5 }); } }).catch(() => {}).finally(() => f.m.removeFromParent());
   }
 
+  /** 叶心那汪水顺着歪下去的叶缘倾进河里：一小股，末了还滴两三滴 */
+  pour(h, lx, sy, cy, pn) {
+    const g = this.g, sd = Math.sign(lx) || 1, x = h.x + sd * cy * (h.s * 0.75 + 0.25), z = h.z - sd * sy * (h.s * 0.75 + 0.25), y = Math.max(0.12, h.y * 0.82), n = 5 + Math.round(h.s * 6), on = g.mode === 'play'; let k = 0;
+    const one = () => { if (k >= n) return; const late = k > n - 4; for (let i = 0; i < (late ? 1 : 2); i++) g.spark(V3(x + rr(-0.05, 0.05), y, z + rr(-0.05, 0.05)), { v: V3(sd * cy * rr(0.25, 0.5), rr(-0.3, 0.1), -sd * sy * rr(0.25, 0.5)), c: '#cfdde6', s: late ? 0.05 : 0.075, a: 0.5, life: Math.sqrt(y / 4.6) + 0.04, g: -9.2, drag: 0 }); if (k % 2 === 0) { g.water.drop(x + sd * cy * 0.2, z - sd * sy * 0.2, late ? 0.16 : 0.34, late ? 0.25 : 0.45); if (on && this.g.audio.on) g.audio.drop(late ? 0.05 : 0.08, pn, g.audio.ctx.currentTime + Math.sqrt(y / 4.6), late ? 0.25 : 0.5); } k++; g.wait(late ? rr(0.28, 0.5) : 0.07).then(one).catch(() => {}); };
+    g.wait(0.35).then(one).catch(() => {});
+  }
+
   // —— 水上漂的 ——
   spawn(z) {
-    this.g.mem.spawn(z, 3.4);
+    this.g.mem.spawn(z, 3.4); if (hush(z) > 0.3 && R() < 0.8) return; /* 熄灯的河段，水上也只剩零星几盏 */
     const s = sOf(z), g = this.g, w = hw(z) * 0.72, put = (F, kind, o) => { const x = cx(z) + rr(-w, w); if (height(x, z) > -0.8) return; const b = F.add(x, z + rr(-2, 2), o); if (b) b.it = g.touch.add({ kind, o: b, x: b.x, y: 0.3, z: b.z, r: 0.75 * b.s, pri: 3, deg: clamp(Math.round(9 - Math.abs(x - cx(z)) / w * 6 + rr(-1, 1)), 0, 11) }); return b; };
     const dusk = Math.max(G.uNight.value > 0.3 ? 1 : 0, g.env.hour > 16.5 ? 1 : 0), dl = (0.12 + 0.88 * dusk) * (0.95 * band(s, 1120, 1330, 50) + 0.75 * band(s, 1330, 1530, 30) + 0.25 * band(s, 2100, 2330, 40)) + dusk * (0.3 * band(s, 660, 790, 30) + 0.16 * band(s, 60, 420, 30) + 0.12 * band(s, 1540, 1700, 30)), dp = 0.6 * band(s, 2110, 2340, 40) + 0.28 * Math.max(band(s, 20, 330, 20), 0.6 * band(s, 440, 640, 30)) + 0.08 * band(s, 1330, 1500);
     /* 灯与纸船都是三五成群，群与群之间留出空水 */ const gp = smooth(0.44, 0.6, noise2(z * 0.031 + 9, 4.2)), em = 1 - still(s), lit = () => { const q = R(); return q < 0.24 ? rr(1.1, 1.3) : q < 0.6 ? rr(0.55, 0.75) : rr(0.28, 0.42); }; /* 四盏里只有一盏亮的，其余是将尽的微光 */ if (R() < 0.66 * em * dl * (0.1 + 0.75 * gp)) R() < 0.55 ? put(this.lotusL, 'float', { g: lit(), s: rr(0.8, 1.15), c: ['#ffffff', '#ffe8e0', '#fff0d0'][R() * 3 | 0] }) : put(this.boxL, 'float', { g: lit(), s: rr(0.75, 1), c: ['#ffffff', '#ffd8c8', '#fff4d8'][R() * 3 | 0] });
@@ -74,15 +83,16 @@ export class Journey {
     q.t += dt; B0.set(q.x + q.t * 0.35, q.z, q.r, (1 + 0.7 * ov) * day * smooth(0, 4.5, q.t) * smooth(q.T, q.T - 5.5, q.t) * (1 - wet)); if (q.t > q.T) this.beam = null;
   }
   update(dt, t, s) {
-    const g = this.g, a = g.audio, b = g.boat, bz = b.pos.z, c = g.env.cur, play = g.mode === 'play', near = (x, r = 60) => band(s, x - r, x + r, 20), cur = b.pos;
+    const g = this.g, a = g.audio, b = g.boat, bz = b.pos.z, c = g.env.cur, play = g.mode === 'play', cur = b.pos;
     while (this.spz > bz - 135) { this.spz -= 3.4; for (let i = 0, n = Math.max(1, Math.round(hw(this.spz) / 11)); i < n; i++) this.spawn(this.spz); }
     for (const f of [this.lotusL, this.boxL, this.papers]) { const n0 = f.b.length; for (const p of f.b) if (p.z > bz + 58 && p.it) p.it.dead = true; f.update(dt, t, b, terrain, g.blk); if (f.b.length !== n0) g.touch.sweep(); }
-    { const S = 0.75 + 0.35 * c.wind + 2.4 * (this.gA || 0), sn = this.fs0 == null || Math.abs(s - this.fs0) > 20 && Math.abs(s - this.fs0) < 2380; this.fs0 = s; this.falls.update(dt, s, c, G.uQtr.value, SEA.sum, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12), S, sn); }
+    this.rafts.update(dt, cur, c); { const S = 0.75 + 0.35 * c.wind + 2.4 * (this.gA || 0), sn = this.fs0 == null || Math.abs(s - this.fs0) > 20 && Math.abs(s - this.fs0) < 2380; this.fs0 = s; this.falls.update(dt, s, c, G.uQtr.value, SEA.sum, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12), S, sn); }
     for (const k in this.dr) { const d = this.dr[k], v = c[k]; d.mesh.visible = v > 0.02; if (!d.mesh.visible) continue; d.u.uAmt.value = v; if (k === 'flake') d.u.uSize.value = (d.s0 ??= d.u.uSize.value) * 1.25; if (k === 'flake') { /* 起雪是细冰粒，正下着是晶花，紧的时候成团成团，将停时疏疏几片大的 */ const was = this.flV ?? v; this.flV = damp(was, v, 0.25, dt); const end = clamp((this.flV - v) * 6); d.u.uBig.value = damp(d.u.uBig.value, clamp(0.06 + 0.9 * smooth(0.12, 0.85, v) + 0.6 * end), 0.5, dt); d.u.uPxH.value = g.engine.renderer.domElement.height / 2; } d.speed = 0.75 + 0.35 * c.wind + 2.4 * (this.gA || 0); d.update(dt, V3(cur.x + b.fwd.x * 12, 0, cur.z + b.fwd.z * 12)); }
 
+    this.quiet(dt, c, play);
     // 声景：每一层随位置起落
     const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain; if ((this.ambT = (this.ambT || 0) - dt) < 0) { this.ambT = 0.4; this.sound(s, c); }
-    /* 桥洞里回声最重，石窟和江崖下也有一点 */ a.setEcho(Math.max(0.9 * this.g.cave.deep, smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2)), 0.34 * B(1012, 1048, 16), 0.26 * B(640, 676, 16))); /* 雪把声音吸走，竹林把外头隔开 */ a.setMuffle(Math.max(0.34 * clamp(c.snow * 1.15), 0.2 * B(485, 600, 30)), 2);
+    /* 桥洞里回声最重，石窟和江崖下也有一点 */ a.setEcho(Math.max(0.9 * this.g.cave.deep, smooth(17, 5, Math.abs(((s - BRIDGE + L / 2) % L + L) % L - L / 2)), 0.34 * B(1012, 1048, 16), 0.26 * B(640, 676, 16))); /* 雪把声音吸走，竹林把外头隔开 */ a.setMuffle(Math.max(0.34 * clamp(c.snow * 1.15), 0.8 * this.hushS, 0.2 * B(485, 600, 30)), 2);
       /* 风过竹林，竹竿轻轻碰一下 */ if (play && B(485, 600, 20) > 0.4 && (this.knT = (this.knT ?? 6) - dt * (1 + 3 * (this.gA || 0))) < 0) { this.knT = rr(7, 17); const pn = rr(-0.8, 0.8); a.shot('clack', { v: rr(0.025, 0.05), rate: rr(0.42, 0.62), lp: 1900, pan: pn, out: a.sfx }); }
 
     { const A = AIR; A.rain = c.rain; A.flake = c.flake || 0; A.cold = c.snow; A.night = c.night; A.hour = g.env.hour; A.gust = Math.max(this.gA || 0, 0.45 * smooth(0.6, 1, g.env.wx.air)); A.hurry = 1 + 0.7 * smooth(0.45, 0.85, c.rain); A.boat = b; A.sound ??= (n, p, d) => { if (g.mode === 'play') g.audio.shot(n, { v: 0.11 / (1 + d * 0.045), rate: 0.8, lp: 2600, pan: clamp((p.x - g.boat.pos.x) / 22, -0.7, 0.7), out: g.audio.sfx }); }; }
@@ -97,18 +107,18 @@ export class Journey {
     // 鹭：歇在浅滩，舟近了便起飞
     if (!this.flockAt) for (const q of [772, 985, 1128, 1196, 1268]) { const d = ((q - s) % L + L) % L; if (d < 95 && d > 25) { const z0 = bz - d, sd = R() < 0.5 ? -1 : 1, P = []; for (let i = 0; i < 20; i++) { let x, z, k = 0; do { z = z0 + rr(-9, 9); x = cx(z) + sd * (hw(z) + rr(-7, 1)); } while ((height(x, z) > 0.5 || height(x, z) < -1.6) && k++ < 12); if (i < (q === 772 ? 7 : 20)) this.egret.perch(i, x, Math.max(height(x, z), 0) + 0.34, z, R() * TAU); else { this.egret.b[i].mode = 'off'; this.egret.b[i].p.y = -50; } P.push([x, z]); } this.flockAt = { q, x: cx(z0) + sd * hw(z0), z: z0, sd }; this.flockAt.it = g.touch.add({ kind: 'bird', x: this.flockAt.x, y: 0.5, z: z0, r: 5, deg: 6, on: () => { if (this.flockAt) this.flockAt.go = true; } }); break; } }
     if (this.flockAt) { const f = this.flockAt, d = Math.hypot(f.x - cur.x, f.z - bz); if (!f.gone && (f.go || d < 21)) { f.gone = true; f.it.dead = true; g.touch.sweep(); this.egret.b.forEach((q, i) => { if (q.mode === 'perch') { this.egret.takeoff(i, V3(-f.sd * rr(0.3, 0.9), 0, -rr(0.5, 1)).normalize(), R() * 1.6); g.wait(R() * 1.2).then(() => g.water.drop(q.p.x, q.p.z, 0.5, 0.4)).catch(() => {}); } }); if (play) { a.wings(9, 0.3, f.sd * 0.4); a.any('crane', 2, { v: 0.13, pan: f.sd * 0.4, out: a.sfx }); } } if (f.z > bz + 70) { f.it.dead = true; g.touch.sweep(); this.flockAt = null; } }
-    // 春燕与秋雁共用一队
-    const sw = B(60, 420, 30), ge = Math.max(B(1130, 1290, 30), B(1560, 1680, 30)); this.gooseT -= dt;
-    if (sw > 0.5) this.geese.b.forEach((q, i) => { if (i < 6 && q.mode !== 'circle') { q.s = 0.32; this.geese.circle(i, V3(), rr(7, 17), rr(2.2, 6.5), rr(0.45, 0.8) * (i % 2 ? 1 : -1)); } if (q.mode === 'circle') { q.c.x = damp(q.c.x || cur.x, cur.x, 0.4, dt); q.c.z = damp(q.c.z || bz, bz - 14, 0.4, dt); } }); else if (this.geese.b[0].mode === 'circle') this.geese.b.forEach((q, i) => { if (q.mode === 'circle') this.geese.takeoff(i, V3(rr(-1, 1), 0, -1).normalize()); });
-    if (ge > 0.5 && this.gooseT < 0) { this.gooseT = rr(38, 60); const sd = R() < 0.5 ? -1 : 1, v = V3(-sd * 5.5, 0, -3.4), n = v.clone().normalize(), o = V3(cur.x + sd * 60, 30, bz - 55); this.geese.b.forEach((q, i) => { const r = (i + 1) >> 1, e = i % 2 ? 1 : -1; q.s = 0.85; q.mode = 'line'; q.v.copy(v); q.p.copy(o).addScaledVector(n, -r * 2.3).add(V3(-n.z * e * r * 1.7, r * 0.1, n.x * e * r * 1.7)); q.life = 34; }); if (play) { a.shot('crane_2', { v: 0.07, lp: 1800, pan: sd * 0.5, out: a.sfx }); } }
+    // 春夏的燕子，秋天的雁
+    { this.swal.update(dt, t, cur, play && Math.max(B(60, 420, 30), 0.8 * B(1335, 1500, 20)) > 0.5 && c.night < 0.35 && c.rain < 0.35 && c.snow < 0.15 && c.leaf < 0.4 && !g.cave.on, (x, z) => { g.water.drop(x, z, 0.22, 0.4); a.drop(0.05, clamp((x - cur.x) / 16, -0.6, 0.6), 0, 0.3); }); }
+    const ge = Math.max(B(1130, 1290, 30), B(1560, 1680, 30)); this.gooseT -= dt;
+    if (ge > 0.5 && this.gooseT < 0) { this.gooseT = rr(38, 60); const sd = R() < 0.5 ? -1 : 1, v = V3(-sd * 5.5, 0, -3.4), n = v.clone().normalize(), o = V3(cur.x + sd * 60, 30, bz - 55); this.geese.b.forEach((q, i) => { const r = (i + 1) >> 1, e = i % 2 ? 1 : -1; q.s = 0.66 + 0.04 * (i % 3); q.mode = 'line'; q.v.copy(v); q.p.copy(o).addScaledVector(n, -r * 2.3).add(V3(-n.z * e * r * 1.7, r * 0.1, n.x * e * r * 1.7)); q.life = 34; }); if (play) { a.shot('crane_2', { v: 0.07, lp: 1800, pan: sd * 0.5, out: a.sfx }); } }
     // 蝶
     const bf = B(70, 400, 25); this.bfly.b.forEach((q, i) => { if (bf > 0.5 && (q.mode === 'off' || q.p.z > bz + 22)) { const z = bz - rr(6, 30), sd = i % 2 ? 1 : -1; q.mode = 'flit'; q.o = V3(cx(z) + sd * (hw(z) - rr(1, 7)), rr(1, 2.4), z); q.p.copy(q.o); } else if (bf <= 0.5 && q.mode === 'flit') { q.mode = 'off'; q.p.y = -50; } });
     this.egret.update(dt, t); this.geese.update(dt, t); this.bfly.update(dt, t);
 
     // 雨、雷
     // 船穿过荷丛：叶子擦着船舷让开，沙沙地响，花苞一路跟着开
-    if (play && B(820, 935, 10) > 0.02 && b.lift < 0.5) { this.brT = (this.brT || 0) - dt; this.brN = (this.brN || 0) - dt; const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), act = clamp(Math.abs(b.speed) / 2.5); for (const k of g.stream.near()) if (Math.abs(k.z0 - 30 - bz) < 50) for (const v of k.veg) { const kd = v.userData.kind; if (kd !== 'pad' && kd !== 'lotus') continue; for (const h of v.userData.handles) { const dx = h.x - cur.x, dz = h.z - bz; if (dx * dx + dz * dz > 80) continue; const lz = -dx * sy - dz * cy, lx = dx * cy - dz * sy, al = Math.abs(lx); 
-      if (h.br || lz > 4.2 || lz < 0 || al > 1.3 + (h.s || 0.6) * 0.75) continue; h.br = 1; const pn = clamp(lx * 0.3, -0.6, 0.6), sz = clamp(h.s || 0.6); swayer.kick(h, 0.3 * act); if (this.brT < 0) { this.brT = rr(0.16, 0.42); a.rustle(0.05 + 0.07 * sz * act, pn, 0.6); if (h.y > 0.3 && R() < 0.5) a.leafDrop(sz, 0.06, pn, 0); } if (this.brN < 0 && (kd === 'lotus' || sz > 0.7)) { this.brN = rr(0.9, 1.9); a.inst(kd === 'lotus' ? 'zheng' : 'harp', a.deg(clamp(Math.round(9.5 - sz * 6), 0, 10)), { v: 0.13, pan: pn }); } } } }
+    if (play && B(820, 935, 10) > 0.02 && b.lift < 0.5) { this.brT = (this.brT || 0) - dt; this.brN = (this.brN || 0) - dt; const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), act = clamp(Math.abs(b.speed) / 2.5); for (const k of g.stream.near()) if (Math.abs(k.z0 - 30 - bz) < 50) for (const v of k.veg) { const kd = v.userData.kind; if (kd !== 'pad' && kd !== 'lotus') continue; for (const h of v.userData.handles) { const dx = h.x - cur.x, dz = h.z - bz; if (dx * dx + dz * dz > 80) continue; const lz = -dx * sy - dz * cy, lx = dx * cy - dz * sy, al = Math.abs(lx);
+      if (h.br || lz > 4.2 || lz < 0 || al > 1.3 + (h.s || 0.6) * 0.75) continue; h.br = 1; const pn = clamp(lx * 0.3, -0.6, 0.6), sz = clamp(h.s || 0.6); swayer.kick(h, 0.3 * act); if (this.brT < 0) { this.brT = rr(0.16, 0.42); a.rustle(0.05 + 0.07 * sz * act, pn, 0.6); if (h.y > 0.3 && R() < 0.5) a.leafDrop(sz, 0.06, pn, 0); } if (kd === 'pad' && G.uWet.value > 0.3 && h.s > 0.45) this.pour(h, lx, sy, cy, pn); if (this.brN < 0 && (kd === 'lotus' || sz > 0.7)) { this.brN = rr(0.9, 1.9); a.inst(kd === 'lotus' ? 'zheng' : 'harp', a.deg(clamp(Math.round(9.5 - sz * 6), 0, 10)), { v: 0.13, pan: pn }); } } } }
     if (rain > 0.12) { this.dripT -= dt; if (this.dripT < 0) { this.dripT = 0.05 + (1 - rain) * 0.2; const P = g.touch.items.filter(i => i.kind === 'pad' && Math.abs(i.z - bz) < 26); if (P.length) { const p = P[R() * P.length | 0]; swayer.kick(p.h, 0.12); const pn = clamp((p.x - cur.x) / 24, -0.8, 0.8); if (R() < 0.6) a.leafDrop(p.r, rr(0.05, 0.13), pn); if (play && R() < 0.045) a.inst('harp', a.deg(p.deg), { v: 0.13, pan: pn }); } } }
     this.boltT -= dt; if (this.boltT < 0) { this.boltT = rr(13, 26); if (rain > (g.alm.q.storm ? 0.25 : 0.6)) { const k = R(); g.flash(0.25 + 0.5 * (1 - k)); g.wait(0.6 + k * 2.2).then(() => a.thunder(0.5 - 0.25 * k, k, rr(-0.5, 0.5))).catch(() => {}); } }
 
@@ -116,7 +126,7 @@ export class Journey {
 
     // 灯火：天灯、远钟、流星
     this.lanT -= dt; if (this.lanT < 0) { const fest = g.alm.year || g.alm.moon; this.lanT = rr(6, 13) * (fest ? 0.5 : 1); const k = (g.skyList.length < (fest ? 12 : 6) ? 1 - Math.min(1, c.rain * 4) : 0) * ( g.alm.year || g.alm.moon ? B(1120, 1540, 40) * c.night : B(1350, 1500, 20) * smooth(0.5, 0.9, c.night)); if (R() < k) { const d = rr(16, 70), sd = R() < 0.5 ? -1 : 1, z = bz - d; g.skyLamp(cx(z) + sd * (hw(z) + rr(2, 14)), 3.5, z); } }
-    /* 近寺：一轮三声，一声比一声轻远，再静上半分钟 */ this.bellT -= dt; if (this.bellT < 0) { const n = this.bellN = ((this.bellN ?? -1) + 1) % 3; this.bellT = n < 2 ? rr(6.5, 8) : rr(24, 30); if (!(B(1530, 1650, 20) > 0.4 || B(1840, 1970, 20) > 0.4)) { this.bellT = 1.5; this.bellN = -1; } else if (play) { a.bell([0.5, 0.36, 0.24][n] * Math.max(B(1500, 1690, 60), 0.6 * B(1830, 1980, 40)), 0.35); const z = -Math.ceil((-bz - 1594) / L) * L - 1594, x = cx(z) + hw(z) + 40; void x; g.pulse(cur.x + 30, bz - 30, { sp: 11, k: 0.22, d: 8 }); } }
+    /* 近寺：一轮三声，一声比一声轻远，再静上半分钟 */ this.bellT -= dt; if (this.bellT < 0) { const n = this.bellN = ((this.bellN ?? -1) + 1) % 3; this.bellT = n < 2 ? rr(6.5, 8) : rr(24, 30); if (!(B(1530, 1650, 20) > 0.4 || B(1840, 1970, 20) > 0.4)) { this.bellT = 1.5; this.bellN = -1; } else if (play) { a.bell([0.5, 0.36, 0.24][n] * Math.max(B(1500, 1690, 60), 0.6 * B(1830, 1980, 40)), 0.35); const z = -Math.ceil((-bz - 1594) / L) * L - 1594, x = cx(z) + hw(z) + 40;  g.pulse(cur.x + 30, bz - 30, { sp: 11, k: 0.22, d: 8 }); } }
     this.metT -= dt; const clear = clamp(c.stars * 1.2) * smooth(0.7, 1, c.night), sk = Math.max(B(2110, 2330, 30) * clear, 0.35 * B(1190, 1260, 20) * clear, 0.14 * clear, g.alm.star ? 0.9 * c.night : 0); if (this.metT < 0) { this.metT = g.alm.star ? rr(25, 60) : rr(55, 130); /* 偶尔才有一颗 */ if (R() < sk) { g.meteor(); if (s > 2150 && !b.guests.star.on) g.wait(1.5).then(() => g.welcome('star')).catch(() => {}); } }
     this.stars(B(2110, 2330, 20) * clear > 0.3); if (this.st) for (const q of this.st) { const y = q.az, Rr = 165; q.x = cur.x + Math.sin(y) * Math.cos(q.el) * Rr; q.y = Math.sin(q.el) * Rr; q.z = bz - Math.cos(y) * Math.cos(q.el) * Rr; q.lit *= Math.exp(-dt * 0.5); g.aura.push([q.x, q.y, q.z, 2.2 + q.lit * 3, '#cfe0ff', (0.42 + 0.2 * Math.sin(t * 1.7 + q.az * 40) + q.lit * 0.5) * sk]); }
 
@@ -128,13 +138,20 @@ export class Journey {
 
     // 最近的五盏灯真的照亮四周
     const N = c.night, all = []; if (N > 0.02) { for (const f of [this.lotusL, this.boxL]) for (const p of f.b) all.push([p.x, 0.45, p.z, (0.42 * p.g + p.gl + (p.keep ? 0.5 : 0)) * p.k, 3, p]); if (g.cave.on) for (const p of g.cave.lamps.b) all.push([p.x, 0.5, p.z, (0.85 + p.gl) * p.k, 4.2, p]); for (const p of this.papers.b) if (p.cand) all.push([p.x, 0.5, p.z, 0.25 + p.gl * 0.6, 2.4, p]); for (const k of g.stream.near()) for (const l of k.lamps) { l.gl = (l.gl || 0) * Math.exp(-dt); all.push([l.x, l.y, l.z, ((l.lit ? 1.55 : 0.85) + l.gl * 1.5) * (l.bed && !l.lit ? 1 - 0.94 * smooth(l.bed * 0.1 - 0.012, l.bed * 0.1 + 0.012, G.uLate.value) : 1), 6, l]); } } else for (const k of g.stream.near()) for (const l of k.lamps) if (l.lit) all.push([l.x, l.y, l.z, 1.55, 6, l]);
-    if (g.co?.on) all.push([g.co.p.x, 0.9, g.co.p.z, 0.9 + g.co.gl, 5, g.co]); for (const m of g.tog?.m.values() || []) if (m.o.visible) all.push([m.p.x, 0.9, m.p.z, 0.9 + m.gl, 5, m]); this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); /* 每盏光跟定一盏灯：换灯时旧的先慢慢暗下去，新的再慢慢亮起来，水里的倒影不会一下子跳出来 */ const top = w.slice(0, 9);
+    if (g.co?.on) all.push([g.co.p.x, 0.9, g.co.p.z, 0.9 + g.co.gl, 5, g.co]); for (const m of g.tog?.m.values() || []) if (m.o.visible) all.push([m.p.x, 0.9, m.p.z, 0.9 + m.gl, 5, m]); /* 熄了灯的那段河：只剩自己点过的灯 */ if (G.uHush.value.z > 0.001) for (const l of all) if (!l[5]?.lit && !l[5]?.keep) l[3] *= 1 - hush(l[2]); this.lamps = all; const w = all.map(l => [(l[0] - cur.x) ** 2 + (l[2] - bz + 8) ** 2, l]).sort((p, q) => p[0] - q[0]); /* 每盏光跟定一盏灯：换灯时旧的先慢慢暗下去，新的再慢慢亮起来，水里的倒影不会一下子跳出来 */ const top = w.slice(0, 9);
     for (const q of this.L5) { const m = q.key && top.find(e => e[1][5] === q.key), l = m?.[1]; if (l) { q.p.set(l[0], l[1], l[2]); q.r = l[4]; } q.k = damp(q.k, l ? l[3] * N * smooth(46, 26, Math.sqrt(m[0])) : 0, l ? 1.3 : 2, dt); if (!l && q.k < 0.012) { q.k = 0; q.key = null; const n = w.slice(0, 5).find(e => !this.L5.some(o => o.key === e[1][5])); if (n) { q.key = n[1][5]; q.p.set(n[1][0], n[1][1], n[1][2]); q.r = n[1][4]; } } }
+  }
+  /** 雪下大了，远处一层层闷下去，只剩桨声和篷上细细的雪声；雪一停，远远传来一声钟 */
+  quiet(dt, c, play) {
+    const a = this.g.audio, f = this.g.cave.on ? 0 : smooth(0.3, 0.85, c.flake || 0); this.hushS = damp(this.hushS || 0, f, 0.35, dt); if (!play) return;
+    if (f > 0.05 && (this.flT = (this.flT || 0) - dt) < 0) { this.flT = rr(0.05, 0.28) / (0.3 + f); a.flake(rr(0.006, 0.02) * (0.5 + 0.5 * f)); }
+    if (f > 0.4) this.snowed = Math.min(30, (this.snowed || 0) + dt); else if ((c.flake || 0) < 0.16 && this.snowed > 0) { if (this.snowed > 10) { const pn = R() < 0.5 ? -0.45 : 0.45; this.g.wait(rr(3, 5)).then(() => { a.bell(0.34, pn); this.rang = (this.rang || 0) + 1; }).catch(() => {}); this.bellT = Math.max(this.bellT, 20); } this.snowed = 0; }
   }
   /** 河上 s 处此刻该有的声音 */
   sound(s, c) {
     const a = this.g.audio; const B = (x, y, f = 50) => band(s, x, y, f), rain = c.rain, zone = s < 60 || s > 2360 ? 'mist' : s < 440 ? 'peach' : s < 645 ? 'bamboo' : s < 1050 ? 'lotus' : s < 1325 ? 'reed' : s < 1530 ? 'town' : s < 1715 ? 'maple' : s < 2070 ? 'snow' : 'star'; a.setKey(zone); /* 琴随景疏密：空水处几乎不响，水镇最满，雪里只剩很远的箫 */ a.dens = { mist: 0.4, peach: 0.7, bamboo: 0.55, lotus: 0.7, reed: 0.5, town: 1, maple: 0.55, snow: 0.2, star: 0.42 }[zone] * (1 - still(s)); a.away = Math.max(still(s) * 0.7, zone === 'snow' ? 1 : 0);
     const N = c.night, day = 1 - N, cold = 1 - clamp(c.snow * 2.5); a.setAmb({ lap: 0.34 - 0.12 * rain, fall: this.roar(), brook: 0.34 * B(440, 640) + 0.12 * B(1700, 1760), woods: (0.42 * B(40, 420) * (1 - rain) + 0.2 * B(1560, 1660)) * day, dawn: 0.5 * (1 - rain) * (1 - 0.7 * c.snow) * Math.exp(-((this.g.env.hour - 5.6) ** 2) / 1.6), wind: 0.05 + 0.12 * B(1060, 1290) + 0.26 * B(1690, 2050) + 0.18 * (this.gA || 0) + 0.13 * smooth(0.35, 1, this.g.env.wx.air), rain: rain * (0.3 + 0.42 * rain), leafrain: rain * 0.5 * Math.max(B(700, 1010), B(400, 480)), frog: 0.34 * Math.max(B(840, 1110), 0.6 * rain * B(80, 1100)) * (0.25 + 0.75 * N) * (1 - 0.4 * rain) * cold, cricket: 0.24 * Math.max(B(1010, 1500, 60), 0.6 * B(40, 1010, 60)) * N * (1 - rain) * cold, night: 0.22 * Math.max(B(1080, 1540, 60), 0.6 * B(40, 1080, 60)) * N * cold, cicada: 0.16 * B(560, 1000, 40) * day * (1 - rain), birds: day * (0.75 * B(0, 640, 60) + 0.3 * B(1560, 1680) + 0.4 * B(2350, 2400)) * (1 - rain), owl: N * (1 - rain) * Math.max(0.5 * B(1500, 1700), 0.4 * B(1100, 1290), 0.35 * B(440, 640)), crane: 0.6 * B(1090, 1290) + 0.25 * B(700, 800), gust: B(460, 640) * 0.7 + B(1060, 1290) * 0.7 + 0.2 });
+    if (this.hushS > 0.01) { const q = 1 - 0.62 * this.hushS; for (const k of ['lap', 'brook', 'wind', 'gust', 'owl', 'crane', 'night', 'birds', 'dawn', 'woods']) a.ambP[k] *= q; a.dens *= q; }
     this.g.cave.amb(a.ambP);
   }
   /** 天气的前后脚、桥洞里、放手发呆的时候：都不提示，留意了才觉得到 */
@@ -165,4 +182,4 @@ export class Journey {
     for (const [x, y, z, k, r, o] of this.lamps) { const n = o?.lit ? Math.max(N, 0.5) : N; /* 点过的灯，白天也还亮着 */ if (n < 0.02) continue; const far = smooth(118, 78, Math.abs(z - z0)); if (far <= 0) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * n * f * far); }
   }
 }
-void THREE; void C;
+

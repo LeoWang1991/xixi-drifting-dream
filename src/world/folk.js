@@ -30,7 +30,7 @@ const KIT = {
   seed: () => once('pod', b => { stick(b, V3(0, -0.3, 0), V3(0, 0.1, 0), 0.01, 0.01, C('#5c7c3c'), { n: 4, ...plain }); b.add(prim.cone(10), mat(0, 0.16, 0, 0, 0, 0, 0.075, 0.13, 0.075), C('#e88aa4'), plain); }),
 };
 const SHADES = ['#c85a34', '#e8c078', '#3c6a7c', '#e8a0a0', '#b8c0a0'], CLOAKS = ['#8a3a30', '#3c4c68', '#6c5a3c', '#5c4664'];
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), _v = V3();
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 let MB, MI; const mats = () => { MB ??= variant(variant(variant(solidMaterial(), 'DR'), 'MAN'), 'SNOWY'); MI ??= variant(variant(solidMaterial(), 'DR'), 'SNOWY'); };
 /** 一个人。o：robe sash hat old tall pose；wet：umb cape home roof；dark：lamp home stay；act 见下 */

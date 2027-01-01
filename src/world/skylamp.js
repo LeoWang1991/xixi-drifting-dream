@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuilder, V3, C, TAU, mat, prim, stick, clamp, lerp, smooth, noise2 } from '../core/util.js';
-import { G, solidMaterial } from '../core/glsl.js';
+import { solidMaterial } from '../core/glsl.js';
 import { Lamps } from './life.js';
 
 /* 四种孔明灯。r：由口到顶的轮廓（半径、高）；n：横截面有多方；hot / top：近火处与顶上的纸色；t：四面各用哪一格字画，-1 是素面；w：多常见 */
@@ -56,4 +56,4 @@ export class SkyLanterns {
   /** 光晕：远处是一点暖光，近了就收淡，好看清纸上的字 */
   halo(g, list, cam) { for (const l of list) if (l.g > 0) { const c = KINDS[l.k].c, D = Math.hypot(l.x - cam.x, l.y - cam.y, l.z - cam.z), n = smooth(14, 60, D), z = l.s * l.o; g.put(l.x, l.y - 0.25 * z, l.z, 3.2 * z, 3.2 * z, 0, c[0], c[1], c[2], lerp(0.1, 0.3, n) * l.g); } }
 }
-void G;
+

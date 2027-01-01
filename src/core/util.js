@@ -6,7 +6,6 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-export const easeOut = t => 1 - Math.pow(1 - t, 3);
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 export function rng(seed = 1) {
@@ -95,19 +94,15 @@ export function stick(b, a, c, r0, r1, color, opt = {}) {
   b.add(prim.taper(opt.n || 6, +(r1 / r0).toFixed(2)), m, color, opt); return b;
 }
 
-export function disposeGroup(g) {
-  g.traverse(o => {
-    if (o.geometry) o.geometry.dispose();
-    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    ms.forEach(m => { if (!m.userData?.shared) m.dispose(); });
-    if (o.isInstancedMesh) o.dispose();
-  });
-}
-
 /** 简模：挨得近的顶点并成一个，共用原来那份顶点，只另给一套疏的面。倒影和投影里用 */
-export function lean(g, cell) {
-  const P = g.attributes.position.array, n = P.length / 3, M = new Map(), R = new Uint32Array(n), I = g.index ? g.index.array : null, m = I ? I.length : n, O = [];
-  for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] / cell) + 4096 + (Math.round(P[i * 3 + 1] / cell) + 4096) * 8192 + (Math.round(P[i * 3 + 2] / cell) + 4096) * 67108864, v = M.get(k); if (v === undefined) { M.set(k, i); R[i] = i; } else R[i] = v; }
-  for (let i = 0; i < m; i += 3) { const a = R[I ? I[i] : i], b = R[I ? I[i + 1] : i + 1], c = R[I ? I[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) O.push(a, b, c); }
+export function lean(g, cell, end) { const it = leanBy(g, cell, end); let q; do q = it.next(); while (!q.done); return q.value; }
+/** 同上，分几口气做，不占满一帧；end 只取索引的前一截 */
+export function* leanBy(g, cell, end) {
+  const P = g.attributes.position.array, n = P.length / 3, M = new Map(), R = new Uint32Array(n), I = g.index ? g.index.array : null, m = Math.min(end ?? 1e9, I ? I.length : n), O = [];
+  for (let i = 0; i < n; i++) { if (i % 12000 === 11999) yield; const k = Math.round(P[i * 3] / cell) + 4096 + (Math.round(P[i * 3 + 1] / cell) + 4096) * 8192 + (Math.round(P[i * 3 + 2] / cell) + 4096) * 67108864, v = M.get(k); if (v === undefined) { M.set(k, i); R[i] = i; } else R[i] = v; }
+  yield; for (let i = 0; i < m; i += 3) { if (i % 90000 === 89997) yield; const a = R[I ? I[i] : i], b = R[I ? I[i + 1] : i + 1], c = R[I ? I[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) O.push(a, b, c); }
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(new Uint32Array(O), 1)); o.boundingSphere = g.boundingSphere; return o;
 }
+
+/** 随手用的随机数（不求可重复的地方）：R 取 0–1，rr 取区间，pick 从数组里挑一个 */
+export const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = a => a[R() * a.length | 0];

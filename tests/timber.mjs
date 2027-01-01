@@ -1,4 +1,4 @@
-// 木构近看：node tests/timber.mjs 名…（A5 房子+种子；pavilion temple snowTemple belfry）要先 npm run dev
+// 木构近看：node tests/timber.mjs 名…（A5 房子+种子；pavilion temple snowTemple）要先 npm run dev
 import { chromium } from 'playwright-core';
 const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), errs = [];
 const p = await br.newPage({ viewport: { width: 760, height: 520 } }); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 300))); await p.goto(`http://127.0.0.1:5178/?dbg&manual&s=${process.env.S || 1240}`); await p.waitForFunction(() => window.__g?.mode === 'play' || window.__g?.tasks.length, null, { timeout: 60000 }); await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } for (let i = 0; i < 40; i++) g.step(1 / 30); }); await p.addStyleTag({ content: '#ui,#boot{display:none}' });

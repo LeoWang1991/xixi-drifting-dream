@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C, V3, TAU, clamp, lerp, smooth, noise2, fbm, GeoBuilder, prim, mat, stick } from '../core/util.js';
+import { C, V3, TAU, clamp, lerp, smooth, fbm, GeoBuilder, prim, mat, stick } from '../core/util.js';
 import { blob, el, limb } from '../core/blob.js';
 
 /**
@@ -55,7 +55,6 @@ function sleeve(b, k, el0, wr, len, n) {
 /* 大立佛分几块雕，一帧雕一块，走着船也不顿 */
 const armsOf = c => paint(blob([limb([-2.0, 12.1, 0], [-2.2, 9.5, 0.35], 0.62, 0.55, 0.3), limb([-2.2, 9.5, 0.35], [-1.72, 10.75, 1.85], 0.55, 0.3, 0.3), limb([2.0, 12.1, 0], [2.2, 9.4, 0.3], 0.62, 0.55, 0.3), limb([2.2, 9.4, 0.3], [1.85, 8.35, 1.85], 0.55, 0.3, 0.3)], c, W1, ST), (t, x, y, z) => tone(t, x, y, z, 0.24 * (1 - step((y + x * 0.4) / 0.55)) ** 2)), headOf = (c, kd) => { const q = new GeoBuilder(); head(q, 0, 0, 1.08, c, ['ush', 'crown', 'bald'][kd]); return q.build(); };
 const ROBE = () => once('robe', () => robe(132, 150)), ARMS = () => once('arms', () => armsOf(0.17)), HAND1 = fine => once('hand1' + fine, () => paint(blob([...hand(-1.68, 11.55, 1.95, 1, 1), limb([-1.7, 10.8, 1.88], [-1.68, 11.3, 1.95], 0.24, 0.25, 0.1)], fine ? 0.075 : 0.2, W1, ST), (t, x, y, z) => tone(t, x + 5, y, z))), HAND2 = fine => once('hand2' + fine, () => paint(blob([...hand(1.86, 7.6, 1.98, -1, -1), limb([1.86, 8.3, 1.9], [1.86, 7.9, 1.96], 0.24, 0.25, 0.1)], fine ? 0.075 : 0.2, W1, ST), (t, x, y, z) => tone(t, x + 5, y, z))), HEAD = () => once('head', () => headOf(0.08, 0));
-export function* carve() { for (const f of [ROBE, ARMS, () => HAND1(true), () => HAND2(true), HEAD]) { f(); yield; } }
 /** 立佛，通高约 18.6 */
 export const standBuddha = (fine = true, kd = 0) => once('stand' + fine + kd, () => {
   const b = new GeoBuilder(), W = C('#fff'), o = { stroke: 0.56, snow: 0.7 }; b.add(fine ? ROBE() : robe(44, 50), mat(), W, o);
@@ -78,17 +77,6 @@ export const standBuddha = (fine = true, kd = 0) => once('stand' + fine + kd, ()
   return b.build(); });
 
 /** 舟形背光：莲瓣一样尖起的一片，头光、连珠、忍冬，外圈火焰全向上卷 */
-export const haloGeo = (fine = true) => once('halo' + fine, () => {
-  const H = 24.4, nx = fine ? 88 : 28, ny = fine ? 170 : 50, pos = [], col = [], fx = [], idx = [], t = new THREE.Color(), hw = v => 5.6 * (v < 0.5 ? 0.78 + 0.22 * Math.sin(v * Math.PI) : Math.pow(Math.max(0, 1 - ((v - 0.5) / 0.5) ** 2.3), 0.82)) + 0.015;
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j / ny, u = i / nx * 2 - 1, w = hw(v), x = u * w, y = v * H, r = Math.hypot(x, (y - 16.6)), e = Math.max(Math.abs(u), v > 0.86 ? 0.68 + (v - 0.86) / 0.14 * 0.32 : 0); let z = 0, k = 0;
-    const rim = smooth(0.66, 0.70, e); // 火焰带
-    const fl = Math.sin((Math.abs(x) * 1.5 - y * 0.0) * 2.2 + 1.7 * Math.sin(y * 1.5 + Math.abs(x) * 1.1) + y * 0.55), f2 = Math.sin(Math.abs(x) * 5.2 + 1.5 * Math.sin(y * 2.7) + y * 1.2); z += rim * (0.16 * fl + 0.08 * f2) * smooth(1, 0.93, e); k = rim * fl;
-    z += 0.13 * smooth(0.05, 0.02, Math.abs(e - 0.68)); // 界线
-    const ring = (R, q) => smooth(q, q * 0.4, Math.abs(r - R)); const ha = Math.atan2(x, y - 16.6); if (r < 4.2) { z += 0.13 * ring(3.9, 0.12) + 0.13 * ring(2.95, 0.1) + 0.1 * ring(3.42, 0.2) * (0.5 + 0.5 * Math.cos(ha * 34)); if (r < 2.9) z += 0.15 * Math.abs(Math.cos(ha * 8)) ** 0.6 * smooth(1.3, 2.2, r) * smooth(2.9, 2.75, r); } else if (rim < 0.5) z += 0.10 * smooth(0.10, 0.04, Math.abs(Math.abs(u) - 0.36)) + 0.09 * Math.max(0, Math.sin(y * 1.9 + Math.sin(Math.abs(u) * 14) * 1.3)) * smooth(0.38, 0.44, Math.abs(u)) * smooth(0.66, 0.6, Math.abs(u));
-    pos.push(x, y, z - 1.5 * smooth(0.84, 1, e) ** 1.5); tone(t, x, y, 0, 0.34 * smooth(0.05, -0.12, z) + 0.34); t.lerp(_a.set('#94685a'), 0.75 * smooth(0.8, 1, e)); const pig = (1 - smooth(0.75, 0.95, e)) * smooth(0.42, 0.62, fbm(x * 0.5 + 30, y * 0.5, 3)); if (rim > 0.5) t.lerp(_a.set('#9c5240'), 0.3 * pig * smooth(-0.2, 0.7, k)); else if (r < 2.9) t.lerp(_a.set('#6d8a7c'), 0.24 * pig); else if (r < 3.9) t.lerp(_a.set('#b8894c'), 0.24 * pig); else t.lerp(_a.set('#6f8076'), 0.12 * pig); col.push(t.r, t.g, t.b); fx.push(0, 0, lerp(0.6, 0.8, smooth(0.6, 1, e)), 0.6); }
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); }
-  const g = new THREE.BufferGeometry(), S = (n, v, c) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, c)); S('position', pos, 3); S('color', col, 3); S('aFx', fx, 4); S('aCenter', pos, 3); S('uv', new Array(pos.length / 3 * 2).fill(0), 2); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); return g; });
-
 /** 坐佛：结跏趺坐，衣摆像水一样披下座来（裳悬座）。高约 2 */
 export const sitBuddha = (kd = 0) => once('sit' + kd, () => {
   const b = new GeoBuilder(), T = (t, x, y, z) => tone(t, x * 4 + 3, y * 4 + 2, z * 4, 0); const lap = [el(0, 0.62, 0.1, 0.66, 0.17, 0.42, 0.14), ...both(0.42, x => limb([x * 0.5, 0.66, -0.05], [x * 1.4, 0.62, 0.3], 0.17, 0.13, 0.1))];

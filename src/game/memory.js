@@ -1,8 +1,8 @@
-import { V3, clamp } from '../core/util.js';
+import { clamp, R } from '../core/util.js';
 import { G } from '../core/glsl.js';
 import { cx, hw, sOf, height, L } from '../world/river.js';
 
-const R = Math.random, cell = z => Math.floor(sOf(z) / 6);
+const cell = z => Math.floor(sOf(z) / 6);
 /** 河的记性：点过的灯一直亮着，折过的纸船停在某处岸边，常摸的猫认得你。从不提示 */
 export class Memory {
   constructor(g) { this.g = g; const s = g.save; s.lit ??= []; s.afloat ??= []; s.moor ??= []; this.lit = new Set(s.lit); this.last = -1; }
@@ -22,4 +22,4 @@ export class Memory {
   /** 猫：摸得多了，你闲下来它就自己走过来 */
   get love() { return clamp(((this.g.save.cnt.pet || 0) - 4) / 4); }
 }
-void V3;
+

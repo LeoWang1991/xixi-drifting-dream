@@ -107,6 +107,8 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 **Rain, wind, snow and mist come in different strengths**: a drizzle only dots the water, a downpour hides the far bank; light snow leaves a thin layer, and only a long fall builds up. The boat and the people show it too: a few flakes in light snow, a full cover on the canopy, hat and shoulders in heavy snow; dark patches in a drizzle, soaked and gleaming wood in a downpour, drying slowly afterwards. They rise, surge, ease and fade. The wind has a direction of its own that turns slowly, and rain, snowflakes, bamboo, smoke and lanterns all lean with it.
 
+**Quieter details**: now and then a silhouette shows on a paper window in the water town, reading, combing hair or playing chess, until the lamp goes out. Late at night one stretch of the banks has no lights, only the stars and your own lantern. After rain, water gathers in the lotus leaves and spills as the boat brushes past. Sunrise reaches the highest snow peak first, then works its way down to the water. Fallen petals collect in the bends, part for the boat and close behind it. Heavy snow muffles distant sounds, and a single bell rings when it stops.
+
 **People on the banks have their own business**: an angler, monks, a woodcutter, a lotus picker, a night watchman, a reader. They open umbrellas or put on straw capes in the rain, carry lanterns after dark, wear cloaks in the snow, and head home when the day is done. Cranes and swans are wary of the boat: they look up first, then move aside, and only run and take off, or skim away across the water, when you come too close.
 
 Now and then a lap holds one thing nobody announces. When you want to leave, choose "Call it a day" under Places and the river fades back into a sheet of paper.
@@ -132,7 +134,7 @@ Graphics are generated in real time with Three.js and hand-written shaders; mode
 
 ## Run it yourself
 
-Before changing anything, by hand or with an AI assistant, read [AGENTS.md](AGENTS.md) (in Chinese): mood and beauty first, 60 fps in every scene, and look up real references before adding people, animals or plants.
+For how the code is laid out and what happens each frame, see [ARCHITECTURE.md](ARCHITECTURE.md) (in Chinese). Before changing anything, by hand or with an AI assistant, read [AGENTS.md](AGENTS.md) (in Chinese): mood and beauty first, 60 fps in every scene, and look up real references before adding people, animals or plants.
 
 ```
 npm install

@@ -1,4 +1,4 @@
-import { V3, clamp } from '../core/util.js';
+import { V3, clamp, R } from '../core/util.js';
 import { view } from '../core/view.js';
 import { cx, hw, height, terrain } from '../world/river.js';
 import { Floats, paperBoatGeo } from '../world/things.js';
@@ -6,7 +6,7 @@ import { NAMES } from './names.js';
 import { PLACES, en, h } from './ui.js';
 import { online, LETTERS } from './post.js';
 
-const R = Math.random, MAX = 200, any = L => L[R() * L.length | 0];
+const MAX = 200, any = L => L[R() * L.length | 0];
 /** 河上没有别人的信时，船家自己放的几封 */
 const HOME = [['今天没什么事，就是划船。\n你那边天气好吗？', 'Nothing much today, just rowing.\nHow is the weather where you are?', 0], ['竹林里那两只熊猫，\n我经过好多次，它们都没醒。', 'Those two pandas in the bamboo:\nI pass them often. They have never been awake.', 2], ['水镇总有一盏灯熄得最晚。\n我猜那家有人在等人。', 'One lamp in the town always goes out last.\nI think someone there is waiting for someone.', 6], ['昨晚猫叼来一片花瓣，\n放在我脚边，就又去睡了。', 'Last night the cat brought me a petal,\nleft it at my feet, and went back to sleep.', 1], ['雪岭很冷，但是很安静。\n冷的时候，记得煮一壶茶。', 'Snow Ridge is cold, but so quiet.\nWhen you are cold, make some tea.', 8]].map(([t, e, p], k) => ({ i: 'home' + k, t, e, p, n: '船家', home: 1 }));
 /** 贴进来的网页标签只留文字；显示一律用 textContent，这里只为好看 */

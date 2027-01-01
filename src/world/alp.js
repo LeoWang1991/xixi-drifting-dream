@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C, V3, TAU, clamp, lerp, smooth, rng, ridge, fbm, noise2, GeoBuilder } from '../core/util.js';
+import { C, TAU, clamp, lerp, smooth, rng, ridge, fbm, noise2, GeoBuilder } from '../core/util.js';
 import { G, COMMON, farMaterial, solidMaterial, variant } from '../core/glsl.js';
 import { L, cx, hw, land } from './river.js';
 
@@ -34,7 +34,7 @@ function* mountain() {
 function basins() {
   const b = new GeoBuilder(), r = rng(5), M = 40, prof = [[-0.55, -0.55], [-0.28, -0.02], [0, 0.13], [0.26, 0.05], [0.5, -0.3], [0.72, -0.8], [1.15, -1.5], [1.9, -2.5], [3.0, -4.4]];
   for (const p of POOL) { const pos = [], idx = [], col = [], lv = level(p); for (let j = 0; j < prof.length; j++) for (let i = 0; i <= M; i++) { const a = i / M * TAU, fl = j > 3 ? 0.16 * Math.sin(a * 17 + p.i) * Math.sin(a * 5 + j * 0.3) + 0.1 * noise2(a * 6, j + p.i) : 0.03 * noise2(a * 9, p.i), R = edge(p, a) + prof[j][0] + fl; pos.push(p.x + Math.cos(a) * R, lv + prof[j][1] + tilt(p) * Math.cos(a) * R, p.z + Math.sin(a) * R); const k = j < 1 ? 0.78 : 0.96 - 0.05 * Math.max(0, j - 4) + 0.1 * noise2(a * 8, j * 0.7); const o = clamp(0.5 + 0.9 * noise2(a * 5, j * 0.35 + p.i)) * smooth(1, 4, j); col.push(k * lerp(0.84, 0.62, o), k * lerp(0.80, 0.48, o), k * lerp(0.70, 0.31, o)); /* 泉华：沿口乳白，往下被泉水染成赭黄 */ } for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < M; i++) { const a = j * (M + 1) + i, c = a + M + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); b.add(g, new THREE.Matrix4(), C('#ffffff'), { stroke: 0.55, snow: 0.12 }); } void r; return b.build();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); b.add(g, new THREE.Matrix4(), C('#ffffff'), { stroke: 0.55, snow: 0.12 }); }  return b.build();
 }
 /** 水面与池间薄薄的漫流。uv.x：离池心；uv.y：0 池水，1 漫流 */
 function waters() {

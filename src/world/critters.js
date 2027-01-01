@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, smooth, noise2, prim, mat, stick, GeoBuilder, rng } from '../core/util.js';
+import { V3, C, TAU, clamp, smooth, noise2, prim, mat, stick, GeoBuilder } from '../core/util.js';
 import { solidMaterial, G, COMMON } from '../core/glsl.js';
 import { blob, el, limb, Tube } from '../core/blob.js';
 import { folded, spread } from './feather.js';
@@ -12,7 +12,6 @@ const eyes = (b, x, y, z, r, c = '#0c0a08') => { for (const s of [-1, 1]) b.add(
 const withBits = (g, f) => { const b = new GeoBuilder(); b.add(g, mat(), C('#fff'), O); f(b); return b.build(); };
 
 /* —————— 鸭：绿头鸭、麻鸭、鸳鸯、白鸭、雏鸭 —————— */
-export const DUCKS = ['drake', 'hen', 'mandarin', 'white', 'chick', 'grebe'];
 export const duckGeo = kind => once('duck' + kind, () => {
   const ch = kind === 'chick', nk = ch ? 0.8 : 1, P = [el(0, 0.055, 0.03, 0.115, 0.1, 0.2, 0.06), el(0, 0.075, -0.1, 0.092, 0.092, 0.1, 0.06), el(0, 0.12, 0.215, 0.05, 0.03, 0.085, 0.06, [-0.35, 0, 0]), limb([0, 0.1, -0.14], [0, 0.245 * nk, -0.175], 0.052, 0.036, 0.05), el(0, 0.28 * nk, -0.195, ch ? 0.062 : 0.05, ch ? 0.056 : 0.048, 0.062, 0.025), limb([0, 0.268 * nk, -0.24], [0, 0.256 * nk, ch ? -0.285 : -0.315], 0.022, 0.017, 0.014)]; if (ch) for (const q of [-1, 1]) P.push(el(q * 0.094, 0.082, 0.02, 0.02, 0.026, 0.046, 0.022, [-0.2, q * 0.15, 0])); else for (const q of [-1, 1]) P.push(el(q * 0.084, 0.096, 0.045, 0.026, 0.052, 0.15, 0.03, [-0.1, q * 0.13, 0]), el(q * 0.034, 0.142, 0.2, 0.02, 0.012, 0.085, 0.014, [-0.22, q * -0.12, 0])); if (kind === 'mandarin') P.push(el(0, 0.29, -0.135, 0.03, 0.045, 0.07, 0.03, [0.5, 0, 0]));
   const g = blob(P, 0.0135, (x, y, z, nx, ny) => { const bill = z < -0.246 && y > 0.18, head = y > 0.205 * nk && z < -0.1, n = noise2(x * 70 + 3, z * 90 + y * 50), ax = Math.abs(x);
@@ -114,4 +113,4 @@ export class Shoal {
     this.g.instanceCount = n; this.A.needsUpdate = this.B.needsUpdate = this.K.needsUpdate = true;
   }
 }
-void rng;
+

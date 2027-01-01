@@ -42,6 +42,7 @@
 ## 代码
 
 - Vite + three.js，不用框架。`src/core` 是底层（着色器、渲染、几何工具），`src/world` 是景物，`src/game` 是玩法和界面，`src/audio` 是声音。
+- 模块怎么分、每帧怎么走，见 [ARCHITECTURE.md](ARCHITECTURE.md)；结构有变就一起更新。改完跑 `node scripts/tidy.mjs`，不留没用的导入和占位语句。
 - 沿用现有写法和工具函数，先找有没有现成的再写新的；不随意引入依赖。
 - 界面文字中英都要有。改了中文文字后要重新裁字体：`npm run fonts`。
 - 用户输入的内容一律当作不可信：按纯文本显示，服务器端再查一遍。

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { G, COMMON, NOISE, solidMaterial, FADE, variant } from '../core/glsl.js';
-import { rng, V3, C, TAU, clamp, lerp, damp, smooth, mat } from '../core/util.js';
+import { G, COMMON, solidMaterial, FADE, variant } from '../core/glsl.js';
+import { rng, V3, C, TAU, clamp, lerp, smooth, mat } from '../core/util.js';
 import { tex } from './textures.js';
 
 const billVert = /* glsl */`
@@ -128,25 +128,39 @@ function fowl(kind, color, tip) {
 
 /** 飞鸟：鹭、雁、蜻蜓、蝴蝶。CPU 群飞 + 着色器扇翅 */
 export class Birds {
-  constructor(n, { color = '#f4f2ec', tip = '#3a3a40', size = 1, emis = 0, kind = 'bug' } = {}) {
-    const { pos, col, w, idx, nor } = kind === 'bug' ? flat(color, tip) : fowl(kind, color, tip);
+  constructor(n, { color = '#f4f2ec', tip = '#3a3a40', size = 1, emis = 0, kind = 'bug', shape = null } = {}) {
+    const { pos, col, w, idx, nor } = shape || (kind === 'bug' ? flat(color, tip) : fowl(kind, color, tip));
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1)); if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
     this.A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.D = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.A.setUsage(THREE.DynamicDrawUsage); this.D.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.A); g.setAttribute('iD', this.D); g.instanceCount = n;
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uE: { value: emis } }, defines: nor ? { FOWL: 1 } : {}, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`attribute vec4 iA,iD; attribute float aW; varying vec3 vW,vC,vN; varying float vS,vQ,vT;
-      void main(){ vC=color; float f=iD.w; vQ=f; vec3 p=position*iA.w; 
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uE: { value: emis } }, defines: { ...(nor && { FOWL: 1 }), ...(shape && { SWALLOW: size.toFixed(5) }) }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`attribute vec4 iA,iD; attribute float aW; varying vec3 vW,vC,vN; varying float vS,vQ,vT;
+      void main(){ vC=color; vec4 A=iA; float roll=0.;
+        #ifdef SWALLOW
+        roll=iA.w; A.w=SWALLOW; /* 燕子都一般大，这一格改记侧身多少 */
+        #endif
+        float f=iD.w; vQ=f; vec3 p=position*A.w;
         #ifdef FOWL
         /* 扇翅：上臂先动，手腕慢半拍；下压时翅膀撑满，上提时往回收，翅尖被风顶着弯 */
-        float open=clamp(f*3.,0.,1.), ww=abs(aW), sg=sign(aW), gl=smoothstep(.55,.9,sin(uTime*.37+iA.x*.05+iA.w*9.))*step(f,.6), fz=uTime*6.2*(.8+f*.4)+iA.w*61., sf=sin(fz), cf=cos(fz), am=1.-.85*gl; float a=(sf*.50+.06)*open*am+.07*gl, a2=(sin(fz-1.05)*.70-.05)*open*am+.02, up=max(cf,0.)*am;
-        vec3 n=normal; float li=min(ww,.58), lo=max(ww-.58,0.), x0=position.x*sg; if(ww>.01){ float ca=cos(a),sa=sin(a), ab=a-.35*up+(a2-a)*.75, cb=cos(ab), sb=sin(ab); float y=position.y; float X=li*ca-y*sa, Y=li*sa+y*ca; X+=lo*cb*(1.-.22*up); Y+=lo*sb-lo*lo*.34*cf*am; p=vec3(sg*X,Y,position.z+lo*(.10+.34*up)+ww*.05*up)*iA.w; float an=ww<.58?a:ab; n.xy=vec2(n.x*cos(an)-sg*n.y*sin(an),sg*n.x*sin(an)+n.y*cos(an)); }
-        else p.y-=sf*.028*open*am*iA.w; /* 身子随着一沉一浮 */
-        if(open<.5&&ww>.01){ p.x=sg*.085*iA.w; p.y=(.03+.02*ww)*iA.w; p.z=(position.z*.4+ww*.42)*iA.w; } vT=ww;
+        float open=clamp(f*3.,0.,1.), ww=abs(aW), sg=sign(aW),
+        #ifdef SWALLOW
+        gl=1.-smoothstep(.45,.95,f), fz=uTime*46.+float(gl_InstanceID)*2.1,
         #else
-        float open=clamp(f*3.,0.,1.); float fz=uTime*7.*(.8+f*.4)+iA.x, a=(sin(fz)*.46+.04)*open, a2=(sin(fz-.9)*.62-.06)*open; float ww=abs(aW); p.y+=(sin(a)*min(ww,.6)+sin(a2)*max(ww-.6,0.))*iA.w; p.z+=max(ww-.5,0.)*(.18+.14*cos(fz))*open*iA.w; p.x=mix(sign(aW)*.09*iA.w*step(.01,ww)+position.x*iA.w*(1.-step(.01,ww)),p.x*cos(a),open); if(open<.5&&ww>.01) p.z+=ww*.35*iA.w; vT=0.; vec3 n=vec3(0.,1.,0.);
+        gl=smoothstep(.55,.9,sin(uTime*.37+A.x*.05+A.w*9.))*step(f,.6), fz=uTime*6.2*(.8+f*.4)+A.w*61.,
         #endif
-        vec3 F=normalize(iD.xyz+vec3(0.,0.,1e-4)); vec3 R=normalize(cross(vec3(0.,1.,0.),F)); vec3 U=cross(F,R); vec3 w=iA.xyz+R*p.x+U*p.y-F*p.z; vW=w; vN=R*n.x+U*n.y-F*n.z; vS=.75+.25*cos(a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: COMMON + FADE + `uniform float uE; varying vec3 vW,vC,vN; varying float vS,vQ,vT; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=smoothstep(1.5,4.5,distance(vW,uCamPos))) discard; if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard; 
+         sf=sin(fz), cf=cos(fz), am=1.-.85*gl; float a=(sf*.50+.06)*open*am+.07*gl, a2=(sin(fz-1.05)*.70-.05)*open*am+.02, up=max(cf,0.)*am;
+        vec3 n=normal; float li=min(ww,.58), lo=max(ww-.58,0.), x0=position.x*sg; if(ww>.01){ float ca=cos(a),sa=sin(a), ab=a-.35*up+(a2-a)*.75, cb=cos(ab), sb=sin(ab); float y=position.y; float X=li*ca-y*sa, Y=li*sa+y*ca; X+=lo*cb*(1.-.22*up); Y+=lo*sb-lo*lo*.34*cf*am; p=vec3(sg*X,Y,position.z+lo*(.10+.34*up)+ww*.05*up)*A.w; float an=ww<.58?a:ab; n.xy=vec2(n.x*cos(an)-sg*n.y*sin(an),sg*n.x*sin(an)+n.y*cos(an)); }
+        else p.y-=sf*.028*open*am*A.w; /* 身子随着一沉一浮 */
+        if(open<.5&&ww>.01){ p.x=sg*.085*A.w; p.y=(.03+.02*ww)*A.w; p.z=(position.z*.4+ww*.42)*A.w; } vT=ww;
+        #else
+        float open=clamp(f*3.,0.,1.); float fz=uTime*7.*(.8+f*.4)+A.x, a=(sin(fz)*.46+.04)*open, a2=(sin(fz-.9)*.62-.06)*open; float ww=abs(aW); p.y+=(sin(a)*min(ww,.6)+sin(a2)*max(ww-.6,0.))*A.w; p.z+=max(ww-.5,0.)*(.18+.14*cos(fz))*open*A.w; p.x=mix(sign(aW)*.09*A.w*step(.01,ww)+position.x*A.w*(1.-step(.01,ww)),p.x*cos(a),open); if(open<.5&&ww>.01) p.z+=ww*.35*A.w; vT=0.; vec3 n=vec3(0.,1.,0.);
+        #endif
+        vec3 F=normalize(iD.xyz+vec3(0.,0.,1e-4)); vec3 R=normalize(cross(vec3(0.,1.,0.),F)); vec3 U=cross(F,R); if(roll!=0.){ float cr=cos(roll), sr=sin(roll); vec3 R0=R; R=R0*cr+U*sr; U=U*cr-R0*sr; } vec3 w=A.xyz+R*p.x+U*p.y-F*p.z; vW=w; vN=R*n.x+U*n.y-F*n.z; vS=.75+.25*cos(a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: COMMON + FADE + `uniform float uE; varying vec3 vW,vC,vN; varying float vS,vQ,vT; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=smoothstep(1.5,4.5,distance(vW,uCamPos))) discard; if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard;
         #ifdef FOWL
-        vec3 N=normalize(gl_FrontFacing?vN:-vN); float dl=dot(N,uLightDir), th=smoothstep(.1,.5,vT)*.5*max(-dl,0.); /* 翅膀薄，背着光也透一点 */ vec3 c=vC*(uAmbCol*(.72+.22*N.y)+uLightCol*(.16+.74*max(dl,0.)+th))+vC*uE
+        vec3 N=normalize(vN); bool und=dot(N,uCamPos-vW)<0.; if(und) N=-N; /* 鸟身的坐标是左手系，不能靠正反面来分朝向 */ float dl=dot(N,uLightDir), th=smoothstep(.1,.5,vT)*.5*max(-dl,0.); /* 翅膀薄，背着光也透一点 */ vec3 bc=vC;
+        #ifdef SWALLOW
+        if(und&&vT>.01) bc=mix(vec3(.70,.62,.50),vec3(.16,.15,.15),smoothstep(.25,.75,vT)); /* 翅下内侧米白 */
+        #endif
+        vec3 c=bc*(uAmbCol*(.72+.22*N.y)+uLightCol*(.16+.74*max(dl,0.)+th))+vC*uE
         #else
         vec3 c=vC*(uAmbCol*.8+uLightCol*.7)*vS+vC*uE
         #endif
@@ -156,15 +170,12 @@ export class Birds {
   /** 栖息在水面/滩上 */
   perch(i, x, y, z, yaw = 0) { const b = this.b[i]; b.p.set(x, y, z); b.v.set(Math.sin(yaw), 0, Math.cos(yaw)); b.mode = 'perch'; b.f = 0; }
   takeoff(i, dir, delay = 0) { const b = this.b[i]; b.mode = 'wait'; b.t = delay; b.dir = dir; }
-  /** 绕圈 */
-  circle(i, c, R, h, sp) { const b = this.b[i]; b.mode = 'circle'; b.c = c; b.R = R; b.h = h; b.sp = sp; b.f = 0.5; }
   update(dt, t) { this.b.forEach((b, i) => {
     if (b.mode === 'wait') { b.t -= dt; if (b.t <= 0) { b.mode = 'fly'; b.t = 0; b.v.copy(b.dir).multiplyScalar(0.3); b.v.y = 1; } }
     if (b.mode === 'fly') { b.t += dt; const want = V3().copy(b.dir); want.y = b.t < 3.5 ? 0.62 : 0.1 + 0.08 * Math.sin(b.ph); want.x += 0.35 * Math.sin(t * 0.5 + b.ph); want.normalize(); const sp = lerp(3, 11, clamp(b.t / 3)); b.v.lerp(want.multiplyScalar(sp), 1 - Math.exp(-1.6 * dt)); b.p.addScaledVector(b.v, dt); b.f = lerp(1.2, 0.5, clamp(b.t / 5)); if (b.t > 40) { b.mode = 'off'; b.p.y = -50; } }
-    if (b.mode === 'circle') { const a = b.sp * t + b.ph; const x = b.c.x + Math.cos(a) * b.R, z = b.c.z + Math.sin(a) * b.R, y = b.h + Math.sin(a * 2 + b.ph) * 3; b.v.set(-Math.sin(a) * Math.sign(b.sp), 0, Math.cos(a) * Math.sign(b.sp)); b.p.set(x, y, z); }
     if (b.mode === 'line') { b.p.addScaledVector(b.v, dt); b.f = 0.18; if ((b.life -= dt) < 0) { b.mode = 'off'; b.p.y = -50; } }
     if (b.mode === 'flit') { const k = t * 0.9 + b.ph * 7, x = b.o.x + Math.sin(k * 0.7) * 1.6 + Math.sin(k * 2.3) * 0.5, z = b.o.z + Math.cos(k * 0.6) * 1.6 + Math.cos(k * 1.9) * 0.5, y = b.o.y + Math.sin(k * 1.7) * 0.45 + Math.sin(k * 6) * 0.08; b.v.set(x - b.p.x, 0, z - b.p.z).multiplyScalar(30); b.p.set(x, y, z); b.f = 1.25; }
-    /* 离镜头近了就往旁边和高处让，不贴着脸飞过去；绕过之后慢慢回到原路 */ let ox = 0, oy = 0, oz = 0; if (b.mode !== 'perch' && b.mode !== 'off' && b.s > 0.2) { const e = G.uCamPos.value, dx = b.p.x - e.x, dy = b.p.y - e.y, dz = b.p.z - e.z, d = Math.hypot(dx, dy, dz), w = clamp(1 - d / 11); if (w > 0) { const h = Math.hypot(dx, dz) || 1; ox = dx / h * w * 7; oz = dz / h * w * 7; oy = w * 4; } }
+    /* 离镜头近了就往旁边和高处让，不贴着脸飞过去；绕过之后慢慢回到原路 */ let ox = 0, oy = 0, oz = 0; if (b.mode !== 'perch' && b.mode !== 'off' && b.mode !== 'dash' && b.s > 0.2) { const e = G.uCamPos.value, dx = b.p.x - e.x, dy = b.p.y - e.y, dz = b.p.z - e.z, d = Math.hypot(dx, dy, dz), w = clamp(1 - d / 11); if (w > 0) { const h = Math.hypot(dx, dz) || 1; ox = dx / h * w * 7; oz = dz / h * w * 7; oy = w * 4; } }
     this.A.setXYZW(i, b.p.x + ox, b.p.y + oy, b.p.z + oz, b.s); const L = b.v.length() || 1; this.D.setXYZW(i, b.v.x / L, b.v.y / L, b.v.z / L, b.mode === 'perch' || b.mode === 'wait' || b.mode === 'off' ? 0 : b.f); }); this.A.needsUpdate = this.D.needsUpdate = true; }
 }
 

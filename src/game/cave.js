@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V3, TAU, clamp, lerp, smooth, damp } from '../core/util.js';
+import { V3, TAU, clamp, lerp, smooth, damp, R, rr } from '../core/util.js';
 import { G } from '../core/glsl.js';
 import { FALL, GROT, L } from '../world/river.js';
 import { grotto, S0, WINDOWS } from '../world/grotto.js';
@@ -11,7 +11,7 @@ import { Floats, lotusLampGeo } from '../world/things.js';
  */
 /* 暗处两边的浮灯：[深处, 左右(离水边一点), 大小]；有天光的地方不放，三两盏一处，留着空水 */
 const LAMPS = [[17, -1, 1], [22.5, 1, 0.85], [24, 1, 1.1], [32, -1, 0.95], [79, 1, 1], [85, -1, 0.9], [87.5, -1, 1.12], [99, 1, 1.05], [156, -1, 1.1], [160, 1, 0.9], [167, 1, 1.08], [169.5, 1, 0.82], [176, -1, 1], [190, -1, 0.9], [199, 1, 1.1], [214, -1, 1], [217, 1, 0.85], [334, 1, 1], [346, -1, 1.1], [349, -1, 0.85], [362, 1, 0.95]];
-const LEN = GROT.len, R = Math.random, rr = (a, b) => a + (b - a) * R();
+const LEN = GROT.len;
 export class Cave {
   constructor(g) { this.g = g; this.on = false; this.deep = 0; this.led = false; this.u = -99; this.lat = 0; this.its = []; this.job = null; this.gz = 0; this.lamps = new Floats(LAMPS.length, lotusLampGeo()); g.scene.add(this.lamps.mesh); }
   /** 把浮灯摆回暗处 */

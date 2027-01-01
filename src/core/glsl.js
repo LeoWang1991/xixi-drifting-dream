@@ -22,7 +22,7 @@ export const G = {
   uReflM: { value: new THREE.Matrix4() }, uSnow: { value: 0 }, uFrost: { value: 0 }, uWind: { value: 1 },
   uReflS: { value: 1 }, // 倒影只用画布的几成
   uClip: { value: 0 }, // 0 主画面 1 倒影 2 投影
-  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uBud: { value: new THREE.Vector4(0, -999, 0, 0) }, uGust: { value: new THREE.Vector2(0, 0) }, uAir: { value: new THREE.Vector4(1, 0, 0, 0) }, uAirK: { value: 0.3 }, /* 风：往哪儿吹(x,z)，已经吹过多远(z,w)；多大 */ uSync: { value: 0 }, uBeat: { value: 0 }, uPB: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uRoof: { value: 0 }, uDamp: { value: 0 }, /* 船上与人身上：积了多厚的雪、湿到几分 */ uCloudS: { value: new THREE.Vector3(0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 14, 0) }, uFar: { value: 330 }, uMan: { value: new THREE.Vector4(0, 0, 0, 0) }, uMan2: { value: new THREE.Vector4(0, 0, 0, 1.24) }, uMan3: { value: new THREE.Vector4(0, 0, 0.88, 0) }, uOwn: { value: 1 }, uLate: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
+  uRain: { value: 0 }, uWet: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uBud: { value: new THREE.Vector4(0, -999, 0, 0) }, uAlpen: { value: new THREE.Vector3(200, 0, 0) /* 日照金山：光照到多低、多浓、由红转金几分 */ }, uHush: { value: new THREE.Vector3(0, 0, 0) /* 熄灯的一段：中心 z、半长、几分暗 */ }, uGust: { value: new THREE.Vector2(0, 0) }, uAir: { value: new THREE.Vector4(1, 0, 0, 0) }, uAirK: { value: 0.3 }, /* 风：往哪儿吹(x,z)，已经吹过多远(z,w)；多大 */ uSync: { value: 0 }, uBeat: { value: 0 }, uPB: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uRoof: { value: 0 }, uDamp: { value: 0 }, /* 船上与人身上：积了多厚的雪、湿到几分 */ uCloudS: { value: new THREE.Vector3(0, 0, 0) }, uBeam: { value: new THREE.Vector4(0, 0, 14, 0) }, uFar: { value: 330 }, uMan: { value: new THREE.Vector4(0, 0, 0, 0) }, uMan2: { value: new THREE.Vector4(0, 0, 0, 1.24) }, uMan3: { value: new THREE.Vector4(0, 0, 0.88, 0) }, uOwn: { value: 1 }, uLate: { value: 0 }, uFogC: { value: new THREE.Vector4(0.5, 0, 0.2, 0) }, uCurt: { value: new THREE.Vector3(0, 0, 0.3) }, uDuck: { value: new THREE.Vector4() }, uDuck2: { value: new THREE.Vector4() }, uPan: { value: new THREE.Vector4() }, uPan2: { value: new THREE.Vector4() }, uDraft: { value: 0.05 }, uHull: { value: new THREE.Vector4(1e5, 1e5, 0, 0) }, uShB: { value: new THREE.Vector3(1e5, 1e5, 0) }, uTrk: { value: Array.from({ length: 14 }, () => new THREE.Vector3(1e5, 1e5, -99)) }, /* 船：x,z,航向,1=在水上 */
   tShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShA: { value: 0 }, uShPx: { value: 1 / 2048 },
   uPL: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uPC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) },
@@ -40,9 +40,6 @@ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   vec4 h=texture2D(tNz,(i+.5)/512.); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }
 /* 值与坡度一次取齐：省得为了求起伏再多取几回 */
 vec3 vnd(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f); vec4 h=texture2D(tNz,(i+.5)/512.); float a=mix(h.x,h.y,u.x),b=mix(h.z,h.w,u.x); return vec3(mix(a,b,u.y),d.x*mix(h.y-h.x,h.w-h.z,u.y),d.y*(b-a)); }
-float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<4;i++){ s+=a*vn(p); p=m*p; a*=.5; } return s; }
 `;
 
@@ -51,7 +48,7 @@ precision highp float;
 uniform float uTime,uMidH,uGlow,uFogD,uMistH,uMistA,uSnow,uFrost,uWind,uClip,uRain,uWet,uFlash,uShA,uShPx,uNight,uFar,uOwn,uLate,uSync,uBeat,uRoof,uDamp,uAirK; uniform vec4 uAir,uPB; uniform vec2 uGust; uniform vec3 uCloudS; uniform vec4 uBeam; uniform vec4 uFogC; uniform vec3 uCurt;
 uniform highp sampler2D tShadow; uniform mat4 uShM;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol,uLightDir,uLightCol,uAmbCol,uGndCol,uPulseCol,uInkCol,uCamPos;
-uniform vec4 uBud; uniform float uDraft; uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec3 uTrk[14]; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
+uniform vec4 uBud; uniform vec3 uHush,uAlpen; uniform float uDraft; uniform vec4 uHull,uDuck,uDuck2,uPan,uPan2; uniform vec3 uShB; uniform vec3 uTrk[14]; uniform vec4 uPL[${NL}]; uniform vec3 uPC[${NL}]; uniform vec4 uPulse[4];
 ${NOISE}
 // 水面上的叶与花给船让路：o 为它的位置，r 为半径。船头前两三米开始往两边让，船尾过后慢慢合拢
 /* 船身让开整片叶子（连同起伏的叶边）；正对中线的压到船底下去，转弯时才不会从一侧跳到另一侧。
@@ -176,8 +173,8 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
   else
 #endif
 #if !defined(LEAF)&&!defined(SLIM)
-  if(nr>.01&&uClip<.5){ vec3 an=abs(ln); vec2 tp=an.y>.6?lp.xz:(an.x>an.z?lp.zy:lp.xy); 
-    
+  if(nr>.01&&uClip<.5){ vec3 an=abs(ln); vec2 tp=an.y>.6?lp.xz:(an.x>an.z?lp.zy:lp.xy);
+
 #ifdef ROCK
     vec3 h1=vnd(tp*9.), h2=vec3(.5,-h1.zy*.5); /* 崖面自己有岩层和裂隙，这里少取一次 */
 #else
@@ -187,7 +184,7 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
 #endif
   // 皴法：沿坡面拉伸的噪声 → 墨线
   vec2 sp=vec2(dot(lp,vec3(.8,.0,.6)),lp.y*.35);
-  stroke*=smoothstep(260.,40.,dc)*.8+.2; 
+  stroke*=smoothstep(260.,40.,dc)*.8+.2;
 #if !defined(SLIM)&&!defined(ROCK)
   if(stroke>.02&&uClip<.5){ float st=vn(sp*1.7+vn(sp*.6)*3.); st=smoothstep(.35,.75,st); base*=mix(1.,.62+.5*st,stroke); }
 #endif
@@ -233,7 +230,7 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
 #endif
   vec3 ab=mix(uGndCol,uAmbCol,n.y*.5+.5); ab=mix(ab,vec3(1.04,1.,.93)*dot(ab,vec3(.3,.6,.1))*mix(.9,.55,uSnow),deep); l*=1.-deep*.45*uSnow;
   vec3 c=base*(ab*(1.-.18*uShA*(1.-sh))+uLightCol*l*gCl*(1.+uFlash*3.)+uFlash*vec3(.5,.55,.7));
-  { vec3 V=normalize(uCamPos-wp), Hh=normalize(V+uLightDir); if(nr*gloss>.01&&uClip<.5){ float gl=pow(max(dot(n,Hh),0.),mix(18.,70.,uWet)); float fre=pow(1.-max(dot(n,V),0.),4.); c+=uLightCol*gl*sh*(.03+.32*uWet)*nr*gloss; 
+  { vec3 V=normalize(uCamPos-wp), Hh=normalize(V+uLightDir); if(nr*gloss>.01&&uClip<.5){ float gl=pow(max(dot(n,Hh),0.),mix(18.,70.,uWet)); float fre=pow(1.-max(dot(n,V),0.),4.); c+=uLightCol*gl*sh*(.03+.32*uWet)*nr*gloss;
 #ifdef ROCK
  if(uWet>.05)
 #endif
@@ -289,7 +286,7 @@ export function fadeIn(o, sec = 2.2) {
   const u = o.userData; u.fade = 0; u.fadeV = 1 / sec; if (u.fadeSet) return; u.fadeSet = true; let last = 0;
   o.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, c, g, mat) => { if (u.fade >= 1 || !mat.uniforms?.uOwn) return; const t = G.uTime.value; if (t !== last) { u.fade = Math.min(1, u.fade + Math.min(0.1, Math.max(0, t - last)) * u.fadeV); last = t; } mat.uniforms.uOwn.value = u.fade; mat.uniformsNeedUpdate = true; }; m.onAfterRender = (r, s, c, g, mat) => { if (mat.uniforms?.uOwn && mat.uniforms.uOwn.value !== 1) { mat.uniforms.uOwn.value = 1; mat.uniformsNeedUpdate = true; } }; });
 }
-let _solid, _leaf;
+let _solid;
 const VERT_HEAD = /* glsl */`
 #ifdef USE_INSTANCING
 #define ORG (modelMatrix*instanceMatrix[3]).xz
@@ -377,13 +374,15 @@ export function solidMaterial() {
     #ifdef RIG
     attribute vec3 aB; uniform mat4 uBone[18];
     #endif
+    varying float vGlow;
     #ifdef USE_INSTANCING
-    attribute float iGlow; varying float vGlow;
+    attribute float iGlow;
     #ifdef STEM
     attribute vec4 iLean;
     #endif
     #endif
     void main(){
+      vGlow=1.;
       vec4 p=vec4(position,1.); vec3 n=normal;
       vFx=aFx; vUv=uv; vC=color;
       #ifdef HULL
@@ -431,9 +430,7 @@ export function solidMaterial() {
     }`,
     fragmentShader: COMMON + FADE + /* glsl */`
     varying vec3 vW,vN,vC,vL,vLN; varying vec4 vFx; varying vec2 vUv; varying float vCl;
-    #ifdef USE_INSTANCING
     varying float vGlow;
-    #endif
     void main(){
       if(uClip>1.5){ gl_FragColor=vec4(1.); return; }
       #ifndef HULL
@@ -473,10 +470,7 @@ export function solidMaterial() {
       { float q=vn(vec2(vW.x+vW.y*.6,vW.z-vW.y*.3)*.17)*.5+vn(vec2(vW.x*.5+vW.y,vW.z*.5)*.55)*.32+vn(vW.xz*1.7+vW.y)*.18, hi=smoothstep(.5,.85,vC.g); /* 陡处的岩脊从雪里透出来，雪线参差 */ bc=mix(bc,vec3(.13,.14,.155)*(.7+.9*q),hi*smoothstep(.50,.66,q*.62+(1.-n.y)*.62)*.85); }
       #endif
       vec3 c=inkLightL(bc,n,vW,vL,normalize(vLN),vFx.z,vFx.w);
-      float g=1.;
-      #ifdef USE_INSTANCING
-      g=vGlow;
-      #endif
+      float g=vGlow; /* 单件是 1，成批的各有各的亮度。three 只在顶点着色器里定义 USE_INSTANCING，不能在这里判断 */
       float fl=.88+.12*sin(uTime*3.1+vW.x)+.06*sin(uTime*11.+vW.z);
       #if defined(ROCK)||defined(BUD)
       /* 佛前长明灯：光从莲座下往上淡淡地映，越高越暗；头后龛壁上再有一圈更弱的，衬出轮廓 */
@@ -487,7 +481,7 @@ export function solidMaterial() {
         float br=.95+.05*sin(uTime*1.7+al*.3)*sin(uTime*.9);
         c+=bc*nt*br*(vec3(1.30,.86,.46)*up*df+vec3(.95,.66,.36)*hl*.6); } }
       #endif
-      float ey=vFx.y, bed=0.; if(ey<-9.){ bed=floor(-ey*.1); ey+=bed*10.; } /* 十位是几更熄灯 */ float em=ey<0.?-ey*(.06+.94*uNight)*(bed<.5?1.:1.-.94*smoothstep(bed*.1-.012,bed*.1+.012,uLate)):ey; vec3 e=vC*em*g*fl;
+      float ey=vFx.y, bed=0.; if(ey<-9.){ bed=floor(-ey*.1); ey+=bed*10.; } /* 十位是几更熄灯 */ float em=ey<0.?-ey*(.06+.94*uNight)*(bed<.5?1.:1.-.94*smoothstep(bed*.1-.012,bed*.1+.012,uLate)):ey; if(ey<0.&&uHush.z>0.&&distance(vW.xz,uHull.xy)>5.) em*=1.-uHush.z*smoothstep(uHush.y+22.,uHush.y,abs(vW.z-uHush.x)); vec3 e=vC*em*g*fl;
       c=mix(c,c*.4+e,step(.001,em)*min(1.,em*3.));
       #ifdef ALP
       /* 大雪山：近看有雪有岩，远了只剩雪脊与几笔岩影，山脚仍化进雾里 */
@@ -496,7 +490,18 @@ export function solidMaterial() {
       /* 远山是墨：越远越不见草木石纹，只剩一层比一层浅的淡墨，山脚化进雾里 */
       { float fd=distance(vW,uCamPos), ik=smoothstep(150.,520.,fd), ly=dot(c,vec3(.3,.6,.1)); vec3 pale=mix(uSkyLow,uSkyMid,.55), ink=mix(uInkCol,pale,.34+.44*smoothstep(260.,1000.,fd)); c=mix(c,ink*(.8+.5*ly),ik*.85); c=mix(c,pale,.62*exp(-max(vW.y,0.)/(10.+fd*.035))*smoothstep(110.,360.,fd)); }
       #endif
+      #ifdef FAR
+      /* 日照金山：低低的太阳先够着最高的尖，光界顺着山脊一寸寸往下走；黄昏反过来 */
+      float ak=uAlpen.y*smoothstep(-5.,7.,vW.y-uAlpen.x+5.*n.x), sn0=dot(vC,vec3(.3,.6,.1)); vec3 gold=mix(vec3(1.12,.33,.20),vec3(1.22,.70,.32),uAlpen.z)*(.34+1.0*max(dot(n,vec3(.84,.38,.38)),0.))*(.40+.80*sn0);
+      #ifndef ALP
+      ak*=.62;
+      #endif
+      gold=max(gold,c*vec3(1.05,.82,.62)); c=mix(c,gold,ak*.9);
+      #endif
       vec3 f=applyFog(c,vW);
+      #ifdef FAR
+      f=mix(f,gold,ak*.5);
+      #endif
       f=mix(f,max(f,e*.75),step(.001,em)*g*(1.-smoothstep(uFar*.5,uFar*.8,distance(vW,uCamPos))));
       gl_FragColor=vec4(f,1.);
     }`,

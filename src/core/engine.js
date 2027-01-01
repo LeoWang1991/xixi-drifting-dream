@@ -1,7 +1,6 @@
 import { view } from './view.js';
 import * as THREE from 'three';
 import { G, NOISE } from './glsl.js';
-import { clamp } from './util.js';
 
 const FS = /* glsl */`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 

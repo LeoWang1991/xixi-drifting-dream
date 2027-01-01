@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { V3, C, TAU, clamp, lerp, damp, smooth, angDiff, prim, mat, stick, GeoBuilder } from '../core/util.js';
+import { V3, C, clamp, lerp, damp, smooth, angDiff, prim, mat, stick, GeoBuilder, R, rr } from '../core/util.js';
 import { person } from '../world/critters.js';
 import { beast } from '../world/beasts.js';
 import { cormorantPose } from './beasts.js';
 import { paper } from '../world/shore.js';
 import { cx, hw, height } from '../world/river.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R();
 const box = (b, x, y, z, w, h, d, c) => b.add(prim.box(), mat(x, y, z, 0, 0, 0, w, h, d), C(c), { stroke: 0.7 });
 const O = { stroke: 0.15, snow: 0 };
 let _raft, _pole;
@@ -70,6 +69,6 @@ export class Fisher {
       if (b.t < 0) { b.st = 'back'; q.visible = true; b.up = 0; b.f.visible = R() < 0.65; b.f.scale.setScalar(rr(0.75, 1.15)); b.t = 14; this.splash(q.position, 0.8); } }
     else if (b.st === 'back') { b.up += dt; const e = this.slot(b), dx = e.x - q.position.x, dz = e.z - q.position.z, d = Math.hypot(dx, dz), to = Math.atan2(-dx, -dz), er = angDiff(b.yaw, to); b.yaw += clamp(er * 2.2, -1.8, 1.8) * dt; const v = 0.55 * clamp(b.up - 0.3) * (1 - 0.6 * Math.min(1, Math.abs(er))); q.position.x -= Math.sin(b.yaw) * v * dt; q.position.z -= Math.cos(b.yaw) * v * dt; q.position.y = lerp(-0.6, -0.215, smooth(0, 0.35, b.up)) + 0.012 * Math.sin(t * 3); q.rotation.set(0.35 * smooth(0, 0.3, b.up) * smooth(1.4, 0.6, b.up), b.yaw, 0.05 * Math.sin(b.up * 22) * smooth(1.6, 0.5, b.up)); if (d < 1.05 || b.t < 0) { b.st = 'land'; b.d = 0; b.a = q.position.clone(); b.wantDry = 0.8; b.yaw = to; this.splash(q.position, 0.4); } if ((b.wk = (b.wk || 0) - dt) < 0) { b.wk = 0.8; g.water.drop(q.position.x, q.position.z, 0.22, 0.12); } }
     else if (b.st === 'land') { b.e = this.slot(b); if (fly(b.e.y, 0.26)) { const y = b.yaw - m.rotation.y; m.add(q); b.st = 'sit'; b.r = Math.atan2(Math.sin(y), Math.cos(y)); b.t0 = b.t = rr(9, 15); b.eat = b.t - 1.7; b.wantDry = day ? 1 : 0; } }
-    void TAU;
+
   }
 }

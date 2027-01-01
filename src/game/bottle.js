@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { GeoBuilder, V3, C, mat, prim, stick, clamp } from '../core/util.js';
+import { GeoBuilder, V3, C, mat, prim, stick, clamp, R } from '../core/util.js';
 import { cx, hw, height, terrain } from '../world/river.js';
 import { Floats } from '../world/things.js';
 
 /* 一段水面最多两只、彼此隔开；离这么近开始响，再远这么多才停 */
-const R = Math.random, CAP = 2, GAP = 46, NEAR = 15, FAR = 18.5;
+const CAP = 2, GAP = 46, NEAR = 15, FAR = 18.5;
 /** 半躺在水上的一截竹筒：两道竹节，木塞封口，红绳缠三道、打个活结，绳头拖在水上 */
 function tubeGeo() {
   const b = new GeoBuilder(), T = mat(0, 0.075, 0, 0, 0, -1.47), at = (...v) => T.clone().multiply(mat(...v)), cy = (y, r, h, c, o) => b.add(prim.cyl(20), at(0, y, 0, 0, 0, 0, r, h, r), C(c), { stroke: 0.25, snow: 0.3, ...o });

@@ -1,13 +1,12 @@
 import { STOVE } from '../world/boat.js';
 import { BRIDGE } from '../world/river.js';
-import { V3, clamp, damp, lerp, smooth, TAU, angDiff } from '../core/util.js';
+import { V3, clamp, damp, lerp, smooth, TAU, angDiff, R, rr } from '../core/util.js';
 import * as THREE from 'three';
 import { G, solidMaterial } from '../core/glsl.js';
 import { MOOR, berth, bollard, ropeGeo } from '../world/landings.js';
-import { cx, hw, way, sOf, height, heading, band, L } from '../world/river.js';
+import { way, sOf, height, heading, band, L } from '../world/river.js';
 
 const IN = { cave: true };
-const R = Math.random, rr = (a, b) => a + (b - a) * R();
 /** 船上的片刻：靠岸、煮茶、升到上头看、伴睡，以及久不动时镜头自己的呼吸 */
 export class Moments {
   constructor(g) { this.g = g; this.near = null; this.at = null; this.rainK = 0; this.tea = { st: 0, t: 0, h: 0, cup: 0 }; this.upT = 0; this.rising = false; this.high = false; this.br = 0; this.brT = 0; this.vw = [1, 0, 0]; this.vv = this.vk = 0; this.sl = null; this.evT = 4; }
@@ -91,7 +90,7 @@ export class Moments {
   /** 给镜头的三个数：远近、高低、看向多高。放手之后随景慢慢变，一操作就回来 */
   breath() { const w = this.brT * TAU / 84, q = this.vw, k = this.vk; return [(1 + this.br * (0.1 - 0.16 * Math.cos(w))) * lerp(1, q[0], k), this.br * (0.02 - 0.07 * Math.cos(w)) + q[1] * k, q[2] * k]; }
 }
-void way;
+
 /* 每处放手时的镜头：[从, 到, 渐变, 远近, 高低, 抬眼]。竹廊压低看竹梢，桥洞贴水，空水与星湖退远 */
 const SHOTS = [[414, 450, 30, 1.45, -0.05, 0.4], [505, 610, 26, 1, -0.1, 2.6], [650, 684, 20, 1.05, -0.12, 3.4], [846, 914, 26, 0.84, -0.07, 0.3], [1088, 1126, 30, 1.5, -0.05, 0.4], [1376, 1420, 26, 0.84, -0.15, 1.5], [1514, 1558, 26, 1.4, -0.04, 0.4], [1880, 1980, 40, 1.22, 0.02, 0.4], [2094, 2140, 26, 1.45, -0.04, 0.6], [2180, 2330, 34, 1.75, 0.05, 1.6]];
 const VIEW = s => { const o = [1, 0, 0]; for (const [a, b, f, d, e, l] of SHOTS) { const k = band(s, a, b, f); if (k > 0) { o[0] += (d - 1) * k; o[1] += e * k; o[2] += l * k; } } return o; };

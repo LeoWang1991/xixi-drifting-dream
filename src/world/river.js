@@ -19,7 +19,7 @@ const HILL = ring([[0, 16], [250, 20], [540, 17], [760, 9], [900, 4], [1200, 1.5
 const BANK = ring([[0, 1], [540, 1.2], [860, 0.7], [1180, 0.35], [1330, 0.8], [1440, 0.75], [1600, 1.1], [2200, 0.7]]);
 
 const cxs = s => 26 * Math.sin(3 * TH * s) + 11 * Math.sin(7 * TH * s + 1) + 5 * Math.sin(13 * TH * s + 2);
-const X0 = cxs(0), X1 = 0; void X1;
+const X0 = cxs(0);
 export const cx = z => cxs(-z) - X0, hw = z => HW(sOf(z));
 export const heading = z => Math.atan2(-(cx(z - 2) - cx(z + 2)), 4);
 export const BRIDGE = 1421;

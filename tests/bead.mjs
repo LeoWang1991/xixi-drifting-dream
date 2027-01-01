@@ -1,0 +1,8 @@
+// 雨后荷叶上的水：node tests/bead.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] }), E = new Set();
+await Promise.all([['a', 8], ['b', 20.5]].map(async ([n, h]) => { const p = await br.newPage({ viewport: { width: 1200, height: 750 } }); p.on('pageerror', e => E.add(e.message)); p.on('console', m => m.type() === 'error' && E.add(m.text().slice(0, 500))); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&now=2026-07-14&s=856&h=${h}&w=after`); await p.waitForFunction(() => window.__g?.stream?.map.size > 3, null, { timeout: 30000 }); await p.addStyleTag({ content: '#ui,#boot{display:none}' });
+  const run = (n, sp) => p.evaluate(async ([n, sp]) => { const g = __g; for (let i = 0; i < n; i++) { if (sp != null) g.boat.speed = sp; g.step(1 / 60); if (i % 20 === 0) { g.engine.render(); await new Promise(r => setTimeout(r)); } } g.engine.render(); return [g.life.lotusL.mesh.material.uniforms.uWet.value, Math.round(g.s), g.sparks.length]; }, [n, sp]);
+  const cam = (x, y, z, tx, ty, tz) => p.evaluate(a => { const g = __g, P = g.boat.pos, c = g.cam; c.position.set(P.x + a[0], a[1], P.z + a[2]); c.lookAt(P.x + a[3], a[4], P.z + a[5]); c.updateMatrixWorld(); g.engine.render(); }, [x, y, z, tx, ty, tz]);
+  console.log(n, await run(200, 0.6)); await p.screenshot({ path: `tests/out/bd_${n}0.png` }); await cam(2.2, 3.2, 1.5, 2.6, 0.5, -4); await p.screenshot({ path: `tests/out/bd_${n}1.png` }); let mx = 0; for (let i = 0; i < 12; i++) mx = Math.max(mx, (await run(20, 2.2))[2]); console.log('水点最多', mx); await run(6, 2.2); await cam(3, 2.6, 2.5, 1.2, 0.5, -3); await p.screenshot({ path: `tests/out/bd_${n}2.png` }); }));
+console.log([...E]); await br.close();

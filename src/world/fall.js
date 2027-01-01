@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rng, C, V3, TAU, clamp, lerp, smooth, noise2, fbm, ridge, GeoBuilder, prim, mat } from '../core/util.js';
 import { G, COMMON, solidMaterial } from '../core/glsl.js';
-import { CELL, FALL, OUT, GROT, cx, hw, land as height } from './river.js';
+import { CELL, FALL, OUT, GROT, cx, hw } from './river.js';
 import { wall, rockTone } from './cliffs.js';
 import { Billboards } from './life.js';
 import { tex } from './textures.js';
@@ -74,10 +74,10 @@ export function* waterfall(ch, taken) {
   ch.group.add(_bill.mesh); ch.keep = _bill.mesh; const R = Array.from({ length: 84 }, (_, i) => ({ p: r(), a: r.range(-1, 1), d: r.range(-1, 1), v: r.range(0.7, 1.3), k: i < 40 ? 0 : i < 62 ? 1 : 2, q: r() * TAU }));
   const st = H * 0.46, da = face(0, st - 0.6), db = D - 3.2; ch.tick.push(t => { const cp = G.uCamPos.value, B = _bill; B.begin(); if (Math.abs(cp.z - z0) < 170) for (const o of R) { const u = (t * (o.k === 1 ? 0.75 : o.k ? 0.35 : 0.13) * o.v + o.p) % 1, f = Math.sin(u * Math.PI);
     if (!o.k) { const p = P(o.a * (2.4 + 3.4 * u), db + o.d * 1.6 - u * 3.2, 0.25 + u * 4.2 * o.v), w = 2.2 + u * 4.6; B.put(p.x, p.y, p.z, w, w * 0.85, o.q + u * 0.5, 0.96, 0.98, 1, 0.24 * f); }
-    else if (o.k === 1) { const up = u < 0 ? 0 : 1, lo = o.a > 0.35, p = P(o.a * 2.2 * (0.7 + u * 0.6), (lo ? da - 1.2 : db + 0.4) + o.d * 0.7 - u * 0.9, (lo ? st - 0.3 : 0) + 2.2 * u * (1.25 - u) * o.v); void up; B.put(p.x, p.y, p.z, 0.8 + u, 0.8 + u, o.q, 1, 1, 1, 0.42 * f); }
+    else if (o.k === 1) { const lo = o.a > 0.35, p = P(o.a * 2.2 * (0.7 + u * 0.6), (lo ? da - 1.2 : db + 0.4) + o.d * 0.7 - u * 0.9, (lo ? st - 0.3 : 0) + 2.2 * u * (1.25 - u) * o.v);  B.put(p.x, p.y, p.z, 0.8 + u, 0.8 + u, o.q, 1, 1, 1, 0.42 * f); }
     else { const p = P(o.a * (1.6 + u * 3), db + 0.4 + o.d - u * 5, 0.07), w = 1.2 + u * 1.7; B.put(p.x, p.y + 0.1, p.z, w * 1.5, w * 0.34, 0, 1, 1, 1, 0.42 * f); } } B.end(); });
   ch.fall = P(0, db - 0.6, 0);
   // —— 壁顶斜出的枫与松 ——
   const own2 = o => { ch.veg.push(o); ch.group.add(o); }, T = (kind, L) => own2(plant(kind, L.map(([a, d, q, tz]) => { const p = P(a, face(a, lip(a)) + d, lip(a) - 0.25); return { x: p.x, y: p.y, z: p.z, s: q, rot: r() * TAU, tx: 0, tz: sd * tz, bloom: 0.9 }; })));
-  yield; T('maple', [[-4.6, 1.4, 1.0, 0.22], [5.4, 1.6, 1.12, 0.2], [-10, 2.4, 1.2, 0.1], [12, 2.6, 1.15, 0.1]]); yield; T('pine', [[8.4, 1.0, 0.9, 0.26], [-13.6, 1.6, 1.0, 0.12]]); void height; yield;
+  yield; T('maple', [[-4.6, 1.4, 1.0, 0.22], [5.4, 1.6, 1.12, 0.2], [-10, 2.4, 1.2, 0.1], [12, 2.6, 1.15, 0.1]]); yield; T('pine', [[8.4, 1.0, 0.9, 0.26], [-13.6, 1.6, 1.0, 0.12]]);  yield;
 }

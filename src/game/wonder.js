@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { V3, C, clamp, damp, lerp, smooth, TAU, rng, GeoBuilder, prim, mat } from '../core/util.js';
+import { C, clamp, damp, lerp, smooth, TAU, rng, GeoBuilder, prim, mat, R, rr } from '../core/util.js';
 import { solidMaterial, G } from '../core/glsl.js';
 import { Alp } from '../world/alp.js';
-import { L, sOf, band, cx, hw, land, BRIDGE } from '../world/river.js';
+import { L, cx, hw, land, BRIDGE } from '../world/river.js';
 
-const R = Math.random, rr = (a, b) => a + (b - a) * R();
 /** 河上走着的时候，别处也在发生的事：船上落了什么、远处有谁、这一圈的那一件奇景 */
 /* 夜里在对岸提灯赶路的人：[从, 到, 哪边, 离水多远] */
 const ROAD = [[262, 318, 1, 24], [1146, 1204, -1, 26], [1850, 1900, -1, 25], [2150, 2205, 1, 24]];
