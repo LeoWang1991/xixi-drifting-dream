@@ -305,3 +305,17 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 
 /* 拓印：四个钮排一行；角上的时令让开 */
 #ui:has(.shot.on) :is(.hour,.crew,.hint){opacity:0!important}.narrow .shot .q{flex-wrap:nowrap;gap:2px}.narrow .shot .q .lnk{padding:12px 9px!important;letter-spacing:.06em;white-space:nowrap}.shot>div>small{text-align:center}
+
+/* 俯瞰：右侧一条竖杆调高低，下面一个「回」落下 */
+.ov{position:absolute;right:calc(20px + var(--sr));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;color:#fffaf0;opacity:0;visibility:hidden;transition:opacity .9s;z-index:4}
+.ov.on{opacity:.92;visibility:visible}
+.ov .rd{position:relative;width:44px;height:168px;pointer-events:auto;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.ov .rd::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;margin-left:-1px;border-radius:1px;background:linear-gradient(180deg,transparent,currentColor 12%,currentColor 88%,transparent);opacity:.5}
+.ov .rd i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(18,24,32,.55);border:1.6px solid rgba(255,244,220,.9);box-shadow:var(--sh);transition:transform .2s}
+.ov .rd:hover i,.ov .rd:focus-visible i,.ov .rd:active i{transform:scale(1.16)}
+.ov .ret{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;font:400 24px/1 var(--brush);text-shadow:var(--sh);transition:opacity .4s}
+.ov .ret .en{font-size:11px;letter-spacing:.08em}
+.ov .ret:hover{opacity:.75}
+.light .ov{color:#23262d;--sh:0 0 12px rgba(255,255,255,.95)}
+.light .ov .rd i{background:rgba(255,255,255,.65);border-color:rgba(30,34,42,.75)}
+@media (max-height:480px){.ov .rd{height:120px}}

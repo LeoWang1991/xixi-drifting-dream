@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, V3, C, TAU, rng, smooth } from '../core/util.js';
 import { solidMaterial, G, COMMON } from '../core/glsl.js';
-import { Z0, WOODS, box, sub, post, facade, hip, gable, bench, fringe, lantern, dougong } from './timber.js';
+import { Z0, WOODS, box, sub, post, facade, hip, gable, bench, fringe, lantern, dougong, rail } from './timber.js';
 
 const tile = '#2e343e', wall = '#cfc8b8', stone = '#6a6c70';
 
@@ -56,7 +56,38 @@ export function hall(b, x, z, w, d, h, { two = false, rh = 3, base = 1, y = 0, W
   ring(w, d, y0, h, bays, sd, 0.19, br); if (bw > 2) for (let i = 0; i < bays; i++) fringe(sub(b, x - w / 2 + (i + 0.5) * bw, 0, z + d / 2), bw - 0.42, y0 + h - 0.6, W, 0.38); /* 匾 */ box(q, 0, y0 + h - 0.7, d / 2 + 0.32, 1.9, 0.72, 0.08, '#33201a', Z0, 0.2); for (const s of [-1, 1]) { box(q, 0, y0 + h - 0.7 + s * 0.36, d / 2 + 0.35 + s * 0.07, 2.0, 0.07, 0.1, '#b08a44', Z0, 0.2); box(q, s * 0.98, y0 + h - 0.7, d / 2 + 0.35, 0.07, 0.74, 0.1, '#b08a44', Z0, 0.2); }
   let yy = y0 + h + 0.36 * br; if (two) { roof(b, { w: w + 5.0, d: d + 5.0, h: 2.3, y: yy, x, z, curl: 1.2, color: T, rd: 0.35 }); const w2 = w * 0.78, d2 = d * 0.74, y2 = yy + 0.9, h2 = 2.1; for (const [ry, L, ox, oz, n] of [[0, w2, 0, d2 / 2, bays], [Math.PI, w2, 0, -d2 / 2, bays], [Math.PI / 2, d2, w2 / 2, 0, sd], [-Math.PI / 2, d2, -w2 / 2, 0, sd]]) facade(sub(b, x + ox, 0, z + oz, ry), { w: L, H: h2, y: y2, bays: Array(n).fill('win'), ...o, lat: 3, lite: true, ends: !!oz }); ring(w2, d2, y2, h2, bays, sd, 0, br * 0.9); yy = y2 + h2 + 0.34 * br; (xs ? xieshan : roof)(b, { w: w2 + 4.8, d: d2 + 4.8, h: rh, y: yy, x, z, curl: 1.4, color: T, rd: 0.42 }); } else (xs ? xieshan : roof)(b, { w: w + 4.2, d: d + 4.2, h: rh, y: yy, x, z, curl: 1.1, color: T, rd: 0.36 });
 }
-/** 钟楼：钟与撞木独立可动 */
+/** 钟楼：重檐方楼，上层敞廊挂铜钟。钟与撞木独立可动（g.userData.bell / striker 为各自摆动的枢轴） */
+export function belfry() {
+  const b = new GeoBuilder(), W = WOODS[0], q = sub(b);
+  box(q, 0, 0.35, 0, 7.2, 0.7, 7.2, '#8d8a82', { stroke: 0.8, snow: 1 }); box(q, 0, 0.73, 0, 7.5, 0.1, 7.5, '#a6a298', { stroke: 0.7, snow: 1 });
+  for (let i = 0; i < 3; i++) box(q, 0, 0.6 - i * 0.2, 3.95 + i * 0.32, 2.4, 0.2, 0.36, '#a6a298', { stroke: 0.7, snow: 1 });
+  for (let k = 0; k < 4; k++) {
+    const s = sub(q, 0, 0, 0, k * Math.PI / 2);
+    for (const u of [-2.5, 2.5]) post(s, u, 0.78, 2.5, 3.2, 0.18, W.col); post(s, 0, 0.78, 2.5, 3.2, 0.16, W.col);
+    box(s, 0, 3.85, 2.5, 5.3, 0.26, 0.2, W.beam, Z0); box(s, 0, 3.36, 2.5, 5.1, 0.12, 0.12, W.beam, Z0);
+    fringe(s, 4.7, 3.3, W, 0.3); for (const u of [-2, -1, 0, 1, 2]) dougong(s, u, 3.98, 2.56, 0.68, W.col);
+    if (k) rail(s, -2.4, 2.4, 0.78, 2.5, W, 0.85, 1); else { rail(s, -2.4, -1.1, 0.78, 2.5, W, 0.85, 1); rail(s, 1.1, 2.4, 0.78, 2.5, W, 0.85, 1); }
+    /* 上层平座与敞廊 */ box(s, 0, 4.68, 1.9, 5.2, 0.2, 1.5, W.board, Z0); rail(s, -1.95, 1.95, 4.8, 1.98, W, 0.8, 1);
+    for (const u of [-2.0, 2.0]) post(s, u, 4.8, 1.98, 2.55, 0.15, W.col); post(s, 0, 4.8, 1.98, 2.55, 0.13, W.col);
+    box(s, 0, 7.22, 1.98, 4.3, 0.24, 0.18, W.beam, Z0); for (const u of [-1.4, 0, 1.4]) dougong(s, u, 7.34, 2.04, 0.6, W.col);
+  }
+  box(q, 0, 4.7, 0, 4.4, 0.14, 4.4, W.board, { stroke: 0.5, snow: 0 }); box(q, 0, 7.3, 0, 4.2, 0.24, 0.24, W.beam, Z0);
+  roof(b, { w: 8.6, d: 8.6, h: 1.7, y: 4.32, curl: 0.95, n: 4, rd: 0.38, color: tile, ceil: 0.62 });
+  roof(b, { w: 7.0, d: 7.0, h: 2.8, y: 7.62, curl: 1.15, n: 4, rd: 0, color: tile });
+  b.add(new THREE.LatheGeometry([[0.3, 0], [0.34, 0.1], [0.2, 0.2], [0.27, 0.34], [0.3, 0.48], [0.16, 0.68], [0.05, 0.95], [0, 1.02]].map(p => new THREE.Vector2(...p)), 14), mat(0, 10.36, 0), C('#8a6f48'), { stroke: 0.4 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) lantern(b, sx * 3.25, 4.28, sz * 3.25, 1.0, 1.5, '#ff9a48');
+  const g = new THREE.Group(); g.add(mesh(b));
+  /* 大铜钟：局部原点放在悬挂点，便于绕顶部摆动 */ const bb = new GeoBuilder();
+  bb.add(new THREE.LatheGeometry([[0.88, 0], [0.94, 0.07], [0.92, 0.18], [0.86, 0.5], [0.82, 1.1], [0.78, 1.6], [0.68, 1.95], [0.46, 2.12], [0.18, 2.18], [0, 2.2]].map(p => new THREE.Vector2(...p)), 28), mat(0, 0, 0), C('#6f6a46'), { stroke: 0.35, snow: 0 });
+  bb.add(new THREE.TorusGeometry(0.14, 0.04, 6, 12), mat(0, 2.26, 0, 0, Math.PI / 2, 0), C('#5c583c'), { stroke: 0.3, snow: 0 });
+  const bell = new THREE.Group(); bell.name = 'bell'; bell.position.set(0, 7.3, 0); const bm = mesh(bb); bm.position.y = -2.28; bell.add(bm); g.add(bell);
+  /* 撞木：横木悬在钟侧，由两根绳索吊着 */ const sb = new GeoBuilder();
+  sb.add(prim.cyl(10), mat(0, -1.5, 0, 0, 0, Math.PI / 2, 0.15, 2.6, 0.15), C('#6e4a2e'), { stroke: 0.5, snow: 0 });
+  for (const u of [-0.85, 0.85]) { stick(sb, V3(u, 0, 0), V3(u, -1.5, 0), 0.018, 0.018, C('#b8a070'), { n: 4, ...Z0 }); }
+  const striker = new THREE.Group(); striker.name = 'striker'; striker.position.set(0, 7.25, 1.55); striker.add(mesh(sb)); g.add(striker);
+  g.userData.bell = bell; g.userData.striker = striker; return g;
+}
+
 /** 水乡小屋 */
 export function house(seed = 1) {
   const r = rng(seed), b = new GeoBuilder(); const w = r.range(5, 8), d = r.range(4, 5.5), h = r.range(2.8, 4.6); b.add(prim.box(), mat(0, h / 2 - 0.6, 0, 0, 0, 0, w, h + 1.2, d), C(wall).multiplyScalar(r.range(0.72, 0.95)), { stroke: 0.55 });

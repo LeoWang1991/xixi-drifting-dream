@@ -190,6 +190,7 @@ export class Game {
     const S = this.camS, t = this.time, c = this.camTarget(dt); S.fp ??= c.p.clone(); S.fl ??= c.l.clone(); if (this._snap !== S.fp) { this._snap = S.fp; S.fl.copy(c.l); } S.fp.lerp(c.p, 1 - Math.exp(-3.2 * dt)); if (this.boat.lift > 0.5) S.fp.y = c.p.y; S.fl.lerp(c.l, 1 - Math.exp(-3.5 * dt)); S.fl.y = c.l.y;
     const want = S.shot ? 1 : 0; S.w = S.shotK ? damp(S.w, want, S.shotK, dt) : want; let p = S.fp.clone(), l = S.fl.clone(), fov = c.fov; const s = S.shot || S.lastShot; if (s && S.w > 0.001) { const q = typeof s === 'function' ? s(t, dt) : s; p.lerp(q.p, S.w); l.lerp(q.l, S.w); fov = lerp(fov, q.fov || fov, S.w); if (S.shot) S.lastShot = S.shot; }
     const TT = this.lake?.terrain || terrain; if (!this.cave.cam(p, l)) p.y = Math.max(p.y, Math.min(TT.height(p.x, p.z), 14) + 1.4);
+    { /* 俯瞰时雾随高度变薄、看得更远，不然拉高了只剩一片白 */ const s = S.shot || S.lastShot; if (s && s.ov && S.w > 0.001) { const k = S.w, H = Math.max(40, p.y); G.uFogD.value *= lerp(1, clamp(6 / H, 0.026, 1), k); G.uMistA.value *= lerp(1, 0.1, k); G.uFar.value = Math.max(G.uFar.value, lerp(this.engine.farBase || 318, 1500, k)); } }
     p.x += Math.sin(t * 0.31) * 0.09; p.y += Math.sin(t * 0.43) * 0.07; this.cam.position.copy(p); this.cam.up.set(0, 1, 0); this.cam.lookAt(l); if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
   shot(s, k = 0.8) { this.camS.shotK = k; this.camS.shot = s; if (!s) this.camS.shotK = k; }
