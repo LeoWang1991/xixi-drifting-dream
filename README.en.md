@@ -109,6 +109,7 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 | ![Caravan](docs/desert.jpg)<br>A caravan on the ridge | ![Poplar oasis](docs/oasis.jpg)<br>Desert poplars at sunset, the snow mountain and the weir ahead |
 |---|---|
+| ![Cliff hall](docs/cliff-hall.jpg)<br>A four-storey timber hall set into the cliff: open galleries, bracket sets, small bells at the eaves | ![Places](docs/ui-places.jpg)<br>Places: fourteen stops in the order the river meets them |
 
 **The great snow mountain**: past the desert, a dozen hot springs spill down the foot of the mountain from pool to pool, steaming. Sloping wooden walkways lead up to the bridge towers, and the bamboo rope bridge sways a little in the wind.
 

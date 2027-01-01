@@ -73,14 +73,14 @@ export class Game {
 
   // ————— 起航与跳转 —————
   /** 把舟放到河上某处，眼前的景一次造好 */
-  place(s) {
-    if (this.mode !== 'title') this.engine.post.uWash.value = 0; const b = this.boat, z = -s; this.cave.reset(); this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12)); this.lane = 0; this.stream.fill(z); this.mo.reset(); this.life.reset(); this.far.reset(); this.wild.reset(); this.bot.reset(); this.let.reset(); this.co.reset(); this.yr.ps = null; this.env.natural(s); this.env.at(s); this.env.apply();
+  place(s, turn = 0) {
+    if (this.mode !== 'title') this.engine.post.uWash.value = 0; const b = this.boat, z = -s; this.cave.reset(); this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12) + turn); this.lane = 0; this.stream.fill(z); this.mo.reset(); this.life.reset(); this.far.reset(); this.wild.reset(); this.bot.reset(); this.let.reset(); this.co.reset(); this.yr.ps = null; this.env.natural(s); this.env.at(s); this.env.apply();
     const S = this.camS; S.yaw = b.yaw; S.ox = S.oy = 0; this.input.orbX = this.input.orbY = 0; S.shot = null; S.w = 0; b.update(0.001, this.time, { steer: null, thr: 0 }); this.snapCam(); this.water.clear(this.engine); this.water.update(0, b.pos.x, z); this.engine.precompile(this.scene); this.engine.rest(4000);
   }
   /** 平日里河一直连着，不会切换；只有自己在“游”里点了别处，才会隔着一层雾过去 */
-  async go(s, { instant = false } = {}) {
+  async go(s, { instant = false, turn = 0 } = {}) {
     s = +s || 0; this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hideTitle(); this.mode = 'load';
-    try { VC(v, '#c9cfd2'); if (!instant) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); v.uVeil.value = 1; await this.wait(0.05); this.place(s); await this.wait(0.05); this.play(); await this.tween(2.8, k => v.uVeil.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
+    try { VC(v, '#c9cfd2'); if (!instant) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); v.uVeil.value = 1; await this.wait(0.05); this.place(s, turn); await this.wait(0.05); this.play(); await this.tween(2.8, k => v.uVeil.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
   }
   play() { this.mode = 'play'; this.hold = false; this.away = 9; this.ui.hud(true); this.input.taps.length = 0; }
   /** 题名就写在晨雾里的河上；入梦，舟便从这里动身 */

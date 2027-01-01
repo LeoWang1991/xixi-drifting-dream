@@ -53,14 +53,14 @@ ${NOISE}
 // 水面上的叶与花给船让路：o 为它的位置，r 为半径。船头前两三米开始往两边让，船尾过后慢慢合拢
 /* 船身让开整片叶子（连同起伏的叶边）；正对中线的压到船底下去，转弯时才不会从一侧跳到另一侧。
    船尾过去以后沿着真正走过的路（uTrk：x,z,何时）慢慢回来，快慢各不相同 */
-struct Hull { vec2 pu; float sk; float age; float lx; vec2 rt; vec2 fw; float lz; };
+struct Hull { vec2 pu; float sk; float age; float lx; vec2 rt; vec2 fw; float lz; float e; };
 Hull hullAt(vec2 o,float r){
-  vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); Hull H=Hull(vec2(0.),0.,99.,99.,vec2(-fw.y,fw.x),fw,dot(d,fw)); if(r<0.||uHull.w<.5||dot(d,d)>2300.) return H; /* r<0：盆里的，不归河管 */
+  vec2 d=o-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); Hull H=Hull(vec2(0.),0.,99.,99.,vec2(-fw.y,fw.x),fw,dot(d,fw),0.); if(r<0.||uHull.w<.5||dot(d,d)>2300.) return H; /* r<0：盆里的，不归河管 */
   H.lx=dot(d,H.rt); float e=0.;
   if(H.lz>-3.4){ H.age=0.; e=smoothstep(5.2+r*1.1,3.2+r*.6,H.lz); }
   else { float best=36.; for(int i=0;i<13;i++){ vec2 a=uTrk[i].xy, ab=uTrk[i+1].xy-a; float L2=dot(ab,ab); if(L2<.01) continue; float t=clamp(dot(o-a,ab)/L2,0.,1.); vec2 q=o-a-ab*t; float dd=dot(q,q); if(dd<best){ best=dd; vec2 f=-ab/sqrt(L2); H.fw=f; H.rt=vec2(-f.y,f.x); H.lx=dot(q,H.rt); H.age=uTime-mix(uTrk[i].z,uTrk[i+1].z,t); } }
     if(best>=36.) return H; float T=4.6+3.4*fract(sin(dot(o,vec2(12.9,78.2)))*437.5), k=clamp((H.age-.25)/T,0.,1.); e=1.-k*k*(3.-2.*k); }
-  float c=clamp(H.lx/.3,-1.,1.); H.pu=H.rt*c*max((1.24+r*1.1)*e-abs(H.lx),0.); H.sk=(1.-c*c)*e; return H; }
+  float c=clamp(H.lx/.3,-1.,1.); H.pu=H.rt*c*max((1.24+r*1.1)*e-abs(H.lx),0.); H.sk=(1.-c*c)*e; H.e=e; return H; }
 // 荷的杆：根在泥里不动，风和船推着上头走。L=(晃动x,z, 离船多近要让, 高)
 vec2 leanOf(vec2 o,vec4 L,Hull H){ if(L.z<0.) o=vec2(L.z*3.,0.); /* 盆栽跟着船走，摇摆的节拍不能跟着位置变 */ float h=L.w, ph=o.x*1.7+o.y*2.3; float r1=fract(ph*.3713), r2=fract(ph*.7317), om=.55+.45*r1-.06*h; /* 各朵各的快慢和幅度：高的慢而开，矮的短而轻 */ vec2 g=vec2(sin(uTime*om+ph)+.35*sin(uTime*om*1.7+ph*2.),.7*sin(uTime*om*.83+ph*1.3))*.042*(.35+.9*uAirK)*(.35+h*.6)*(.55+.9*r2); g+=L.xy*(.3+.25*h)+uAir.xy*(uAirK*(.05+.10*h)*(.6+.8*r1)+.10*h*exp(-pow((o.y-uGust.x+o.x*.25)/16.,2.))*uGust.y);
   if(H.age>30.) return g; float near=smoothstep(3.4,.6,abs(H.lx)), fr=fract(ph*.37); /* 立起来以后再悠悠晃两三下 */ float w=smoothstep(1.2,4.2,H.age)*exp(-max(H.age-4.,0.)*.26)*near, a=H.age*(1.15+.45*fr)+ph;
