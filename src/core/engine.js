@@ -21,7 +21,7 @@ export class Engine {
     this.mobile = touch;
     this.quality = 1; this.lv = 0; this.ups = 0; this.vain = 0; this.n0 = 0;
     this.tier = 0; this.shadowEvery = touch ? 3 : 2; this.shN = 0; this.hideInShadow = []; this.shC = new THREE.Vector3(); this.wantShadow = 1;
-    const sz = touch ? 1024 : 2048; const srt = this.shRT = new THREE.WebGLRenderTarget(sz, sz, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); srt.depthTexture = new THREE.DepthTexture(sz, sz, THREE.UnsignedIntType); srt.depthTexture.minFilter = srt.depthTexture.magFilter = THREE.NearestFilter; this.shCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420); G.uShPx.value = 1 / sz;
+    const sz = touch ? 1024 : 2048; const srt = this.shRT = new THREE.WebGLRenderTarget(sz, sz, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); srt.depthTexture = new THREE.DepthTexture(sz, sz, THREE.UnsignedIntType); srt.depthTexture.minFilter = srt.depthTexture.magFilter = THREE.NearestFilter; this.shCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420); this.shCam.layers.enable(4); G.uShPx.value = 1 / sz;
     this.blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.blank.needsUpdate = true; G.tShadow.value = this.blank;
     this.reflScale = touch ? 0.4 : 0.5;
         this.reflMat = new THREE.Matrix4();
@@ -36,7 +36,7 @@ export class Engine {
       uRes: { value: new THREE.Vector2() }, uTime: G.uTime, uAspect: { value: 1 },
       uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uKeepA: { value: new THREE.Vector3(1, 0, 0) }, uKeepB: { value: new THREE.Vector3(1, 0, 0) }, uMute: { value: 1 },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
-      uVeil: { value: 1 }, uWash: { value: 0 }, uPaperC: { value: new THREE.Color().setRGB(0.885, 0.835, 0.735) }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
+      uVeil: { value: 1 }, uWash: { value: 0 }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
       uCam: { value: new THREE.Vector4() }, uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
     };
     this.mDown = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, vertexShader: FS,
@@ -49,7 +49,7 @@ export class Engine {
       void main(){ vec3 c=s(0.,0.)*4.+2.*(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.); gl_FragColor=vec4(c/16.*w,1.); }` });
     this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
       precision highp float; varying vec2 vUv;
-      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform float uMute; uniform vec3 uKeepA,uKeepB; uniform float uWash; uniform vec3 uPaperC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
+      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform float uMute; uniform vec3 uKeepA,uKeepB; uniform float uWash; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
       uniform vec4 uCam; uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
       ${NOISE}
       float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
@@ -83,11 +83,18 @@ export class Engine {
         c+=(gr-.5)*.018;
         float v=dot(q,q); c*=1.-uVig*smoothstep(.16,1.25,v);
         c+=uBreath*.05*exp(-v*3.)*vec3(1.,.95,.85);
-        // 一张宣纸：远山先晕出来，再是水与船，最后才上颜色。uWash=1 是白纸
+        // 开场与收船：uWash=1 是一片夜色，0 是眼前的河
         #ifdef WASH
-        if(uWash>.001){ float d=lin(uv), P=1.-uWash, fb=fbm(uv*vec2(uAspect,1.)*3.)*.7+fbm(uv*vec2(uAspect,1.)*13.)*.3, sk=smoothstep(230.,300.,d), nr=smoothstep(90.,8.,d);
-          float a=smoothstep(0.,.22,P*2.3-.02-nr*.5-fb*.5-sk*.1), hue=smoothstep(0.,.34,P*2.1-1.2-fb*.5-nr*.06); float lu=dot(c,vec3(.3,.59,.11));
-          vec3 pc=uPaperC*(.97+.05*fbm(uv*uRes*.02)); vec3 ink=pc*mix(mix(.13,1.02,smoothstep(.03,.56,lu)),mix(.86,1.,lu),sk); float rim=a*(1.-a)*4.*(1.-sk); c=mix(pc,mix(ink,c,hue),a); c*=1.-.16*rim*(1.-hue); }
+        if(uWash>.001){ float P=1.-uWash; vec2 p=uv*vec2(uAspect,1.);
+          // 与加载画面同一片深蓝夜色，接得上，看不出换过
+          float d0=length((vUv-vec2(.5,.58))/vec2(.9,.75)); vec3 pc=mix(mix(vec3(.094,.129,.192),vec3(.059,.078,.122),smoothstep(0.,.55,d0)),vec3(.043,.055,.082),smoothstep(.55,1.,d0));
+          // 墨在夜色里洇开：先从船边，再到两岸、远山。洇到哪里，哪里就透出河来
+          vec2 w=p+.055*vec2(fbm(p*4.+1.7)-.5,fbm(p*4.+9.2)-.5)*2.; float fing=fbm(p*6.)*.24+fbm(p*23.+3.)*.09;
+          float A=min(min(.02+length(w-vec2(.5*uAspect,.44))*.86,.20+length(w-vec2(.17*uAspect,.60))*1.05),min(min(.28+length(w-vec2(.84*uAspect,.66))*1.05,.40+length(w-vec2(.70*uAspect,.20))*1.1),.46+length(w-vec2(.26*uAspect,.17))*1.1))+fing-.16;
+          float age=P*2.35-A, a=smoothstep(-.04,.46,age), lu=dot(c,vec3(.3,.59,.11));
+          // 先是月下的样子，只有深浅没有颜色；随后青绿慢慢回来
+          vec3 pic=mix(vec3(.040,.060,.100),vec3(.47,.60,.68),smoothstep(.04,.95,lu)); float rim=exp(-pow((age-.03)*13.,2.))*smoothstep(0.,.08,P);
+          vec3 q=mix(pc,pic,a)+vec3(.50,.60,.70)*rim*.075; float hue=max(smoothstep(.42,1.25,age+(fing-.16)*.6),smoothstep(.84,1.,P)); c=mix(q,c,hue*hue*(3.-2.*hue)); }
         #endif
         // 墨晕转场
         if(uVeil>.001){
@@ -150,7 +157,7 @@ export class Engine {
     { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); G.uFwd = f.z; const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
     { /* 由屏幕位置和深度直接得出那一点有多高 */ const M = cam.matrixWorld.elements, pr = cam.projectionMatrix.elements; this.post.uCam.value.set(M[1] / pr[0], M[5] / pr[5], -M[9] + M[1] * pr[8] / pr[0] + M[5] * pr[9] / pr[5], M[13]); }
     // —— 倒影 ——
-    if (doRefl) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3);
+    if (doRefl) { const m = this.mirror; m.copy(cam, false); m.layers.mask = cam.layers.mask; m.layers.disable(3); m.layers.enable(4);
     const R = new THREE.Matrix4().makeScale(1, -1, 1);
     m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
     m.matrixWorld.copy(R).multiply(cam.matrixWorld);

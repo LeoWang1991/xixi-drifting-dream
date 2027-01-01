@@ -84,7 +84,7 @@ export class Game {
   /** 题名就写在晨雾里的河上；入梦，舟便从这里动身 */
   async title() {
     this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hud(false);
-    try { if (v.uVeil.value < 1 && v.uWash.value < 0.99) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); this.mode = 'title'; this.alm.look(); v.uWash.value = 1; this.place(this.alm.start()); this.hold = true; await this.wait(0.1); v.uVeil.value = 0; /* 先是一张纸：墨晕成远山，再有水和船，颜色最后才来 */ this.wait(1.7).then(() => ui.showTitle()).catch(() => {}); await this.tween(4.6, k => v.uWash.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
+    try { if (v.uVeil.value < 1 && v.uWash.value < 0.99) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); this.mode = 'title'; this.alm.look(); v.uWash.value = 1; this.place(this.alm.start()); this.hold = true; await this.wait(0.1); v.uVeil.value = 0; /* 先是一片夜色：河从里头透出来，颜色最后才到 */ this.wait(3.6).then(() => ui.showTitle()).catch(() => {}); await this.tween(6.2, k => v.uWash.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
   }
   begin() { this.ui.hideTitle(); this.play(); }
   /** 收船：船漂进雾里，颜色褪回墨，墨褪回纸，只剩一声琴 */

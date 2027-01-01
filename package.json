@@ -1,6 +1,6 @@
 {
   "name": "manchuan-qingmeng",
-  "version": "5.14.1",
+  "version": "5.15.0",
   "private": true,
   "license": "CC-BY-NC-4.0",
   "author": "caozenx",
@@ -10,7 +10,7 @@
     "fonts": "node scripts/subset-fonts.mjs",
     "dev": "vite --host",
     "build": "vite build",
-    "build:web": "vite build --mode web",
+    "build:web": "vite build --mode web && node site/build.mjs",
     "deploy": "bash scripts/deploy.sh",
     "preview": "vite preview --host --port 4173",
     "start": "npm run build && npm run preview"

@@ -233,7 +233,11 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
 #endif
   vec3 ab=mix(uGndCol,uAmbCol,n.y*.5+.5); ab=mix(ab,vec3(1.04,1.,.93)*dot(ab,vec3(.3,.6,.1))*mix(.9,.55,uSnow),deep); l*=1.-deep*.45*uSnow;
   vec3 c=base*(ab*(1.-.18*uShA*(1.-sh))+uLightCol*l*gCl*(1.+uFlash*3.)+uFlash*vec3(.5,.55,.7));
-  { vec3 V=normalize(uCamPos-wp), Hh=normalize(V+uLightDir); if(nr*gloss>.01&&uClip<.5){ float gl=pow(max(dot(n,Hh),0.),mix(18.,70.,uWet)); float fre=pow(1.-max(dot(n,V),0.),4.); c+=uLightCol*gl*sh*(.03+.32*uWet)*nr*gloss; c+=skyBase(reflect(-V,n))*fre*(.03+.24*uWet)*max(n.y,.15)*nr*gloss; } }
+  { vec3 V=normalize(uCamPos-wp), Hh=normalize(V+uLightDir); if(nr*gloss>.01&&uClip<.5){ float gl=pow(max(dot(n,Hh),0.),mix(18.,70.,uWet)); float fre=pow(1.-max(dot(n,V),0.),4.); c+=uLightCol*gl*sh*(.03+.32*uWet)*nr*gloss; 
+#ifdef ROCK
+ if(uWet>.05)
+#endif
+ c+=skyBase(reflect(-V,n))*fre*(.03+.24*uWet)*max(n.y,.15)*nr*gloss; } }
 #ifdef HULL
   if(wt>.02&&uClip<.5){ vec3 V=normalize(uCamPos-wp); /* 水顺着往下淌，一道亮一道暗 */ float rn=smoothstep(.1,.95,vn(vec2(lp.z*11.+lp.x*5.,lp.y*2.6+uTime*.9*step(.02,uRain)))); vec3 wn=normalize(n+ln*.8); float fre=.045+.55*pow(1.-max(dot(wn,V),0.),4.); float k=wt*(.5+.4*rn);
 #ifdef CREW
@@ -300,9 +304,11 @@ float gustAt(vec3 w,float d){ float g=(w.z-uGust.x+w.x*.25)/d; return exp(-g*g)*
    节拍只认时间和位置，不认风向——风向一转，乘上几千米的坐标，满世界都会抖 */
 vec3 swayF(vec3 w,float s,float ph,vec2 o){
   #ifdef SPAN
+  {
   /* 索桥：整座桥一道长长的缓波，只看沿桥走到哪里，同一块板处处一样，所以不扭；风来时整体往一边让一点 */
   float q=min(s/3.4,1.); q=q*q*(3.-2.*q); float T=uTime, gz0=(w.z-uGust.x+w.x*.25)/16., g0=exp(-gz0*gz0)*uGust.y, k=.35+.9*uAirK;
   w.y+=q*k*(.085*sin(T*1.02-w.x*.15)+.035*sin(T*1.63+w.x*.24)); w.z+=q*(uAir.y*(.16*uAirK+.20*g0)+.07*k*sin(T*.58)); return w;
+    }
   #endif
   if(s<=0.) return w;
   float T=uTime, K=uAirK, P=dot(o,vec2(.731,.517)), om=.82+.30*fract(P*.318); vec2 A=uAir.xy, B=vec2(-A.y,A.x);
@@ -452,14 +458,14 @@ export function solidMaterial() {
       #endif
       #ifdef ROCK
       if(uClip<.5){ // 红砂岩：水平的岩层、竖向的裂隙、雨水冲出的深痕、石缝里的青苔
-        float a=vW.z*.92+vW.x*.4, y=vW.y, k=smoothstep(.3,.75,vFx.z), nr=smoothstep(120.,30.,distance(vW,uCamPos)); float w1=vn(vec2(a,y)*.8), g1=vn(vec2(a*1.3,y)*9.);
+        float a=vW.z*.92+vW.x*.4, y=vW.y, k=smoothstep(.3,.75,vFx.z), nr=smoothstep(120.,30.,distance(vW,uCamPos)); float w1=vn(vec2(a,y)*.8), g1=nr>.01?vn(vec2(a*1.3,y)*9.):.5;
         float b1=vn(vec2(a*.05+w1*.22,y*2.3+w1*.5)), b2=vn(vec2(a*.35+3.,y*8.5+w1*1.2)), st=vn(vec2(a*1.5+w1*.35,y*.07+5.)), s2=vn(vec2(a*4.6,y*.16));
         bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k)*mix(1.,.80+.40*g1,k*nr);
-        bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.5,.8,vn(vec2(a*.11+8.,y*.3))));                 // 有的层偏黄
+        bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.1,.9,sin(a*.23+1.)*sin(y*.55+a*.07)+.35*(w1-.5)));                 // 有的层偏黄
         bc=mix(bc,bc*vec3(.40,.39,.40),k*.8*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
         /* 裂隙顺着节理：竖的一道道错落，横的沿岩层，都断断续续、中间宽两头尖 */
-        float ju=a*.40+(w1-.5)*.16+(g1-.5)*.035, ji=floor(ju), jd=abs(ju-ji-.5-(fract(sin(ji*12.99)*43758.5)-.5)*.6)/.40, jm=smoothstep(.50,.82,vn(vec2(ji*3.7+1.,y*.30+ji)));
-        float hu=y*.52+(w1-.5)*.14+a*.035+(g1-.5)*.03, hi=floor(hu), hd=abs(hu-hi-.5-(fract(sin(hi*78.23)*24634.6)-.5)*.6)/.52, hm=smoothstep(.52,.84,vn(vec2(a*.34+hi*5.3,hi*2.1+4.)));
+        float ju=a*.40+(w1-.5)*.16+(g1-.5)*.035, ji=floor(ju), jd=abs(ju-ji-.5-(fract(sin(ji*12.99)*43758.5)-.5)*.6)/.40, jm=smoothstep(.50,.82,(.5+.30*sin(y*.62+ji*4.13)+.18*sin(y*1.37+ji*9.7)));
+        float hu=y*.52+(w1-.5)*.14+a*.035+(g1-.5)*.03, hi=floor(hu), hd=abs(hu-hi-.5-(fract(sin(hi*78.23)*24634.6)-.5)*.6)/.52, hm=smoothstep(.52,.84,(.5+.30*sin(a*.71+hi*3.7)+.18*sin(a*1.53+hi*8.3)));
         float px=.004*distance(vW,uCamPos)*.5; bc*=1.-k*(.36*jm*(1.-smoothstep(.0,.075*jm+px,jd))+.28*hm*(1.-smoothstep(.0,.06*hm+px,hd)));
         float ms=smoothstep(.42,.80,n.y+(w1-.5)*.7)+.7*smoothstep(.66,.80,w1*.6+st*.5)*smoothstep(16.,3.,y); bc=mix(bc,mix(vec3(.10,.125,.05),vec3(.22,.25,.10),g1),clamp(ms,0.,1.)*k*.75); }
       #endif

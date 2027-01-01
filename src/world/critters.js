@@ -7,7 +7,7 @@ import { folded, spread } from './feather.js';
 const k3 = {}; export const rgb = h => k3[h] ??= (() => { const c = C(h); return [c.r, c.g, c.b]; })();
 export const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const O = { snow: 4, stroke: 0.1 }, plain = { stroke: 0, snow: 4 }, cache = {};
-export const once = (k, f) => cache[k] ??= f();
+export const once = (k, f) => cache[k] ??= (g => { if (g?.userData) g.userData.who = Array.isArray(k) ? k[0] : String(k).split(',').slice(0, 2).join(); return g; })(f());
 const eyes = (b, x, y, z, r, c = '#0c0a08') => { for (const s of [-1, 1]) b.add(prim.sphere(7, 5), mat(s * x, y, z, 0, 0, 0, r), C(c), plain); };
 const withBits = (g, f) => { const b = new GeoBuilder(); b.add(g, mat(), C('#fff'), O); f(b); return b.build(); };
 
