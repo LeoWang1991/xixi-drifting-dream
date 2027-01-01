@@ -29,6 +29,8 @@ export class Cave {
   world(u, lat = 0, y = 0) { const p = GROT.pos(u, lat); return V3(p.x, y, this.gz - (p.s - S0)); }
   find(p) { return GROT.find(p.x, S0 + this.gz - p.z); }
   locate() { const t = this.ok ? this.find(this.g.boat.pos) : null; if (t && Math.abs(t.lat) < 26 && (t.u > -14 && t.u < LEN + 14)) { this.u = t.u; this.lat = t.lat; } else { this.u = -99; this.lat = 0; } const u = this.u, inn = u > 0 && u < LEN; this.on = u > 5 && u < LEN - 5; this.deep = inn ? smooth(1, 26, u) * smooth(LEN - 2, LEN - 28, u) : 0; /* 两头都望不见外面的那一截 */ this.dark = inn ? smooth(6, 22, u) * smooth(LEN - 6, LEN - 24, u) : 0; this.shut = inn ? smooth(30, 52, u) * smooth(LEN - 32, LEN - 44, u) : 0; }
+  /** 洞里的鱼：天窗下一群小银鱼，暗处是近乎透明的盲鱼，水底一两条细长的；大半的水还是空的 */
+  fish() { const u = this.u + rr(7, 30); if (u > LEN - 8 || this.g.wild.shoal.gs.length > 2) return null; const lit = WINDOWS.some(w => Math.abs(w.u - u) < 13), k = lit ? (R() < 0.75 ? 'flash' : 'loach') : R() < 0.6 ? 'blind' : 'loach'; return { k, at: this.world(u, rr(-0.55, 0.55) * GROT.wide(u)) }; }
   /** 离“地下星河”有多近 */
   sea() { return smooth(34, 14, Math.abs(this.u - GROT.D2)); }
   yawTo(p) { const b = this.g.boat.pos; return Math.atan2(b.x - p.x, b.z - p.z); }

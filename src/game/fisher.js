@@ -1,22 +1,21 @@
 import * as THREE from 'three';
 import { V3, C, TAU, clamp, lerp, damp, smooth, angDiff, prim, mat, stick, GeoBuilder } from '../core/util.js';
-import { person, cormorantGeo } from '../world/critters.js';
+import { person } from '../world/critters.js';
+import { beast } from '../world/beasts.js';
+import { cormorantPose } from './beasts.js';
 import { paper } from '../world/shore.js';
 import { cx, hw, height } from '../world/river.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R();
 const box = (b, x, y, z, w, h, d, c) => b.add(prim.box(), mat(x, y, z, 0, 0, 0, w, h, d), C(c), { stroke: 0.7 });
 const O = { stroke: 0.15, snow: 0 };
-let _raft, _wing, _fish, _pole;
+let _raft, _pole;
 /** 竹筏：八根青黄的竹，筏头微翘；筏上一只鱼篓，筏头挑着一盏灯 */
 export const raftGeo = () => _raft ??= (() => { const w = new GeoBuilder(); for (let i = 0; i < 8; i++) { const f = t => V3((i - 3.5) * 0.19, 0.06 + 0.5 * Math.pow(Math.max(0, -t), 3), t * 2.9); for (let j = 0; j < 8; j++) stick(w, f(-1 + j / 4), f(-0.75 + j / 4), 0.095, 0.095, C(i % 2 ? '#a89a5c' : '#978a50'), { n: 6, stroke: 0.6 }); }
   for (const q of [-1.6, 0, 1.6]) box(w, 0, 0.17, q, 1.6, 0.05, 0.1, '#6a5836'); w.add(prim.taper(10, 1.3), mat(-0.42, 0.38, 1.45, 0, 0, 0, 0.24, 0.4, 0.24), C('#a8824c'), { stroke: 0.9 }); stick(w, V3(0.5, 0.1, -1.9), V3(0.5, 1.7, -2.0), 0.03, 0.025, C('#6a4e34'), { n: 5 }); paper(w, 0.5, 1.45, -2.1, 1.2, '#ffb050'); return w.build(); })();
-/** 鸬鹚晾翅的翅膀：肩在原点，羽尖往下垂 */
-const wingGeo = () => _wing ??= (() => { const b = new GeoBuilder(); for (let i = 0; i < 7; i++) { const f = i / 6, l = 0.13 + 0.09 * Math.sin(f * 2.4 + 0.5); b.add(prim.sphere(7, 5), mat(0.05 + f * 0.3, 0.05 * Math.sin(f * 2.6) - l * 0.62, 0.02 + f * 0.02, 0.12, 0, 0.1 + f * 0.42, 0.038, l, 0.009), C(i % 2 ? '#1c242c' : '#26323a'), O); } stick(b, V3(0, 0, 0), V3(0.2, 0.055, 0.005), 0.026, 0.02, C('#1a2028'), { n: 6, ...O }); stick(b, V3(0.2, 0.055, 0.005), V3(0.36, 0.0, 0.015), 0.02, 0.008, C('#1a2028'), { n: 6, ...O }); return b.build(); })();
-const fishGeo = () => _fish ??= (() => { const b = new GeoBuilder(); b.add(prim.sphere(10, 7), mat(0, 0, 0, 0, 0, 0, 0.085, 0.026, 0.014), C('#8fa0a8'), O); for (const s of [-1, 1]) b.add(prim.sphere(6, 4), mat(0.1, s * 0.015, 0, 0, 0, s * 0.7, 0.028, 0.01, 0.005), C('#74848c'), O); return b.build(); })();
 const poleGeo = () => _pole ??= (() => { const b = new GeoBuilder(); for (let i = 0; i < 7; i++) { stick(b, V3(0, -2.3 + i * 0.62, 0), V3(0, -1.68 + i * 0.62, 0), 0.024 - i * 0.0012, 0.023 - i * 0.0012, C(i % 2 ? '#a8985a' : '#b4a468'), { n: 6, stroke: 0.4, snow: 0 }); b.add(prim.sphere(7, 4), mat(0, -1.68 + i * 0.62, 0, 0, 0, 0, 0.029, 0.012, 0.029), C('#8a7a44'), O); } return b.build(); })();
 const MAN = { robe: '#5c6a54', hat: 'straw', old: true }, up = () => person({ ...MAN, hold: 'grip' }), down = () => person({ ...MAN, pose: 'sit' });
-export const fisherKin = [raftGeo, wingGeo, fishGeo, poleGeo, up, down, cormorantGeo];
+export const fisherKin = [raftGeo, poleGeo, up, down];
 
 const SLOT = [[-0.42, -1.35, 1.2], [0.42, -0.75, -1.1], [-0.45, -0.25, 1.7], [0.45, 0.35, -1.6]], HALF = 0.17;
 /**
@@ -27,7 +26,7 @@ export class Fisher {
   constructor(g, M) { this.g = g; this.M = M; this.on = false; this.song = 0; }
   build() {
     const mk = (geo, p, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, this.M); m.position.set(x, y, z); p.add(m); return m; }, m = this.m = new THREE.Group(); m.rotation.order = 'YXZ'; mk(raftGeo(), m); this.man = mk(down(), m, 0.05, HALF, 0.95); this.man.rotation.order = 'YXZ'; this.pole = mk(poleGeo(), m);
-    this.b = SLOT.map(([x, z, r], i) => { const q = new THREE.Group(); q.rotation.order = 'YXZ'; q.scale.setScalar(1.1); m.add(q); const o = { q, i, x, z, r, st: 'sit', t: rr(1, 9), dry: 0, wantDry: 0, p: V3(), yaw: 0 }; mk(cormorantGeo(), q); o.w = [-1, 1].map(s => { const w = mk(wingGeo(), q, s * 0.06, 0.31, 0); w.rotation.order = 'YXZ'; if (s < 0) w.rotation.y = Math.PI; return w; }); o.f = mk(fishGeo(), q, 0, 0.562, -0.235); o.f.visible = false; return o; });
+    this.b = SLOT.map(([x, z, r], i) => { const q = new THREE.Group(); q.rotation.order = 'YXZ'; q.scale.setScalar(1.1); m.add(q); const o = { q, i, x, z, r, st: 'sit', t: rr(1, 9), dry: 0, wantDry: 0, p: V3(), yaw: 0 }; o.rig = beast('cormorant').wire(); o.rig.mesh.scale.setScalar(1); o.rig.mesh.visible = true; q.add(o.rig.mesh); o.look = 0; o.f = { visible: false, scale: { setScalar() {} } }; return o; });
     this.g.scene.add(m); this.lamp = V3();
   }
   reset() { if (this.on) this.hide(); }
@@ -40,7 +39,7 @@ export class Fisher {
   splash(p, k) { const g = this.g, [v, pan] = this.near(p); g.plunge(p.x, p.z, { m: 0.3 * k, h: 0.45 * k, flat: 0.22, v, pan }); /* 鸬鹚收着翅膀扎下去，水花又窄又小 */ if (v > 0) { if (false) g.burst(V3(p.x, 0.05, p.z), 7, { c: '#dcebf5', sp: 1.1, g: -7, s: 0.07, life: 0.6, a: 0.5 }); } }
   update(dt, t, s, c) {
     const g = this.g, bz = g.boat.pos.z; let ch = null; for (const k of g.stream.near()) if (k.fisher) ch = k.fisher; if (!ch || Math.abs(ch.z - bz) > 130) { if (this.on) this.hide(); return; }
-    if (!this.m) this.build(); const m = this.m, h = g.env.hour, snow = c.snow > 0.4, storm = c.rain > 0.5, work = !snow && !storm && (h > 15.6 && h < 21 || h > 5.2 && h < 8.6), day = h > 6 && h < 18.4;
+    if (!this.m) { if (!g.wild.beasts.need('cormorant')) return; this.build(); } const m = this.m, h = g.env.hour, snow = c.snow > 0.4, storm = c.rain > 0.5, work = !snow && !storm && (h > 15.6 && h < 21 || h > 5.2 && h < 8.6), day = h > 6 && h < 18.4;
     if (!this.on) { this.on = true; m.visible = true; this.x = null; this.k = work ? 1 : 0; this.pt = 0; for (const b of this.b) this.home(b); this.song = rr(3, 7); this.it = g.touch.add({ kind: 'fisher', o: this.lamp, x: 0, y: 1, z: 0, r: 1.5, pri: 5, deg: 5, on: (_, own) => { if (own && g.time > (this.cd || 0)) { this.cd = g.time + 6; this.sing(); this.glow = 1; } } }); }
     this.k = clamp(this.k + (work ? dt : -dt) / 4); this.glow = (this.glow || 0) * Math.exp(-dt * 0.6);
     // 撑篙：四秒多一篙，筏子一送一送地走；船近了便往岸边靠
@@ -57,7 +56,7 @@ export class Fisher {
   }
   sing() { const a = this.g.audio; if (!a.on) return; const [, pan] = this.near(this.lamp), v = 0.03 + 0.055 * this.near(this.lamp)[0], T = a.ctx.currentTime + 0.2; let q = 0; const L = R() < 0.5 ? [[9, 1.6], [8, 0.8], [7, 1.6], [5, 0.8], [6, 1.2], [7, 0.6], [5, 2.6]] : [[7, 1.2], [9, 1.8], [8, 0.6], [7, 1.2], [6, 0.8], [5, 0.8], [4, 2.6]]; for (const [d, n] of L) { a.inst('xiao', a.deg(d), { t: T + q, v, atk: 0.2, dur: n + 0.5, pan }); q += n * 0.82; } }
   bird(b, dt, t, work, day, busy, m) {
-    const q = b.q, g = this.g; b.t -= dt; b.dry = damp(b.dry, b.wantDry, 1.8, dt); const hand = b.dry; b.w.forEach((w, i) => { const s = i ? 1 : -1; w.visible = hand > 0.02; w.scale.set(0.25 + 0.75 * hand, 0.55 + 0.45 * hand, 1); w.rotation.z = -1.15 * (1 - hand) + 0.05 * Math.sin(t * 2.2 + b.i) * hand; void s; });
+    const q = b.q, g = this.g; b.t -= dt; b.dry = damp(b.dry, b.wantDry, 1.8, dt); const hand = b.dry, sit = b.st === 'sit', wet = b.st === 'swim' || b.st === 'back' || b.st === 'dive'; b.look = damp(b.look, 0.9 * Math.sin(t * 0.43 + b.i * 2.3) * (Math.sin(t * 0.17 + b.i) > -0.2 ? 1 : 0.2), 2.2, dt); b.dv = damp(b.dv || 0, b.st === 'dive' ? 1 : 0, 7, dt); b.sw = damp(b.sw || 0, wet ? 1 : 0, 5, dt); if (b.q.visible) cormorantPose(b.rig, t, b.i * 2.1, { dry: b.st === 'hop' || b.st === 'land' ? 0.85 * Math.max(0.2, Math.sin(t * 13)) : hand, look: b.look, dive: b.dv, swim: b.sw, fish: b.f.visible, gulp: sit && b.f.visible ? smooth(b.eat + 1.1, b.eat + 0.3, b.t) : 0 });
     if (b.st === 'sit') {
       q.position.set(b.x, HALF, b.z); const look = 0.5 * Math.sin(t * 0.33 + b.i * 2) + 0.35 * Math.sin(t * 0.9 + b.i * 5) * (Math.sin(t * 0.21 + b.i) > 0.3 ? 1 : 0); q.rotation.set(0.05 * Math.sin(t * 0.7 + b.i), b.r + look * (1 - 0.7 * hand), 0);
       if (b.f.visible && b.t < b.eat) { /* 一仰脖，进了鱼篓 */ b.f.visible = false; } if (b.f.visible) q.rotation.x = 0.28 * Math.sin(clamp((b.t0 - b.t) / 1.6) * Math.PI);

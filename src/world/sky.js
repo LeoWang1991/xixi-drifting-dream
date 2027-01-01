@@ -19,7 +19,7 @@ export class Sky {
         vec3 o=(vec3(h31(i+7.1),h31(i+3.3),h31(i+9.7))-.5)*.6; float r=length(f-o);
         float tw=.65+.35*sin(uTime*(1.+h*3.)+h*90.); float m=(h-th)/(1.-th);
         vec3 c=mix(vec3(.65,.78,1.),vec3(1.,.86,.66),h31(i+1.7));
-        return c*exp(-r*r*(90.-50.*m))*tw*(.35+1.8*m*m); }
+        return c*exp(-r*r*(150.-84.*m))*tw*(.35+1.8*m*m); }
       void main(){
         if(uUnder>.5){ vec3 u=normalize(vD); gl_FragColor=vec4(underCol(uCamPos.y+u.y*9.)+underRay(u),1.); return; }
         vec3 d=normalize(vD); vec3 sd=vec3(d.x,max(d.y,0.),d.z); vec3 c=skyBase(normalize(sd));
@@ -32,15 +32,15 @@ export class Sky {
         float ga=uTime*.0004, cr=cos(ga), sr=sin(ga); /* 只随时间极慢地转，和船走多快无关 */ vec3 g=vec3(d.x,cr*d.y-sr*d.z,sr*d.y+cr*d.z);
         vec3 st=vec3(0.);
         if(uStars>.01){ /* 夜空不是一块平涂：有的地方偏青，有的偏紫 */ float hu=vn(g.xy*1.7+g.z*1.3+4.); c*=mix(vec3(1.),mix(vec3(.80,1.04,1.08),vec3(1.26,.93,1.06),smoothstep(.2,.8,hu)),min(uStars,1.)*hz*.8*(1.-cl)); st=starLayer(g,70.,.955)+starLayer(g,150.,.965)*.6; st*=uStars*hz*(1.-cl); }
-        // 银河：一道极细的星尘，越近天顶越清楚；当中裂着暗带，靠下的一头略暖略亮。不成云，不抢天色
+        // 星河：旧绢上晕开的一道淡光。光是无数细星聚成的，所以轻、碎、没有边；当中几缕尘带断断续续，色只在青灰与米白之间
         if(uGalaxy>.01&&d.y>.0){
           vec3 ax=normalize(vec3(.715,.667,.208)); float b=dot(g,ax); vec3 t1=normalize(cross(ax,vec3(0.,1.,0.))),t2=cross(ax,t1); float lo=abs(atan(dot(g,t1),dot(g,t2)));
-          float w=fbm(vec2(lo*3.1,b*5.)+3.), w2=fbm(vec2(lo*9.,b*15.)+w*.8), bb=b+(w-.47)*.10;
-          float core=exp(-(lo-1.9)*(lo-1.9)*1.6), wide=exp(-bb*bb*11.), thin=exp(-bb*bb*(62.-26.*core));
-          float ln=b-(vn(vec2(lo*2.3,4.))-.5)*.16-.012, rift=exp(-ln*ln*(420.-190.*core))*smoothstep(.30,.62,fbm(vec2(lo*4.2+8.,b*9.)))+.55*exp(-(ln+.075)*(ln+.075)*900.)*smoothstep(.45,.7,vn(vec2(lo*6.,9.)));
-          float ext=smoothstep(.02,.26,d.y), m=(wide*.20+thin*(.42+.5*core))*(.62+.76*w2)*(1.-min(rift,1.)*.74);
-          /* 外缘冷蓝，往里泛紫，零星一点青，亮心微暖 */ float hv=vn(vec2(lo*2.6+5.,b*6.)); vec3 gc=mix(vec3(.13,.37,.96),vec3(.40,.34,.92),smoothstep(.30,.78,hv)*(.30+.70*thin)); gc=mix(gc,vec3(.14,.62,.84),.55*smoothstep(.56,.80,w2)*(1.-core)); gc=mix(gc,vec3(.92,.70,.60),core*thin*thin*.62); c+=gc*m*.46*uGalaxy*ext*(1.-cl);
-          st+=(starLayer(g,310.,.80)*.62+starLayer(g,190.,.86)*.62)*(.08+2.1*m)*uGalaxy*ext*(1.-cl); }
+          float w=fbm(vec2(lo*2.6,b*4.2)+3.), bb=b+(w-.47)*.17, cw=fbm(vec2(lo*6.5,b*15.)+w*1.9), core=exp(-(lo-1.9)*(lo-1.9)*1.3);
+          float wide=exp(-bb*bb*9.), thin=exp(-bb*bb*(44.-20.*core));
+          /* 尘带：取噪声的等值线，自然成丝成缕，靠中线才浓 */ float dq=fbm(vec2(lo*3.2+8.,b*12.)+w*1.5+cw*.6), ln=bb-.018, du=(smoothstep(.17,.0,abs(dq-.50))*.75+smoothstep(.52,.70,dq)*.5)*exp(-ln*ln*(150.-70.*core));
+          float ext=smoothstep(.03,.34,d.y), m=(wide*.15+thin*(.34+.42*core))*(.52+.55*cw*cw+.30*w)*(1.-min(du,1.)*.62);
+          vec3 gc=mix(vec3(.34,.50,.80),vec3(.62,.68,.80),thin*.75); gc=mix(gc,vec3(.90,.81,.69),core*thin*.55*smoothstep(.35,.7,cw)); c+=gc*m*.27*uGalaxy*ext*(1.-cl);
+          st+=(starLayer(g,430.,.50)*.62+starLayer(g,240.,.74)*.72)*(.03+3.4*m*m+1.5*m)*uGalaxy*ext*(1.-cl); }
         if(uAurora>.01){ float a=fbm(vec2(d.x*3.+uTime*.03,uTime*.05)); float y=d.y*3.2-.55-a*.7; float s=exp(-y*y*9.)*vn(vec2(d.x*26.+a*8.,uTime*.3)); c+=vec3(.2,.75,.6)*s*uAurora; }
         if(uRainbow>.01){ float ra=acos(clamp(dot(d,normalize(vec3(-.42,-.30,-1.))),-1.,1.)); float x=(ra-.66)/.05; vec3 rb=vec3(exp(-pow((x-.78)*3.4,2.)),exp(-pow((x-.48)*3.6,2.)),exp(-pow((x-.16)*3.6,2.))); rb.r+=.35*exp(-pow((x-.02)*6.,2.)); c+=rb*uRainbow*.26*smoothstep(0.,.10,d.y)*(1.-cl*.5); c+=vec3(.03)*uRainbow*smoothstep(.66,.5,ra); }
         c+=st; c+=uFlash*(vec3(.22,.25,.36)+vec3(.5,.55,.75)*cl);

@@ -3,7 +3,7 @@ import { V3, C, TAU, clamp, lerp, damp, smooth, noise2 } from '../core/util.js';
 import { G } from '../core/glsl.js';
 import { Birds, Drift } from '../world/life.js';
 import { Floats, paperBoatGeo, lotusLampGeo, boxLampGeo } from '../world/things.js';
-import { deer, frogGeo } from '../world/critters.js';
+import { frogGeo } from '../world/critters.js';
 import { solidMaterial, fadeIn } from '../core/glsl.js';
 import { swayer } from '../world/flora.js';
 import { AIR } from '../world/folk.js';
@@ -23,9 +23,9 @@ export class Journey {
     const D = (k, n, o) => { const d = new Drift(k, Math.round(n * (m ? 0.55 : 1)), o); d.mesh.visible = false; S.add(d.mesh); return d; };
     this.falls = new Falls(i => D('fall', 300, { box: [46, 14, 46], flow: [0.65, 0.2], seed: 7 + i * 5 }));
     this.dr = { flake: D('snow', 3600, { box: [60, 24, 60], c1: '#ffffff', size: 0.075, fall: 1.1, flow: [0.5, 0.3] }), fly: D('fly', 240, { box: [80, 7, 80], c1: '#d8ff80', c2: '#ffe888', size: 0.2 }), dust: D('dust', 260, { box: [40, 16, 40], c1: '#fff0c0', size: 0.05, fall: 0.05, flow: [0.15, 0.05] }) };
-    this.deer = deer(); this.deer.visible = false; S.add(this.deer); this.frogs = []; this.lamps = []; this.L5 = Array.from({ length: 5 }, () => g.light(V3(0, -99, 0), '#ff9a48', 0, 4.5)); this.reset();
+    this.frogs = []; this.lamps = []; this.L5 = Array.from({ length: 5 }, () => g.light(V3(0, -99, 0), '#ff9a48', 0, 4.5)); this.reset();
   }
-  reset() { const z = this.g.boat.pos.z; for (const f of [this.lotusL, this.boxL, this.papers]) { f.b.forEach(b => { if (b.it) b.it.dead = true; }); f.b = []; } this.g.touch.sweep(); this.stars(false); this.spz = z + 24; this.flockAt = null; this.gooseT = 6; this.fishT = 4; this.gustT = 6; this.gz = null; this.gA = 0; this.beam = null; this.beamT = undefined; G.uGust.value.y = 0; this.boltT = 8; this.metT = rr(30, 90); this.bellT = 6; this.bellN = -1; this.lanT = 2; this.dripT = 0; this.ds = 0; this.deer.visible = false; this.singT = 8; this.geese.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.egret.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.bfly.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); }
+  reset() { const z = this.g.boat.pos.z; for (const f of [this.lotusL, this.boxL, this.papers]) { f.b.forEach(b => { if (b.it) b.it.dead = true; }); f.b = []; } this.g.touch.sweep(); this.stars(false); this.spz = z + 24; this.flockAt = null; this.gooseT = 6; this.fishT = 4; this.gustT = 6; this.gz = null; this.gA = 0; this.beam = null; this.beamT = undefined; G.uGust.value.y = 0; this.boltT = 8; this.metT = rr(30, 90); this.bellT = 6; this.bellN = -1; this.lanT = 2; this.dripT = 0; this.ds = 0; this.singT = 8; this.geese.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.egret.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); this.bfly.b.forEach(b => { b.mode = 'off'; b.p.y = -50; }); }
 
   // —— 与河段同来同去 ——
   adopt(c) {
@@ -120,7 +120,6 @@ export class Journey {
     this.metT -= dt; const clear = clamp(c.stars * 1.2) * smooth(0.7, 1, c.night), sk = Math.max(B(2110, 2330, 30) * clear, 0.35 * B(1190, 1260, 20) * clear, 0.14 * clear, g.alm.star ? 0.9 * c.night : 0); if (this.metT < 0) { this.metT = g.alm.star ? rr(25, 60) : rr(55, 130); /* 偶尔才有一颗 */ if (R() < sk) { g.meteor(); if (s > 2150 && !b.guests.star.on) g.wait(1.5).then(() => g.welcome('star')).catch(() => {}); } }
     this.stars(B(2110, 2330, 20) * clear > 0.3); if (this.st) for (const q of this.st) { const y = q.az, Rr = 165; q.x = cur.x + Math.sin(y) * Math.cos(q.el) * Rr; q.y = Math.sin(q.el) * Rr; q.z = bz - Math.cos(y) * Math.cos(q.el) * Rr; q.lit *= Math.exp(-dt * 0.5); g.aura.push([q.x, q.y, q.z, 2.2 + q.lit * 3, '#cfe0ff', (0.42 + 0.2 * Math.sin(t * 1.7 + q.az * 40) + q.lit * 0.5) * sk]); }
 
-    this.deerUp(dt, t, s, bz);
 
     // 住下来的客人
     if (play) { const W = id => { if (!b.guests[id].on) g.welcome(id); }; const S = (id, on) => { const q = b.guests[id]; q.want = on ? 1 : 0; }; /* 应时的客人：季节过了就走，雪人是自己化掉的 */ S('snowman', c.snow > 0.35); S('leaf', s > 760 && s < 1320); { const u = b.guests.umbrella; u.want = rain > (u.want ? 0.07 : 0.17) ? 1 : 0; } S('petals', s < 640 || s > 2300); if (s > 1000 && s < 1040) W('leaf'); if ((g.save.cnt.lamp || 0) >= 5) W('lamp'); if (s > 1930 && s < 1960) W('snowman'); const wantCape = c.snow > 0.5; b.cape.visible = wantCape; }
@@ -161,11 +160,6 @@ export class Journey {
     g.wait(rr(5, 7)).then(() => { let q = a.ctx.currentTime + 0.1; n.forEach((d, i) => { const len = i === n.length - 1 ? 2.6 : rr(0.8, 1.25); a.inst('xiao', a.deg(((d % 5) + 5) % 5 + 5), { t: q, v: 0.085, atk: 0.2, dur: len + 0.4, pan: pn, bend: i && R() < 0.3 ? -0.7 : 0 }); q += len; }); if (l) return g.tween(4.5, k => { l.gl = Math.max(l.gl || 0, 2.2 * Math.sin(k * Math.PI)); }); }).catch(() => {});
   }
   /** 雪岸上的鹿：先站着看你，再沿岸陪你走一段 */
-  deerUp(dt, t, s, bz) {
-    const m = this.deer, g = this.g; if (!m.visible) { if (s > 1770 && s < 1830 && !g.cave.on) { this.dz = bz - 62; this.dsd = 1; /* 左岸前头是崖口的水湾 */ m.visible = true; fadeIn(m, 3); this.dv = 0; this.dw = 0; this.dit = g.touch.add({ kind: 'deer', o: m.position, x: 0, y: 1, z: 0, r: 1.6, pri: 4, deg: 3, on: (v, own) => { if (own) { this.dw = 0; this.dv = 3.4; } } }); } else return; }
-    const d = bz - this.dz, wk = d < 13 && this.dw < 52; this.dv = damp(this.dv, wk ? Math.max(1.4, g.boat.speed * 0.92) : 0, 0.7, dt); this.dz -= this.dv * dt; this.dw += this.dv * dt; const f = z => cx(z) + this.dsd * (hw(z) + 4.4), x = f(this.dz), y = Math.max(0.4, height(x, this.dz)); m.position.set(x, y - 0.05, this.dz); const face = this.dv > 0.25 ? Math.atan2(-(f(this.dz - 1) - f(this.dz + 1)), 2) : Math.atan2(-(g.boat.pos.x - x), -(bz - this.dz)); let q = (face - m.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; m.rotation.y += q * (1 - Math.exp(-1.4 * dt)); this.ph = (this.ph || 0) + this.dv * dt * 2.1; m.userData.leg.forEach((l, i) => { l.rotation.x = Math.sin(this.ph + [0, Math.PI, Math.PI * 0.9, Math.PI * 1.9][i]) * 0.42 * clamp(this.dv / 1.5); });
-    if (this.dz > bz + 60) { m.visible = false; this.dit.dead = true; g.touch.sweep(); }
-  }
   halo(G2, t) {
     const N = this.g.env.cur.night, z0 = this.g.boat.pos.z; const f = 0.92 + 0.08 * Math.sin(t * 5.1);
     for (const [x, y, z, k, r, o] of this.lamps) { const n = o?.lit ? Math.max(N, 0.5) : N; /* 点过的灯，白天也还亮着 */ if (n < 0.02) continue; const far = smooth(118, 78, Math.abs(z - z0)); if (far <= 0) continue; const big = r > 5; G2.put(x, y, z, big ? 2.6 : 1.7, big ? 2.6 : 1.7, 0, 1, 0.56, 0.22, (big ? 0.24 : 0.2) * k * n * f * far); }

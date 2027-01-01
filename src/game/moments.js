@@ -1,3 +1,4 @@
+import { STOVE } from '../world/boat.js';
 import { V3, clamp, damp, lerp, smooth, TAU, angDiff } from '../core/util.js';
 import * as THREE from 'three';
 import { G, solidMaterial } from '../core/glsl.js';
@@ -42,7 +43,8 @@ export class Moments {
   pour() { const q = this.tea, g = this.g, a = g.audio; q.st = 3; q.t = 0; a.kettle(0); a.pour(0.22, 0, 3); g.count('tea'); g.wait(3.2).then(() => { [5, 7, 9].forEach((d, i) => a.inst('harp', a.deg(d), { t: a.ctx?.currentTime + i * 0.22, v: 0.2 })); q.cup = 75; }).catch(() => {}); }
   brew(dt) {
     const q = this.tea, g = this.g, a = g.audio, b = g.boat, W = (x, y, z) => V3(x, y, z).applyMatrix4(b.tilt.matrixWorld);
-    if (q.st) { q.t += dt; const h = q.st === 1 ? clamp(q.t / 32) : q.st === 2 ? 1 : 0; q.h = damp(q.h, h, 1.4, dt); g.steamK = Math.max(g.steamK || 1, 1 + 3.4 * q.h * q.h); if (q.st < 3) { a.kettle(Math.max(0.01, q.h)); if (R() < dt * (0.6 + 22 * q.h * q.h)) a.drop(rr(0.012, 0.04) * (0.3 + q.h), 0.1, 0, 0.15 + 0.5 * q.h * R()); const p = W(0.5, 0.2, 2.16); g.aura.push([p.x, p.y, p.z, 0.6 + 0.5 * q.h, '#ff8a3c', 0.25 + 0.35 * q.h + 0.06 * Math.sin(g.time * 13)]); }
+    { /* 炉里总有一点炭火，明明暗暗 */ const p = W(STOVE[0], 0.18, STOVE[1] + 0.15); g.aura.push([p.x, p.y, p.z, 0.62, '#ff8a3c', (0.14 + 0.2 * g.env.cur.night) * (0.85 + 0.15 * Math.sin(g.time * 5.3) * Math.sin(g.time * 2.1))]); }
+    if (q.st) { q.t += dt; const h = q.st === 1 ? clamp(q.t / 32) : q.st === 2 ? 1 : 0; q.h = damp(q.h, h, 1.4, dt); g.steamK = Math.max(g.steamK || 1, 1 + 3.4 * q.h * q.h); if (q.st < 3) { a.kettle(Math.max(0.01, q.h)); if (R() < dt * (0.6 + 22 * q.h * q.h)) a.drop(rr(0.012, 0.04) * (0.3 + q.h), 0.1, 0, 0.15 + 0.5 * q.h * R()); const p = W(STOVE[0], 0.2, STOVE[1] + 0.14); g.aura.push([p.x, p.y, p.z, 0.6 + 0.5 * q.h, '#ff8a3c', 0.25 + 0.35 * q.h + 0.06 * Math.sin(g.time * 13)]); }
       if (q.st === 1 && q.t > 34) { q.st = 2; q.t = 0; a.chime(a.deg(9), 0.07); } if (q.st === 2 && q.t > 40) this.pour(); /* 忘了也不会烧干，船夫替你斟 */ if (q.st === 3 && q.t > 6) { q.st = 0; q.h = 0; } }
     if (q.cup > 0) { q.cup -= dt; this.cupT = (this.cupT || 0) - dt; if (this.cupT < 0) { this.cupT = 0.22; const p = W(0.35, 0.56, -2.88); g.spark(p, { v: V3(rr(-0.05, 0.05), rr(0.28, 0.45), 0), c: '#eef4f4', s: 0.24, life: 2.6, a: 0.3 * smooth(0, 20, q.cup) }); } }
   }

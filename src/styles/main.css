@@ -136,7 +136,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .zen .q .lnk{white-space:nowrap}.zen .q{position:absolute;bottom:calc(30px + var(--sb));display:flex;gap:18px;align-items:center;font-size:16px}
 /* —— 抚琴 —— */
 .qin{position:absolute;left:0;right:0;bottom:0;height:min(calc(44*var(--vh)),360px);opacity:0;visibility:hidden;transition:opacity 1.2s}
-.qin.on{opacity:1;visibility:visible;pointer-events:auto}.qin canvas{width:100%;height:100%;display:block;touch-action:none}.qin .q{position:absolute;right:calc(14px + var(--sr));bottom:100%;display:flex;gap:14px}.qin .bt{opacity:0;visibility:hidden;transition:opacity 1s}.qin .bt.on{opacity:1;visibility:visible}
+.qin.on{opacity:1;visibility:visible;pointer-events:auto}.qin canvas{width:100%;height:100%;display:block;touch-action:none}.qin .q{position:absolute;right:calc(14px + var(--sr));bottom:100%;display:flex;gap:14px}.qin .kt{position:absolute;left:calc(18px + var(--sl));bottom:100%;margin:0 0 6px;font-size:12px;line-height:1.5;color:rgba(240,232,214,.74);text-shadow:0 1px 6px rgba(10,12,24,.8);pointer-events:none}.qin .kt .en{display:block;margin:0;font-size:10.5px}@media (hover:none),(max-width:700px){.qin .kt{display:none}}.qin .bt{opacity:0;visibility:hidden;transition:opacity 1s}.qin .bt.on{opacity:1;visibility:visible}
 /* —— 拓印 —— */
 .shot{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,9,18,.72);opacity:0;visibility:hidden;transition:opacity .9s}
 .shot.on{opacity:1;visibility:visible;pointer-events:auto}.shot img{max-width:calc(90*var(--vw));max-height:calc(100dvh - 150px);box-shadow:0 24px 80px rgba(0,0,0,.6);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}

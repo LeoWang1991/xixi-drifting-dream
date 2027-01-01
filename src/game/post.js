@@ -1,5 +1,7 @@
 /** 河上的来往都从这里走。认人只靠一张随机的“船票”，存在这个浏览器里，不问是谁 */
 const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ok = t => typeof t === 'string' && /^[0-9A-HJKMNP-TV-Z]{20}$/.test(t);
+/** 写信收起来了：要再打开，用 VITE_LETTERS=1 构建，服务器也要设 LETTERS=1 */
+export const LETTERS = import.meta.env.VITE_LETTERS === '1';
 export const online = /^https?:$/.test(location.protocol);
 export class Post {
   constructor(g) { this.g = g; this.afloat = null; const S = g.save; if (!ok(S.me)) S.me = [...crypto.getRandomValues(new Uint8Array(20))].map(b => ABC[b & 31]).join(''); }

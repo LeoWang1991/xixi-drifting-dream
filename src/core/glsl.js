@@ -294,6 +294,9 @@ export function solidMaterial() {
   _solid = new THREE.ShaderMaterial({
     uniforms: G, vertexColors: true,
     vertexShader: COMMON + VERT_HEAD + DUCKV + PANV + MANV + /* glsl */`
+    #ifdef RIG
+    attribute vec3 aB; uniform mat4 uBone[18];
+    #endif
     #ifdef USE_INSTANCING
     attribute float iGlow; varying float vGlow;
     #ifdef STEM
@@ -311,6 +314,9 @@ export function solidMaterial() {
       #endif
       #ifdef MAN
       manBend(p.xyz,n);
+      #endif
+      #ifdef RIG
+      { mat4 b0=uBone[int(aB.x+.5)], b1=uBone[int(aB.y+.5)]; p=mix(b1*p,b0*p,aB.z); n=mix(mat3(b1)*n,mat3(b0)*n,aB.z); }
       #endif
       #ifdef FISH
       { float fz=p.z+.45, w=sin(uTime*17.-fz*3.4+instanceMatrix[3].x*3.); p.x+=w*.16*fz*fz+.0*n.x; p.x+=.16*(p.z*p.z)*sin(instanceMatrix[3].z*5.); }

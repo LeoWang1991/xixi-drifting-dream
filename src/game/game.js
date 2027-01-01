@@ -6,7 +6,7 @@ import { G, NL } from '../core/glsl.js';
 import { V3, C, TAU, clamp, lerp, damp, smooth, easeInOut, angDiff } from '../core/util.js';
 import { Sky } from '../world/sky.js';
 import { Water } from '../world/water.js';
-import { Boat } from '../world/boat.js';
+import { Boat, STOVE } from '../world/boat.js';
 import { makeGlow, Lamps } from '../world/life.js';
 import { Rain, Koi, skyLanternGeo } from '../world/things.js';
 import { Stream } from '../world/stream.js';
@@ -155,7 +155,7 @@ export class Game {
     const b = this.boat, a = this.audio, W = (x, y, z) => V3(x, y, z).applyMatrix4(b.tilt.matrixWorld), S = []; const add = (p, r, f) => { const d = ray.distanceToPoint(p); if (d < r) S.push([d / r, f, p]); }; const D = n => a.deg(n), one = (k, d, v) => { a.inst(k, D(d), { v }); this.touch.remember(d, k, b.pos); };
     add(b.cat.getWorldPosition(V3()).add(V3(0, 0.15, 0)), 0.4, p => { a.purr(); b.pet.pet(); this.count('pet'); this.persist(); for (let i = 0; i < 10; i++) this.spark(p, { v: V3(Math.random() - 0.5, 1 + Math.random(), Math.random() - 0.5), c: '#ffb8a8', s: 0.22, life: 1.8 }); });
     add(b.lampPos, 0.42, p => { one('bell', 5 + Math.floor(Math.random() * 4), 0.3); this.burst(p, 10, { c: '#ffb060', sp: 1.2, s: 0.18 }); this.lampLight.k = 3; this.co.glow(); }); add(W(0, 0.46, -1.75), 0.5, () => { a.gliss(Math.random() < 0.5, 10, 0.26, 'zheng'); }); add(W(0.35, 0.55, -2.88), 0.26, p => { a.drop(0.2, 0, 0, 0.3); a.chime(D(9), 0.06); for (let i = 0; i < 6; i++) this.spark(p, { v: V3(0, 0.7 + Math.random() * 0.4, 0), c: '#e8f0f0', s: 0.3, life: 2.4, a: 0.4 }); });
-    add(b.tilt.localToWorld(this.yr.ip.clone().add(V3(0, 0.1, 0))), 0.17, () => this.ui.incense()); { const i = this.save.gifts.length; if (i) add(W(0.495, 0.12, 2.555), 0.24, () => { a.any('tap', 5, { v: 0.1, rate: 1.5 }); one('harp', 4 + i % 5, 0.25); }); } add(W(0.5, 0.35, 2.02), 0.24, () => { this.mo.stove(); }); add(W(0, 2.05, 2.9), 0.42, () => { a.clack(0.12); one('yin', 3 + (Math.random() * 4 | 0), 0.3); });
+    add(b.tilt.localToWorld(this.yr.ip.clone().add(V3(0, 0.1, 0))), 0.17, () => this.ui.incense()); { const i = this.save.gifts.length; if (i) add(W(0.495, 0.12, 2.555), 0.24, () => { a.any('tap', 5, { v: 0.1, rate: 1.5 }); one('harp', 4 + i % 5, 0.25); }); } add(W(STOVE[0], 0.35, STOVE[1]), 0.24, () => { this.mo.stove(); }); add(W(0, 2.05, 2.9), 0.42, () => { a.clack(0.12); one('yin', 3 + (Math.random() * 4 | 0), 0.3); });
     const Gs = b.guests, now = () => a.ctx?.currentTime || 0, voice = { snowman: () => one('bell', 8, 0.2), leaf: () => { a.leafDrop(0.8, 0.3); one('harp', 4, 0.3); }, lamp: () => one('bell', 7, 0.28), umbrella: () => { for (let i = 0; i < 6; i++) a.leafDrop(0.3 + Math.random() * 0.4, 0.2, 0, now() + i * 0.09); }, crane: () => { a.gliss(true, 6, 0.16, 'harp', 0.08); Gs.crane.j = 1.6; }, star: p => { one('bell', 10, 0.24); this.burst(p, 16, { c: '#ffe8a8', sp: 1.4, s: 0.16 }); } };
     for (const id in voice) if (Gs[id].on && Gs[id].k > 0.5) add(Gs[id].g.getWorldPosition(V3()), { umbrella: 0.75, leaf: 0.5 }[id] || 0.32, p => { Gs[id].j = 1; voice[id](p); });
     if (!S.length) return false; S.sort((x, y) => x[0] - y[0]); S[0][1](S[0][2]); return true;

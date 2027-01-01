@@ -4,7 +4,7 @@ import { cx, hw, height, terrain } from '../world/river.js';
 import { Floats, paperBoatGeo } from '../world/things.js';
 import { NAMES } from './names.js';
 import { PLACES, en, h } from './ui.js';
-import { online } from './post.js';
+import { online, LETTERS } from './post.js';
 
 const R = Math.random, MAX = 200, any = L => L[R() * L.length | 0];
 /** 河上没有别人的信时，船家自己放的几封 */
@@ -16,7 +16,7 @@ const placeOf = s => { let k = 0; PLACES.forEach((q, i) => { if (s >= q[0]) k = 
 /** 纸船里的信：偶尔漂来一只系着红绳的纸船，里头是别人写的一封；自己也能写，折好放下去 */
 export class Letters {
   constructor(g) {
-    this.g = g; this.f = new Floats(4, paperBoatGeo(true)); g.scene.add(this.f.mesh); this.on = online; this.mailT = 9; this.stock = null; this.fetchT = 18; this.next = 70 + R() * 40; const S = g.save; S.let ??= []; S.read ??= []; S.home ??= []; if (typeof S.name !== 'string' || !S.name) S.name = any(NAMES)[0]; this.open = false; this.draft = ''; this.reD = ''; this.to = null; this.mail = []; this.build();
+    this.g = g; this.f = new Floats(4, paperBoatGeo(true)); g.scene.add(this.f.mesh); this.on = LETTERS && online; this.mailT = 9; this.stock = null; this.fetchT = 18; this.next = 70 + R() * 40; const S = g.save; S.let ??= []; S.read ??= []; S.home ??= []; if (typeof S.name !== 'string' || !S.name) S.name = any(NAMES)[0]; this.open = false; this.draft = ''; this.reD = ''; this.to = null; this.mail = []; this.build();
   }
   reset() { for (const b of this.f.b) if (b.it) b.it.dead = true; this.f.b = []; this.g.touch.sweep(); this.next = Math.max(this.next, 25); }
   build() {
@@ -49,7 +49,7 @@ export class Letters {
   }
   /* —— 回信 —— */
   /** 听完竹筒里的琴声，可以回一封；过一会儿就算了 */
-  offer(q) { this.offered = q; clearTimeout(this.oT); this.g.ui.on(this.ans, q); if (q) this.oT = setTimeout(() => this.offer(null), 15000); }
+  offer(q) { if (!this.on) return; this.offered = q; clearTimeout(this.oT); this.g.ui.on(this.ans, q); if (q) this.oT = setTimeout(() => this.offer(null), 15000); }
   async getMail() { if (!this.on) return; const r = await this.g.post.ask('mail'); if (r.ok && Array.isArray(r.d.m)) this.mail = r.d.m.filter(q => typeof q?.t === 'string' && typeof q.n === 'string' && typeof q.r === 'string').map(q => ({ ...q, back: 1 })); this.news(); }
   news() { const n = this.mail.filter(q => !q.s).length; this.e.querySelector('.bx').innerHTML = en(n ? `信匣 · ${n} 封新的` : '信匣', n ? `Letter box, ${n} new` : 'Letter box'); }
   seen(L) { const N = L.filter(q => !q.s); if (!N.length) return; for (const q of N) q.s = 1; this.g.post.ask('mail', { r: N.map(q => q.r) }); this.news(); }
@@ -66,7 +66,7 @@ export class Letters {
     setTimeout(() => { if (g.mode !== 'play') return; const T = this.e.querySelector('.tx'), B = this.e.querySelector('.by'); T.textContent = plain(q.t); if (q.e) T.append(Object.assign(document.createElement('small'), { className: 'en', lang: 'en', textContent: q.e })); const [a, b] = this.sign(q, q.m); B.textContent = ''; B.append(Object.assign(document.createElement('b'), { textContent: a }), Object.assign(document.createElement('small'), { textContent: b })); this.cur = q; const re = this.e.querySelector('.re'); re.style.display = this.on ? '' : 'none'; re.innerHTML = q.y ? en('回信', 'Write back') : en('也写一封', 'Write one too'); this.e.querySelector('.bk').innerHTML = q.back ? en('收进信匣', 'Keep it') : en('放回水里', 'Let it drift on'); this.show('r'); }, 650);
   }
   update(dt, t) {
-    const g = this.g, play = g.mode === 'play'; if (this.stock === null && (this.fetchT -= dt) < 0) { this.stock = []; if (this.on) this.fetch(); else this.home(); }
+    if (!LETTERS) return; const g = this.g, play = g.mode === 'play'; if (this.stock === null && (this.fetchT -= dt) < 0) { this.stock = []; if (this.on) this.fetch(); else this.home(); }
     if (this.on && (this.mailT -= dt) < 0) { this.mailT = 240; this.getMail().then(() => { const q = this.mail.find(q => !q.s && !q.sent); if (q && !this.f.b.some(b => b.msg?.back)) { q.sent = 1; this.next = Math.min(this.next, 6); (this.stock ??= []).unshift(q); } }); }
     if (play && !g.mo.at && !this.open && g.boat.speed > 0.5) this.next -= dt; if (play && this.next < 0) { if (this.stock?.length && !this.f.b.some(b => b.msg)) { const q = this.stock[0]; this.spawn(); if (q.back) g.ui.hint('有人给你回信了，在那只系红绳的纸船里¦Someone wrote back. Look for the paper boat with red thread', 7); this.next = 130 + R() * 150; } else this.next = 20; if (this.stock && !this.stock.length) { this.stock = null; this.fetchT = 40; } }
     if (!this.f.b.length) { if (this.f.mesh.visible) { this.f.update(dt, t, g.boat, terrain); this.f.mesh.visible = false; } return; } this.f.mesh.visible = true;

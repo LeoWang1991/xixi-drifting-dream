@@ -14,6 +14,7 @@ import hashlib, json, os, random, re, secrets, sqlite3, sys, threading, time, un
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+LETTERS = os.environ.get('LETTERS') == '1'  # 写信默认关着：不收也不发，旧信留在库里
 PORT = int(os.environ.get('PORT', 8097)); FILE = os.path.join(os.environ.get('STATE_DIRECTORY', '.'), 'bottles.jsonl')
 ORIGIN = set(os.environ.get('ORIGIN', '').split()); KEEP = 20000; THREE = 3
 lock = threading.Lock(); used = defaultdict(deque)
@@ -162,7 +163,7 @@ def words_ok(q):
         e = bad(v)
         if e: return (422, {'e': e, 'f': k}), None, None
     return None, t, n
-def adrift(me): return db.execute('SELECT COUNT(*) FROM items WHERE u=? AND c=0 AND h=0', (me,)).fetchone()[0]
+def adrift(me): return db.execute("SELECT COUNT(*) FROM items WHERE u=? AND c=0 AND h=0 AND (k='b' OR ?)", (me, LETTERS)).fetchone()[0]
 
 def put(k, q, me, who, now):
     if not me: return 401, {}
@@ -221,11 +222,12 @@ class H(BaseHTTPRequestHandler):
         m = re.fullmatch(r'Boat ([0-9A-HJKMNP-TV-Z]{20})', self.headers.get('Authorization') or ''); return hashlib.sha256(b'boat:' + m[1].encode()).hexdigest()[:32] if m else ''
     def do_GET(self):
         w, me = self.where(), self.me()
+        if w in ('letter', 'mail') and not LETTERS: return self.out(404, {})
         with lock: r = {'b': draw('b', me)} if w == 'bottle' else {'l': draw('l', me)} if w == 'letter' else mail(me) if w == 'mail' else None
         self.out(200, r) if r is not None else self.out(404, {})
     def do_POST(self):
         self.close_connection = True; w = self.where()
-        if w not in ('bottle', 'letter', 'pick', 'reply', 'mail', 'river', 'room'): return self.out(404, {})
+        if w not in ('bottle', 'letter', 'pick', 'reply', 'mail', 'river', 'room') or (w in ('letter', 'reply', 'mail') and not LETTERS): return self.out(404, {})
         if ORIGIN and self.headers.get('Origin') not in ORIGIN: return self.out(403, {})
         try: size = int(self.headers.get('Content-Length', ''))
         except ValueError: return self.out(411, {})
