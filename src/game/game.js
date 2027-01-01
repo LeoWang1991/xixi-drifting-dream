@@ -7,11 +7,11 @@ import { V3, C, TAU, clamp, lerp, damp, smooth, easeInOut, angDiff } from '../co
 import { Sky } from '../world/sky.js';
 import { Water } from '../world/water.js';
 import { Boat, STOVE } from '../world/boat.js';
-import { makeGlow } from '../world/life.js';
+import { makeGlow, Lamps } from '../world/life.js';
 import { Rain, Koi } from '../world/things.js';
 import { SkyLanterns } from '../world/skylamp.js';
 import { Stream } from '../world/stream.js';
-import { terrain, height, sOf, way, hw, band, BRIDGE, SAND, L as LOOP } from '../world/river.js';
+import { terrain, height, sOf, way, hw, band, BRIDGE, L as LOOP } from '../world/river.js';
 import { Audio } from '../audio/audio.js';
 import { Env } from './env.js';
 import { Touch } from './touch.js';
@@ -44,12 +44,12 @@ export class Game {
     this.sky = new Sky(this.scene); this.water = new Water(e); yield; this.env = new Env(e, this.water); this.boat = new Boat(); yield* this.boat.build(this.scene); this.boat.cape.visible = false; yield;
     this.glow = makeGlow(1400); this.scene.add(this.glow.mesh); /* 进洞时也留着的：天、水、船、光点 */ this.core = new Set(this.scene.children); yield;
     this.audio = new Audio(); yield; this.input = new Input(canvas); this.ui = new UI(this); yield;
-    this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } this.longer(); if (this.save.land && view.touch) this.ui.land(true); yield;
+    this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } if (this.save.land && view.touch) this.ui.land(true); yield;
     this.alm = new Almanac(); this.mem = new Memory(this); this.mo = new Moments(this); this.sea = new Seasons(this); this.cave = new Cave(this); yield; this.bot = null; yield;
     this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = []; yield;
     this.rain = new Rain(e.mobile ? 900 : 2200); this.scene.add(this.rain.mesh); this.koi = new Koi(8); yield; this.scene.add(this.koi.mesh); this.skyL = new SkyLanterns(this.scene); yield;
     this.touch = new Touch(this); yield; this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true)); yield;
-    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...folkKin, ...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.1 * Math.round(3 * this.stream.dense); /* 分三小步变，不逐帧伸缩，倒影才不晃 */ this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); }; yield;
+    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...folkKin, ...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.3 * this.stream.dense; this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); }; yield;
     this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 }; yield;
     this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); for (const f of kin) { f(); yield; } this.life = new Journey(this); yield; this.wild = new Wild(this); yield; this.far = new Wonder(this); yield; this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this); this.tog = new Together(this); this.roll = new Scroll(this); yield;
     this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix); yield;
@@ -57,8 +57,6 @@ export class Game {
     this.frame = this.frame.bind(this); yield;
   }
   get s() { return sOf(this.boat.pos.z); }
-  /** 河后来加长过一段（沙漠）：旧存档里记着的下游位置跟着往后挪 */
-  longer() { const S = this.save, mv = s => s >= SAND.s0 ? s + SAND.D : s; if (S.river === 2) return; if (S.s != null) S.s = mv(S.s); for (const m of S.moor || []) m.s = mv(m.s); S.lit = (S.lit || []).map(k => { const [a, b] = k.split(','); return `${mv(+a)},${b}`; }); S.afloat = (S.afloat || []).map(k => k >= SAND.s0 / 6 ? k + SAND.D / 6 : k); S.river = 2; }
   keep() { if (this.mode === 'play') { this.save.s = Math.round(this.s); this.persist(); } }
   persist() { try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* 忽略 */ } }
 
@@ -73,20 +71,20 @@ export class Game {
 
   // ————— 起航与跳转 —————
   /** 把舟放到河上某处，眼前的景一次造好 */
-  place(s, turn = 0) {
-    if (this.mode !== 'title') this.engine.post.uWash.value = 0; const b = this.boat, z = -s; this.cave.reset(); this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12) + turn); this.lane = 0; this.stream.fill(z); this.mo.reset(); this.life.reset(); this.far.reset(); this.wild.reset(); this.bot.reset(); this.let.reset(); this.co.reset(); this.yr.ps = null; this.env.natural(s); this.env.at(s); this.env.apply();
-    const S = this.camS; S.yaw = b.yaw; S.ox = S.oy = 0; this.input.orbX = this.input.orbY = 0; S.shot = null; S.w = 0; b.update(0.001, this.time, { steer: null, thr: 0 }); this.snapCam(); this.water.clear(this.engine); this.water.update(0, b.pos.x, z); this.engine.precompile(this.scene); this.engine.rest(4000);
+  place(s) {
+    if (this.mode !== 'title') this.engine.post.uWash.value = 0; const b = this.boat, z = -s; this.cave.reset(); this.sparks.length = 0; this.pulses.length = 0; this.hits = []; this.skyList = []; this.koi.f = []; G.uFlash.value = 0; b.maxSpeed = 7; if (this.lake) { b.place(this.lake.start.x, this.lake.start.z, this.lake.start.yaw); this.lakeWp = 1; this.stream.off = true; } else b.place(way(z), z, Math.atan2(way(z + 6) - way(z - 6), 12)); this.lane = 0; if (!this.lake) this.stream.fill(z); this.mo.reset(); this.life.reset(); this.far.reset(); this.wild.reset(); this.bot.reset(); this.let.reset(); this.co.reset(); this.yr.ps = null; this.env.natural(s); this.env.at(s); this.env.apply();
+    const S = this.camS; S.yaw = b.yaw; S.ox = S.oy = 0; this.input.orbX = this.input.orbY = 0; this.input.zoom = 1; S.shot = null; S.w = 0; b.update(0.001, this.time, { steer: null, thr: 0 }); this.snapCam(); this.water.clear(this.engine); this.water.update(0, b.pos.x, z); this.engine.precompile(this.scene); this.engine.rest(4000);
   }
   /** 平日里河一直连着，不会切换；只有自己在“游”里点了别处，才会隔着一层雾过去 */
-  async go(s, { instant = false, turn = 0 } = {}) {
+  async go(s, { instant = false } = {}) {
     s = +s || 0; this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hideTitle(); this.mode = 'load';
-    try { VC(v, '#c9cfd2'); if (!instant) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); v.uVeil.value = 1; await this.wait(0.05); this.place(s, turn); await this.wait(0.05); this.play(); await this.tween(2.8, k => v.uVeil.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
+    try { VC(v, '#c9cfd2'); if (!instant) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); v.uVeil.value = 1; await this.wait(0.05); this.place(s); await this.wait(0.05); this.play(); await this.tween(2.8, k => v.uVeil.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
   }
   play() { this.mode = 'play'; this.hold = false; this.away = 9; this.ui.hud(true); this.input.taps.length = 0; }
   /** 题名就写在晨雾里的河上；入梦，舟便从这里动身 */
   async title() {
     this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hud(false);
-    try { if (v.uVeil.value < 1 && v.uWash.value < 0.99) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); this.mode = 'title'; this.alm.look(); v.uWash.value = 1; this.place(this.alm.start()); this.hold = true; await this.wait(0.1); v.uVeil.value = 0; /* 先是一片夜色：河从里头透出来，颜色最后才到 */ this.wait(3.6).then(() => ui.showTitle()).catch(() => {}); await this.tween(6.2, k => v.uWash.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
+    try { if (v.uVeil.value < 1 && v.uWash.value < 0.99) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); this.mode = 'title'; this.alm.look(); v.uWash.value = 1; this.place(this.alm.start()); this.hold = true; await this.wait(0.1); v.uVeil.value = 0; /* 先是一张纸：墨晕成远山，再有水和船，颜色最后才来 */ this.wait(1.7).then(() => ui.showTitle()).catch(() => {}); await this.tween(4.6, k => v.uWash.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
   }
   begin() { this.ui.hideTitle(); this.play(); }
   /** 收船：船漂进雾里，颜色褪回墨，墨褪回纸，只剩一声琴 */
@@ -143,7 +141,7 @@ export class Game {
   /** 船尾走过的路，每三米多记一点：荷花照着它一株一株慢慢立起来 */
   track(t) { const b = this.boat, T = G.uTrk.value, x = b.pos.x - b.fwd.x * 3.4, z = b.pos.z - b.fwd.z * 3.4; if (Math.hypot(T[0].x - x, T[0].y - z) > 20) for (const q of T) q.set(x, z, t - 99); else if (Math.hypot(T[1].x - x, T[1].y - z) > 3.4) { const l = T.pop(); T.unshift(l); } T[0].set(x, z, t); }
   steering(dt) {
-    let steer = null, thr = 0, helm = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt;
+    let steer = null, thr = 0, helm = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt; 
     if (this.mo.at) return { steer, thr: this.mo.at.t < this.mo.at.T ? 0.12 : 0 }; const up = this.mo.upT > 0.3; if (up) this.away = 9; /* 按着船看上头时，船自己走 */ if (this.mode !== 'play' || this.ui.modal && this.away < 0) return { steer, thr }; const own = this.away === 0; if (!(I.hold && I.p.size === 1)) this.aim = null;
     if (!this.hold && !I.act) { const q = this.cave.lead(this.away); if (q) { this.lane = 0; return q; } }
     let [h, v] = I.axis(); if (Math.abs(h) < 0.04) h = 0; if (Math.abs(v) < 0.04) v = 0;
@@ -151,6 +149,9 @@ export class Game {
     else if (!up && I.hold && I.p.size === 1 && !this.brush && this.heldT > 0.2 && !this.ui.modal) { /* 指哪往哪：方向在按下时定住，手指挪动才改，镜头转动不算 */ const A = this.aim; if (!A || Math.hypot(I.x - A.x, I.y - A.y) > 5) { const p = this.ground(I.x, I.y), dx = p.x - b.pos.x, dz = p.z - b.pos.z, d = Math.hypot(dx, dz); this.aim = { x: I.x, y: I.y, yaw: d > 3 ? Math.atan2(-dx, -dz) : null, thr: clamp((d - 3) / 16, 0.25, 1) }; } if (this.aim.yaw != null) { steer = this.aim.yaw; thr = this.aim.thr; } }
     else if (this.hold || I.act && !up) thr = 0;
     else if (this.away > 2.2 || b.speed < 2.6 && this.away > 0.7) { // 放手：随水走
+      if (this.lake) { const R = this.lake.route; let wp = R[this.lakeWp % R.length]; if (Math.hypot(wp.x - b.pos.x, wp.z - b.pos.z) > 85) { let bi = 0, bd = 1e9; R.forEach((q, i) => { const d = Math.hypot(q.x - b.pos.x, q.z - b.pos.z); if (d < bd) { bd = d; bi = i; } }); this.lakeWp = (bi + 1) % R.length; wp = R[this.lakeWp]; }
+        if (Math.hypot(wp.x - b.pos.x, wp.z - b.pos.z) < 13) { this.lakeWp = (this.lakeWp + 1) % R.length; wp = R[this.lakeWp]; }
+        return { steer: Math.atan2(-(wp.x - b.pos.x), -(wp.z - b.pos.z)), thr: I.space ? 0 : (2.9 / b.maxSpeed) * this.ctl.thr * this.tog.pace() }; }
       thr = 2.9 / b.maxSpeed; const dir = Math.atan2(way(b.pos.z - 6) - way(b.pos.z - 18), 12); if (Math.abs(angDiff(b.yaw, dir)) > 0.12) this.lane = b.pos.x - way(b.pos.z); /* 先把船头摆顺，摆顺时在哪就算哪，不往回拐 */
       const z = b.pos.z - 30, br = band(sOf(z), BRIDGE - 20, BRIDGE + 20, 50), m = Math.max(0, hw(z) * 0.5 - 2) * (1 - br), tx = way(z) + clamp(this.lane, -m, m);
       const df = angDiff(b.yaw, Math.atan2(b.pos.x - tx, 30)), mx = clamp(Math.abs(df) * 0.7, 0.3, 0.8); /* 偏得多就转快些，快顺了再慢下来 */ const s0 = b.yaw + clamp(df, -mx, mx), fw = b.fwd; steer = this.dodge(s0); /* 回正慢慢来；前头有石头、快到岸边时才照常转 */ const soft = steer === s0 && Math.max(height(b.pos.x + fw.x * 9, b.pos.z + fw.z * 9), height(b.pos.x + fw.x * 16, b.pos.z + fw.z * 16)) < -0.9; return { steer, soft, thr: I.space ? 0 : thr * this.ctl.thr * this.tog.pace() }; } // 停在哪条水道上，就沿着它与河岸平行地往前走
@@ -181,14 +182,14 @@ export class Game {
   // ————— 相机 —————
   camTarget(dt) {
     const b = this.boat, asp = this.cam.aspect, port = smooth(1.15, 0.6, asp); const S = this.camS; const I = this.input; S.ox = damp(S.ox, I.orbX, 6, dt); S.oy = damp(S.oy, I.orbY, 6, dt); if (b.speed > 2 && !I.p.size) { I.orbX = damp(I.orbX, 0, 0.35, dt); I.orbY = damp(I.orbY, 0, 0.35, dt); } if (Math.abs(I.orbX) > Math.PI) { const k = Math.sign(I.orbX) * TAU; I.orbX -= k; S.ox -= k; }
-    S.yaw += b.turn * dt * 0.8; /* 船一转镜头同时转，不慢半拍 */ S.yaw += angDiff(S.yaw, b.yaw) * (1 - Math.exp(-2.3 * dt)); let y = S.yaw + S.ox, /* 正对船尾：船居中、不歪 */ el = clamp(0.235 + S.oy + port * 0.03, 0.03, 1.2), D = lerp(13.5, 16.5, port) * I.zoom * (1 + b.speed * 0.008); const [bD, bE, bL] = this.mo.breath(); el = clamp(el + bE, 0.035, 1.2); D *= bD; const p = V3(b.pos.x + Math.sin(y) * Math.cos(el) * D, 1.6 + Math.sin(el) * D + b.lift, b.pos.z + Math.cos(y) * Math.cos(el) * D); const T = terrain; if (!(this.cave.u > -12)) { for (let i = 0; i < 6; i++) { let over = 0; for (const f of [1, 0.75, 0.5]) over = Math.max(over, T.height(lerp(b.pos.x, p.x, f), lerp(b.pos.z, p.z, f)) + 1.3 - lerp(2, p.y, f)); if (over <= 0) break; p.x = lerp(p.x, b.pos.x, 0.12); p.z = lerp(p.z, b.pos.z, 0.12); p.y += Math.min(over, 0.9); } }
+    S.yaw += b.turn * dt * 0.8; /* 船一转镜头同时转，不慢半拍 */ S.yaw += angDiff(S.yaw, b.yaw) * (1 - Math.exp(-2.3 * dt)); let y = S.yaw + S.ox, /* 正对船尾：船居中、不歪 */ el = clamp(0.235 + S.oy + port * 0.03, 0.03, 1.2), D = lerp(13.5, 16.5, port) * I.zoom * (1 + b.speed * 0.008); const [bD, bE, bL] = this.mo.breath(); el = clamp(el + bE, 0.035, 1.2); D *= bD; const p = V3(b.pos.x + Math.sin(y) * Math.cos(el) * D, 1.6 + Math.sin(el) * D + b.lift, b.pos.z + Math.cos(y) * Math.cos(el) * D); const T = this.lake?.terrain || terrain; if (!(this.cave.u > -12)) { for (let i = 0; i < 6; i++) { let over = 0; for (const f of [1, 0.75, 0.5]) over = Math.max(over, T.height(lerp(b.pos.x, p.x, f), lerp(b.pos.z, p.z, f)) + 1.3 - lerp(2, p.y, f)); if (over <= 0) break; p.x = lerp(p.x, b.pos.x, 0.12); p.z = lerp(p.z, b.pos.z, 0.12); p.y += Math.min(over, 0.9); } }
     const l = V3(b.pos.x - Math.sin(y) * 7, 2.3 + port * 0.4 + b.lift + bL, b.pos.z - Math.cos(y) * 7); /* 船始终在画面正中 */ return { p, l, fov: lerp(47, 63, port) };
   }
   snapCam() { this.camS.fp = null; this.updateCam(0.001); }
   updateCam(dt) {
     const S = this.camS, t = this.time, c = this.camTarget(dt); S.fp ??= c.p.clone(); S.fl ??= c.l.clone(); if (this._snap !== S.fp) { this._snap = S.fp; S.fl.copy(c.l); } S.fp.lerp(c.p, 1 - Math.exp(-3.2 * dt)); if (this.boat.lift > 0.5) S.fp.y = c.p.y; S.fl.lerp(c.l, 1 - Math.exp(-3.5 * dt)); S.fl.y = c.l.y;
     const want = S.shot ? 1 : 0; S.w = S.shotK ? damp(S.w, want, S.shotK, dt) : want; let p = S.fp.clone(), l = S.fl.clone(), fov = c.fov; const s = S.shot || S.lastShot; if (s && S.w > 0.001) { const q = typeof s === 'function' ? s(t, dt) : s; p.lerp(q.p, S.w); l.lerp(q.l, S.w); fov = lerp(fov, q.fov || fov, S.w); if (S.shot) S.lastShot = S.shot; }
-    const TT = terrain; if (!this.cave.cam(p, l)) p.y = Math.max(p.y, Math.min(TT.height(p.x, p.z), 14) + 1.4);
+    const TT = this.lake?.terrain || terrain; if (!this.cave.cam(p, l)) p.y = Math.max(p.y, Math.min(TT.height(p.x, p.z), 14) + 1.4);
     p.x += Math.sin(t * 0.31) * 0.09; p.y += Math.sin(t * 0.43) * 0.07; this.cam.position.copy(p); this.cam.up.set(0, 1, 0); this.cam.lookAt(l); if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
   shot(s, k = 0.8) { this.camS.shotK = k; this.camS.shot = s; if (!s) this.camS.shotK = k; }
@@ -198,8 +199,8 @@ export class Game {
     this.time += dt; const t = this.time; G.uTime.value = t; this.aura = [];
     const ts = this.tasks; this.tasks = []; for (const k of ts) { if (k.tk !== this.token) { k.rej(ABORT); continue; } let done = false; try { done = k.check(dt); } catch (e) { k.rej(e); continue; } if (done) k.res(); else this.tasks.push(k); }
     const b = this.boat, cv = this.cave; { const T = this.touch, I = T.items; if (cv.on) T.items = cv.its; this.handleTaps(dt); if (T.items === cv.its) T.items = I; } this.blk = []; for (const c of this.stream.near()) { if (Math.abs(c.z0 - 30 - b.pos.z) < 60) this.blk.push(...c.block); for (const f of c.tick) f(t); }
-    b.update(dt, t, { ...this.steering(dt), terrain, water: this.water, drift: 0, blockers: this.blk }); G.uHull.value.set(b.pos.x, b.pos.z, b.yaw, b.lift < 0.5 ? 1 + clamp(Math.abs(b.speed) / 2.2) : 0); this.track(t); if (b.rowing > 0.5 && this.mode === 'play') { this.oarT = (this.oarT || 0) - dt; if (this.oarT <= 0) { this.oarT = 2.6 + Math.random() * 1.2; this.audio.oar(0.07, Math.random() * 0.3 - 0.15); } }
-    const s = this.s; if (this.ps > LOOP - 60 && s < 60 && this.mode === 'play') { this.save.loops++; this.yr.lap(); this.roll.lap(); this.keep(); } this.ps = s; this.alm.update(dt, this); if (this.mode === 'play') this.env.tick(dt, s); this.env.at(s, this.alm.show); this.alm.env(this.env.cur); this.sea.update(dt, t, s, this.env.cur); this.yr.env(this.env.cur); this.mo.env(this.env.cur); cv.env(this.env.cur); this.far.env(this.env.cur, s, dt); this.env.apply(); this.settle(dt, s); this.stream.update(b.pos.z, this.manual ? 30 : 2.6); this.stream.warm(this.mode === 'title', this.engine.post.uVeil.value > 0.6 ? 14 : 6); this.water.update(dt, b.pos.x, b.pos.z); this.life.update(dt, t, s); this.far.update(dt, t, s); this.wild.update(dt, t, s); this.bot.update(dt, t); this.let.update(dt, t); this.yr.update(dt, t, s); this.co.update(dt, t); this.tog.update(dt, t); this.mo.update(dt, t, s); cv.tick(dt, t, s); if ((this.keepT = (this.keepT || 0) + dt) > 8) { this.keepT = 0; this.keep(); }
+    b.update(dt, t, { ...this.steering(dt), terrain: this.lake?.terrain || terrain, water: this.water, drift: 0, blockers: this.blk }); G.uHull.value.set(b.pos.x, b.pos.z, b.yaw, b.lift < 0.5 ? 1 + clamp(Math.abs(b.speed) / 2.2) : 0); this.track(t); if (b.rowing > 0.5 && this.mode === 'play') { this.oarT = (this.oarT || 0) - dt; if (this.oarT <= 0) { this.oarT = 2.6 + Math.random() * 1.2; this.audio.oar(0.07, Math.random() * 0.3 - 0.15); } }
+    const s = this.s; if (this.ps > LOOP - 60 && s < 60 && this.mode === 'play') { this.save.loops++; this.yr.lap(); this.roll.lap(); this.keep(); } this.ps = s; this.alm.update(dt, this); if (this.mode === 'play') this.env.tick(dt, s); this.env.at(s, this.alm.show); this.alm.env(this.env.cur); this.sea.update(dt, t, s, this.env.cur); this.yr.env(this.env.cur); this.mo.env(this.env.cur); cv.env(this.env.cur); this.far.env(this.env.cur, s, dt); this.env.apply(); this.settle(dt, s); if (this.lake) this.stream.off = true; else { this.stream.update(b.pos.z, this.manual ? 30 : 2.6); this.stream.warm(this.mode === 'title', this.engine.post.uVeil.value > 0.6 ? 14 : 6); } this.water.update(dt, b.pos.x, b.pos.z); this.life.update(dt, t, s); this.far.update(dt, t, s); this.wild.update(dt, t, s); this.bot.update(dt, t); this.let.update(dt, t); this.yr.update(dt, t, s); this.co.update(dt, t); this.tog.update(dt, t); this.mo.update(dt, t, s); cv.tick(dt, t, s); if ((this.keepT = (this.keepT || 0) + dt) > 8) { this.keepT = 0; this.keep(); }
     for (const l of this.skyList) { l.y += l.v * dt; l.v = damp(l.v, 1.35, 0.2, dt); /* 越高风越大，顺着风斜斜地飘；刚放手时还软着，慢慢鼓起来 */ const A = G.uAir.value, h = 0.25 + 0.55 * smooth(4, 40, l.y); l.x += (Math.sin(t * 0.4 + l.ph) * 0.35 + A.x * h) * dt; l.z += (A.y * h * 0.5 - 0.3) * dt; l.o = smooth(-0.6, 3, l.y - l.y0) * smooth(112, 92, l.y); l.g = (0.55 + 0.45 * smooth(0, 4, l.y - l.y0)) * smooth(110, 70, l.y); l.rz = Math.sin(t * 0.63 + l.ph) * 0.075 - A.x * 0.05; l.rx = Math.sin(t * 0.47 + l.ph * 1.7) * 0.06 + A.y * 0.04; } if (this.skyList.some(l => l.y > 110)) { this.skyList = this.skyList.filter(l => { if (l.y < 110) return true; l.it.dead = true; return false; }); this.touch.sweep(); }
     this.skyL.set(this.skyList, t); this.koi.update(dt, t); this.touch.update(dt); this.rain.update(b.pos, null, dt, this.env.wx.air * 0.55 + 0.5 * (this.life.gA || 0)); this.engine.shC.set(b.pos.x, 0, b.pos.z).addScaledVector(b.fwd, 15);
     this.hits = this.hits.filter(h => (h[6] += dt) < 1.4); for (const h of this.hits) this.aura.push([h[0], h[1], h[2], h[3] * (1 + h[6] * 0.7), h[4], h[5] * Math.pow(1 - h[6] / 1.4, 2) * Math.min(1, h[6] * 14 + 0.3)]); if (b.guests.star.on) { const p = b.guests.star.g.getWorldPosition(this._st ??= V3()); this.aura.push([p.x, p.y, p.z, 0.55 + 0.1 * Math.sin(t * 3), '#ffe8a8', 1]); }

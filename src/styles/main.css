@@ -6,7 +6,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0e15;color:var(--fg
 #ui{position:fixed;inset:0;pointer-events:none}
 :where(#ui) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #ui button:focus-visible{outline:1px solid var(--gold);outline-offset:4px;border-radius:4px}
+
 @keyframes br{50%{transform:scale(2.2);opacity:.3}}
+
 /* —— 题名 —— */
 .title{position:absolute;inset:0;opacity:0;transition:opacity 2.4s;visibility:hidden}
 .title.on{opacity:1;visibility:visible}
@@ -23,21 +25,41 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0e15;color:var(--fg
 .title .go button:hover{letter-spacing:.42em;color:var(--gold)}.title .go button:hover::after{transform:scaleX(1.25)}
 .title .go .sm{font:400 17px/1 var(--kai);opacity:.85}
 .title .tip{position:absolute;right:calc(20px + var(--sr));bottom:calc(16px + var(--sb));margin:0;font-size:13px;opacity:.6;letter-spacing:.12em;text-shadow:var(--sh)}
+
 /* —— 诗柱 —— */
-.light .hint,.light .bar,.light .act{color:#23262d;--sh:0 0 14px rgba(255,255,255,.95)}
+.poem{position:absolute;top:calc(22px + var(--st));right:calc(24px + var(--sr));display:flex;flex-direction:row-reverse;gap:clamp(5px,calc(1*var(--vh)),11px);opacity:0;transition:opacity 1.6s;font-family:var(--brush)}
+.poem.on{opacity:1}
+.poem .col{display:flex;flex-direction:column;gap:1px;align-items:center}
+.poem .c{width:clamp(21px,calc(3.35*var(--vh)),32px);height:clamp(21px,calc(3.35*var(--vh)),32px);display:grid;place-items:center;font-size:clamp(19px,calc(3*var(--vh)),29px);line-height:1;position:relative;text-shadow:var(--sh)}
+.poem .c::before{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.32;transition:opacity 1s}
+.poem .c b{font-weight:400;opacity:0;filter:blur(8px);transform:scale(1.7);transition:all 1.5s cubic-bezier(.2,.7,.2,1)}
+.poem .c.f::before{opacity:0}.poem .c.f b{opacity:1;filter:none;transform:none}
+.poem .ttl{font-family:var(--kai);writing-mode:vertical-rl;font-size:13px;letter-spacing:.2em;opacity:.72;margin-left:7px;text-shadow:var(--sh);padding-top:4px}
+.light .poem,.light .hint,.light .bar,.light .act{color:#23262d;--sh:0 0 14px rgba(255,255,255,.95)}
+
 /* —— 大字诗句 —— */
+.verse{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden}
+.verse.on{visibility:visible}
+.verse p{margin:0;writing-mode:vertical-rl;font:400 clamp(38px,min(calc(8.6*var(--vh)),calc(13*var(--vw))),88px)/1.35 var(--brush);letter-spacing:.06em;color:#fff6e2;text-shadow:0 0 34px rgba(255,225,170,.5),0 2px 18px rgba(5,10,28,.7);white-space:pre;max-height:calc(84*var(--vh))}
+.verse span{display:inline-block;opacity:0;filter:blur(16px);transform:translateY(-8px);transition:opacity 1.3s,filter 1.3s,transform 1.8s}
+.verse.show span{opacity:1;filter:none;transform:none}.verse.hide span{opacity:0;filter:blur(20px);transform:translateY(-26px)}
+.light .verse p{color:#16181e;text-shadow:0 0 30px rgba(255,255,255,.9)}
+
 /* —— 章首 —— */
 .card{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity 1.6s;visibility:hidden;color:#efe6d2}
-.card.on{opacity:1;visibility:visible}
+.card.on{opacity:1;visibility:visible}.card.inkc{color:#23262d}
 .card>div{display:flex;flex-direction:row-reverse;gap:clamp(20px,calc(5*var(--vw)),44px);align-items:flex-start}
 .card h2{margin:0;writing-mode:vertical-rl;font:400 clamp(64px,calc(13*var(--vh)),120px)/1 var(--cao)}
 .card .m{writing-mode:vertical-rl;font-size:15px;letter-spacing:.3em;opacity:.7;padding-top:8px}
 .card .o{writing-mode:vertical-rl;font-size:clamp(17px,calc(2.6*var(--vh)),22px);line-height:2.1;letter-spacing:.24em;padding-top:clamp(40px,calc(9*var(--vh)),90px)}
 .card .seal{width:34px;height:34px;font-size:20px;margin-top:14px}
+
 /* —— 提示 —— */
 .hint{position:absolute;left:50%;bottom:calc(clamp(84px,calc(12*var(--vh)),128px) + var(--sb));transform:translateX(-50%);margin:0;width:min(calc(88*var(--vw)),620px);text-align:center;font-size:clamp(16px,calc(2.3*var(--vh)),20px);letter-spacing:.2em;line-height:1.8;text-shadow:var(--sh);opacity:0;transition:opacity 1s;white-space:pre-line}
 .hint.on{opacity:.95}
+.versing .hint{opacity:0!important}
 .hint.up{bottom:calc(clamp(196px,calc(29*var(--vh)),250px) + var(--sb))}
+
 /* —— 按蓄圆环 —— */
 .act{position:absolute;left:50%;bottom:calc(clamp(56px,calc(9*var(--vh)),92px) + var(--sb));width:124px;height:124px;margin-left:-62px;opacity:0;transition:opacity .9s;display:grid;place-items:center}
 .act.on{opacity:1}
@@ -47,6 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0e15;color:var(--fg
 .act .r{position:absolute;inset:0;border:1.5px solid currentColor;border-radius:50%;opacity:0}
 .act span{position:relative;font:400 27px/1 var(--brush);text-shadow:0 0 12px rgba(10,14,30,.7);letter-spacing:.05em}
 .light .act .d{background:radial-gradient(circle,rgba(40,46,58,.28),rgba(40,46,58,.08) 60%,transparent 72%)}.light .act span{text-shadow:0 0 10px #fff}
+
 /* —— 边栏 —— */
 html.rot #stage,html.rot #ui{inset:auto;left:0;top:0;width:calc(100*var(--vw));height:calc(100*var(--vh));transform-origin:0 0;transform:translateX(var(--W)) rotate(90deg)}
 html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}
@@ -64,6 +87,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .bar .x{opacity:0;transform:translateY(-12px);pointer-events:none!important}.bar.open .x{opacity:1;transform:none;pointer-events:auto!important}
 .bar .lit{color:#ffd28a}.light .bar .lit{color:var(--red)}
 .bar .mn{font-size:0;position:relative}.bar .mn::before{content:"";width:20px;height:9px;border:1.6px solid currentColor;border-top:0;border-radius:0 0 14px 14px;transform:translateY(4px)}.bar .mn::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;top:13px}
+
 /* —— 诗成 —— */
 .fin{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 2s;background:radial-gradient(ellipse at center,rgba(8,12,26,.55),rgba(8,12,26,.12) 75%)}
 .fin.on{opacity:1;visibility:visible}.light .fin{background:radial-gradient(ellipse at center,rgba(240,240,238,.75),rgba(240,240,238,.15) 75%);color:#1d2026}
@@ -75,20 +99,27 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .fin .n{margin:0;max-width:min(calc(84*var(--vw)),560px);font-size:clamp(15px,calc(2*var(--vh)),17px);line-height:2;text-align:center;opacity:.92;letter-spacing:.06em;text-shadow:var(--sh)}.light .fin .n{text-shadow:none}
 .lnk{font:400 25px/1 var(--brush)!important;letter-spacing:.26em;padding:14px 20px!important;position:relative;text-shadow:var(--sh)}
 .lnk::after{content:"";position:absolute;left:18%;right:18%;bottom:6px;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent);opacity:.7;transition:left .6s,right .6s}.lnk:hover::after{left:4%;right:4%}
+
 /* —— 纸船短句 —— */
 .note{position:absolute;left:clamp(150px,calc(20*var(--vw)),300px);top:50%;transform:translate(-50%,-50%) rotate(-1.4deg) scale(.96);background:var(--paper) linear-gradient(115deg,transparent 48%,rgba(120,100,70,.12) 49%,rgba(255,255,255,.35) 50%,transparent 53%);color:#2b2a2c;padding:34px 42px;font-size:20px;line-height:2.1;letter-spacing:.14em;white-space:pre-line;opacity:0;visibility:hidden;transition:all 1.1s;box-shadow:0 20px 60px rgba(4,8,20,.45);text-align:center;clip-path:polygon(1% 2%,99% 0,100% 97%,0 100%)}
 .note.on{opacity:.97;visibility:visible;transform:translate(-50%,-50%) rotate(-1.4deg)}
+
 /* —— 诗卷面板 —— */
 .pan{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .9s;pointer-events:none;color:#26262a}
 .pan.on{opacity:1;visibility:visible;pointer-events:auto}
 .pan .bg{position:absolute;inset:0;background:rgba(8,11,20,.55)}
-.pan .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(960px,calc(calc(100*var(--vw)) - 28px));max-height:calc(100dvh - 40px);background:#ece4d3 radial-gradient(ellipse at 20% 10%,#f5efe2,transparent 60%);box-shadow:0 30px 90px rgba(0,0,0,.5);display:flex;flex-direction:column;border-radius:3px}
+.pan .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1180px,calc(calc(100*var(--vw)) - 28px));max-height:calc(100dvh - 40px);background:#ece4d3 radial-gradient(ellipse at 20% 10%,#f5efe2,transparent 60%);box-shadow:0 30px 90px rgba(0,0,0,.5);display:flex;flex-direction:column;border-radius:3px}
 .pan header{display:flex;align-items:center;justify-content:space-between;padding:18px 26px 6px}
 .pan h3{margin:0;font:400 36px/1.1 var(--cao)}.pan .cl{width:44px;height:44px;font:400 22px/1 var(--brush)!important;color:#6a5a48!important}
 .pan .body{overflow:auto;padding:8px 26px 24px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-.chs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.chs{display:grid;grid-template-columns:repeat(var(--cols,10),minmax(0,1fr));gap:8px}
+.chs[data-rows="2"] .ch{height:min(calc(19*var(--vh)),168px)}
+.chs[data-rows="3"] .ch,.chs[data-rows="4"] .ch{height:min(calc(15*var(--vh)),132px)}
+.chs .ch .badge{position:absolute;left:8px;top:10px;writing-mode:vertical-rl;font:400 12px/1.15 var(--brush);letter-spacing:.18em;color:#fbeee0;background:#b8352a;padding:5px 3px;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.chs .ch.sel{box-shadow:inset 0 0 0 2px rgba(251,238,224,.9),inset 0 0 0 5px rgba(184,53,42,.85)}
+.real-credit{margin:10px 2px 0;font-size:12px;line-height:1.7;opacity:.58;letter-spacing:.04em}
 #ui .chs .ch{color:#fff8ea}#ui .chs .ch.wh{color:#23262c}
-.chs .ch{position:relative;height:clamp(124px,calc(19*var(--vh)),168px);overflow:hidden;border-radius:2px;color:#fff;isolation:isolate;transition:transform .7s}
+.chs .ch{position:relative;height:min(calc(26*var(--vh)),220px);overflow:hidden;border-radius:2px;color:#fff;isolation:isolate;transition:transform .7s}
 .chs .ch:hover{transform:translateY(-5px)}
 .chs .ch::before{content:"";position:absolute;inset:0;background:var(--g);z-index:-1}
 .chs .ch .nm{position:absolute;top:16px;right:50%;transform:translateX(50%);writing-mode:vertical-rl;font:400 38px/1 var(--cao);text-shadow:0 2px 12px rgba(0,0,0,.35)}
@@ -96,11 +127,12 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .chs .ch .seal{position:absolute;left:12px;top:16px;width:26px;height:26px;font-size:15px}
 .chs .ch.wh{color:#23262c}.chs .ch.wh .nm,.chs .ch.wh .in{text-shadow:none}
 .seg{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:18px;font-size:16px}
-.seg button{padding:10px 14px!important;min-height:44px;border-bottom:1px solid rgba(60,48,36,.3)!important;letter-spacing:.08em}
+.seg button{padding:10px 14px!important;min-height:44px;border-bottom:1px solid rgba(60,48,36,.3)!important;letter-spacing:.08em}.seg button.sel{color:var(--red)!important;border-color:var(--red)!important}
 .papers{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.papers p{margin:0;background:#f8f3e8;padding:14px 12px;font-size:14px;line-height:1.9;white-space:pre-line;text-align:center;min-height:92px;display:grid;place-items:center}.papers p.no{opacity:.45}
 .pan input[type=range]{width:180px;accent-color:var(--red);height:30px}
 .pan h4{font:400 22px/1 var(--brush);margin:26px 0 0}
 .credits{font-size:13px;line-height:1.9;opacity:.7;margin:22px 0 0}
+
 /* —— 静坐 —— */
 .zen{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 1.6s}
 .zen.on{opacity:1;visibility:visible}.zen .o{width:min(46vmin,300px);height:min(46vmin,300px);display:grid;place-items:center;position:relative}
@@ -115,22 +147,31 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .shot.on{opacity:1;visibility:visible;pointer-events:auto}.shot img{max-width:calc(90*var(--vw));max-height:calc(100dvh - 150px);box-shadow:0 24px 80px rgba(0,0,0,.6);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 .shot .q{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}.shot small{opacity:.7}.shot>div{display:grid;gap:10px;justify-items:center}
 /* —— 祈愿 —— */
+.wish{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 1.4s}.wish.on{opacity:1;visibility:visible}
+.wish form{display:grid;gap:16px;justify-items:center;pointer-events:auto;text-align:center;padding:20px}.wish label{font-size:19px;line-height:2;letter-spacing:.14em;text-shadow:var(--sh);white-space:pre-line}
+.wish input{width:min(calc(80*var(--vw)),380px);background:rgba(20,24,50,.35);border:0;border-bottom:1px solid rgba(255,236,200,.7);color:#fff6e2;font:400 24px/1.4 var(--kai);text-align:center;padding:10px 8px;outline:none;user-select:text;-webkit-user-select:text}.wish input::placeholder{color:rgba(255,246,226,.62)}
+
 :where(.narrow) .title h1{right:calc(9*var(--vw));font-size:clamp(70px,min(calc(14.5*var(--vh)),calc(24*var(--vw))),128px);top:40%;transform:translateY(-50%)}
 :where(.narrow) .title .seal{right:calc(11*var(--vw));top:calc(40% + min(calc(29*var(--vh)),calc(58*var(--vw))))}
 :where(.narrow) .title .sub{right:calc(calc(9*var(--vw)) + clamp(82px,min(calc(16*var(--vh)),calc(27*var(--vw))),146px));top:14%;font-size:15px}
 :where(.narrow) .title .go{left:calc(9*var(--vw));bottom:calc(calc(9*var(--vh)) + var(--sb));gap:14px}
 :where(.narrow) .title .tip{display:none}
+:where(.narrow) .poem{right:calc(12px + var(--sr));top:calc(14px + var(--st));gap:4px}
+:where(.narrow) .poem .ttl{font-size:12px;margin-left:3px}
 :where(.narrow) .zen .q{gap:4px}
 :where(.narrow) .zen .q .lnk{font-size:22px!important;padding:14px 12px!important;letter-spacing:.14em}
+:where(.narrow) .poem .c{width:22px;height:22px;font-size:20px}
 :where(.narrow) .bar{left:calc(8px + var(--sl));top:calc(8px + var(--st))}
-:where(.narrow) .chs{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-:where(.narrow) .chs .ch{height:128px}
+:where(.narrow) .chs{grid-template-columns:repeat(var(--cols-n,5),minmax(0,1fr));gap:7px}
+:where(.narrow) .chs .ch{height:118px}
 :where(.narrow) .chs .ch .nm{font-size:28px;top:12px;right:50%;transform:translateX(50%)}
 :where(.narrow) .chs .ch .in{bottom:12px}
 :where(.narrow) .chs .ch .seal{top:12px}
 :where(.narrow) .pan header{padding:14px 18px 4px}
 :where(.narrow) .pan .body{padding:8px 18px 20px}
 :where(.narrow) .note{left:50%;top:62%;font-size:17px;padding:20px 26px;width:max-content;max-width:calc(86*var(--vw))}
+
+
 :where(.short) .title h1{font-size:calc(19.5*var(--vh));top:53%}
 :where(.short) .chs .ch .in{font-size:11px;line-height:1.5}
 :where(.short) .chs .ch .nm{font-size:30px}
@@ -139,6 +180,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 :where(.short) .title .go{bottom:calc(calc(8*var(--vh)) + var(--sb));gap:8px}
 :where(.short) .title .go button{font-size:27px;padding:8px 6px}
 :where(.short) .title .go .sm{font-size:16px}
+:where(.short) .poem .c{width:19px;height:19px;font-size:17px}
 :where(.short) .act{transform:scale(.72);transform-origin:50% 100%;bottom:22px}
 :where(.short) .hint{bottom:calc(58px + var(--sb));font-size:15px;line-height:1.5}
 :where(.short) .hint.up{bottom:118px}
@@ -152,10 +194,13 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 :where(.short) .fin .v .seal{width:20px;height:20px;font-size:12px}
 :where(.short) .fin .n{max-width:calc(92*var(--vw))}
 :where(.short) .fin .lnk{padding:8px 16px!important;font-size:21px!important}
+:where(.short) .verse p{font-size:calc(9.4*var(--vh))}
 :where(.short) .card .o{padding-top:calc(4*var(--vh))}
+
 @media(prefers-reduced-motion:reduce){.title h1 span,.title .sub,.title .go,.title .seal{animation-duration:.01s}}
 :where(.touch) .hint{bottom:calc(150px + var(--sb))}:where(.touch.short) .hint{bottom:calc(60px + var(--sb));width:min(calc(56*var(--vw)),520px)}
 :where(.short) .stick{width:104px;height:104px;left:calc(26px + var(--sl));bottom:calc(16px + var(--sb))}
+
 /* —— 英文小字：斜体、疏排、淡一层，永远不抢中文 —— */
 .en{font:italic 400 12px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.14em;opacity:.72;white-space:nowrap;text-transform:none}
 .title h1 .en{position:absolute;right:calc(100% + clamp(4px,calc(1.2*var(--vh)),14px));top:.16em;font-size:clamp(13px,calc(2.1*var(--vh)),19px);letter-spacing:.42em;opacity:0;filter:blur(8px);animation:enin 2.4s 3.4s forwards;text-shadow:var(--sh)}
@@ -174,6 +219,7 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 @media(prefers-reduced-motion:reduce){.title h1 .en{animation-duration:.01s}}
 .title h1 .en,.bar .x .en,.title .go .en,.title .tip .en{color:#fffaf0;opacity:.95;text-shadow:0 0 3px rgba(40,34,48,.75),0 1px 12px rgba(30,26,46,.7)}.title h1 .en{opacity:0}@keyframes enin{to{opacity:1;filter:blur(0)}}
 .narrow .pan h3 .en{display:block;margin:6px 0 0}
+
 .hint .en{display:block;margin-top:5px;font-size:13px;letter-spacing:.08em;opacity:.9;white-space:normal}
 .zen .o span{text-align:center}.zen .o span .en{display:block;margin-top:8px;font-size:13px;letter-spacing:.16em}
 .shot small .en{margin-left:.8em}
@@ -197,8 +243,10 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .moor button,.moor .en{color:#fffaf0;text-shadow:0 0 4px rgba(30,26,36,.85),0 1px 14px rgba(30,26,40,.8)}
 .lvs p .en{white-space:normal;letter-spacing:.04em}:where(.narrow) .lvs p .en{display:block;margin:4px 0 0}
 @media (max-height:480px){.bar{gap:0}.bar button.x{min-height:0;height:36px;line-height:1}}
+
 .zen .nap{bottom:calc(168px + var(--sb))}.zen .nap.two{bottom:calc(102px + var(--sb))}.zen .o:has(~.nap){transform:translateY(-6vh)}
 :where(.short) .zen .nap{bottom:auto;top:calc(8px + var(--st))}:where(.short) .zen .nap{transform:translateX(-58%)}:where(.short) .zen .nap.two{top:calc(8px + var(--st));transform:translateX(64%)}:where(.short) .zen .nap .lnk{padding-left:8px;padding-right:8px}
+
 /* —— 纸船里的信 —— */
 .let{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .8s;pointer-events:none;color:#2a2622;--hand:"Kaiti SC","STKaiti","KaiTi","BiauKai","LXGW WenKai",serif}.let.on{opacity:1;visibility:visible;pointer-events:auto}
 .let .bg{position:absolute;inset:0;background:rgba(8,11,20,.5)}
@@ -219,11 +267,13 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 .short .let .paper{width:min(680px,calc(100*var(--vw) - 32px));padding:14px 26px 8px;max-height:calc(100dvh - 12px)}.short .let h3{font-size:22px;margin-bottom:4px}.short .let textarea{min-height:calc(3*2.1em);height:calc(3*2.1em);font-size:17px}.short .let .nm{margin-top:6px}.short .let .fr{display:none}.short .let .an{padding:2px 0}.short .let .no{min-height:1.5em;margin:0}.short .let .no .en{display:inline;margin-left:8px}
 .let p .en,.let .no .en{white-space:normal}.let .nm span .en,.let .an .en{margin-left:7px;opacity:.65}
 @media (max-height:480px){.bar button.x{height:32px}.bar button.mn{height:36px}}
+
 .let .bx{display:block;margin:2px auto 0;padding:8px 14px;font:400 15px/1.2 var(--kai)!important;color:#756450!important}.let .bx .en{margin-left:7px;opacity:.8}
 .let .mb p{margin:0;font-size:14px;line-height:1.75}.let .mb p .en{display:block;font-size:12px;line-height:1.5;opacity:.7}.let .ls{display:grid;gap:14px;margin-bottom:20px}.let .nil{color:#756450}
 .let .one{padding:12px 16px;background:rgba(255,255,255,.45);display:grid;gap:4px}.let .one.new{box-shadow:inset 3px 0 0 var(--red)}.let .one p{font:400 18px/1.8 var(--hand);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.let .one b{font:400 17px/1.4 var(--hand);text-align:right}.let .one small{text-align:right;font-size:12px;color:#756450}
 .let .tk{border-top:1px solid rgba(120,90,60,.25);padding-top:14px}.let .id{display:block;margin:12px 0 4px;font:400 17px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.04em;text-align:center;user-select:all;-webkit-user-select:all}.let .tk .nm{margin-top:8px}.let .tk .nm input{font-size:16px}.let .us{font:400 16px/1.2 var(--kai)!important;color:#8a3a2a!important;padding:10px 8px;white-space:nowrap}.let .us .en{margin-left:6px;opacity:.7}.let .n2{min-height:1.6em;color:#8a3a2a}
 .ans{position:absolute!important;left:50%;bottom:calc(150px + var(--sb));transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity 1s;color:var(--fg)}.ans.on{opacity:1;visibility:visible;pointer-events:auto}.short .ans{bottom:calc(70px + var(--sb))}
+
 .crew{position:absolute;right:calc(18px + var(--sr));bottom:calc(14px + var(--sb));margin:0;font-size:12.5px;line-height:1.45;letter-spacing:.08em;text-align:right;color:#d8d2c4;text-shadow:0 0 6px rgba(10,14,24,.55);opacity:0;transition:opacity 2.4s;pointer-events:none}.crew.on{opacity:.42}.crew .en{display:block;font-size:10.5px;letter-spacing:.04em;opacity:.85}
 .crew.hour{right:auto;left:calc(18px + var(--sl));text-align:left}#ui:has(.probe) .hour,#ui:has(.qin.on) .hour{display:none}
 .crew.hour{display:flex;gap:2px;margin-left:-8px;bottom:calc(6px + var(--sb))}.crew.hour.on{opacity:.62}.crew.hour button{visibility:hidden;min-height:44px;padding:4px 9px;text-align:left;letter-spacing:.08em;border-radius:10px;transition:opacity .42s,background .5s}.crew.hour.on button{visibility:visible}.crew.hour button.off{opacity:0}.crew.hour button:hover,.crew.hour button:focus-visible{background:rgba(255,244,220,.10)}.crew.hour:hover{opacity:.95;transition-duration:.5s}.crew.hour .mv{animation:hrmv 2.4s ease-in-out infinite}@keyframes hrmv{50%{opacity:.45}}
@@ -231,10 +281,13 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 :is(.touch,.narrow).narrow #ui:has(.bar.open) .hour,#ui.narrow:has(.bar.open) .hour{left:auto;right:calc(8px + var(--sr,0px));top:calc(62px + var(--st))}
 .narrow .crew{font-size:11.5px;bottom:calc(10px + var(--sb));right:calc(12px + var(--sr))}#ui:has(.title.on,.qin.on,.zen.on,.sleep.on,.let.on,.pan.on) .crew{opacity:0;transition-duration:.6s}
 .narrow:has(.moor.on) .crew{opacity:0}
+
 .title .ver{position:absolute;left:calc(16px + var(--sl,0px));bottom:calc(12px + var(--sb,0px));margin:0;font-size:11px;letter-spacing:.06em;color:#d8d2c4;opacity:.34;pointer-events:none}
+
 .probe{position:absolute;left:calc(12px + var(--sl));bottom:calc(12px + var(--sb));margin:0;padding:8px 10px;max-width:min(calc(70*var(--vw)),340px);font:10.5px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#f4eee0b8;background:#0b0e1566;border-radius:6px;pointer-events:auto;cursor:pointer;z-index:6;text-align:left}
 /* 手机上：竖屏贴在摇杆上方，横屏放摇杆右边，不挡船和菜单 */
 .touch .probe{bottom:calc(144px + var(--sb));font-size:9.5px;line-height:1.45;max-width:172px;padding:6px 8px}.touch.short .probe{left:calc(142px + var(--sl));bottom:calc(14px + var(--sb));max-width:200px}
+
 /* 长卷 */
 .roll{position:absolute;inset:0;background:rgba(8,10,16,.82);opacity:0;visibility:hidden;transition:opacity .9s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.roll.on{opacity:1;visibility:visible;pointer-events:auto}
 .roll{--rw:min(calc(94*var(--vw)),1500px);--rh:min(calc(62*var(--vh)),540px);--rt:calc(50% - var(--rh)/2 - 26px)}.roll .win{position:absolute;left:calc(50% - var(--rw)/2);top:var(--rt);width:var(--rw);height:var(--rh);overflow:hidden;touch-action:none;cursor:grab;clip-path:inset(0 0 0 100%);box-shadow:0 20px 70px rgba(0,0,0,.5)}.roll.ok .win{clip-path:inset(0 0 0 0);transition:clip-path 3.4s cubic-bezier(.35,.05,.2,1)}.roll .win:active{cursor:grabbing}.roll .win::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(20,12,4,.5),transparent 46px,transparent calc(100% - 46px),rgba(20,12,4,.42))}
@@ -244,10 +297,11 @@ html.rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);-
 /* 同游 */
 .tog .sheet{width:min(560px,calc(100*var(--vw) - 28px))}.tog p{margin:6px 0 12px;font-size:16px;line-height:1.75}.tog .t1 .en,.tog .t2 .en{display:block;white-space:normal;margin-top:4px;font-size:12.5px;line-height:1.5;opacity:.7}.tog .t2{font-size:13px;opacity:.72;margin:10px 0 0}.tog .ln{font:13px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;user-select:text;-webkit-user-select:text;padding:9px 12px;background:rgba(60,40,20,.07);border-radius:6px}.tog .ln:empty{display:none}.tog .q{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center}.tog .lnk{color:#2a2622!important;text-shadow:none!important;white-space:nowrap}.narrow .tog .lnk{font-size:22px!important;padding:14px 12px!important}
 #ui:has(.roll.on) :is(.moor,.hour,.crew,.hint){opacity:0!important;pointer-events:none!important}
+
 /* 久不动：界面退到景后面 */
 .bar,.moor,.crew,.stick{will-change:auto}#ui.faint .bar.on,#ui.faint .moor.on,#ui.faint .crew.on{opacity:0;transition:opacity 3.2s}
+
 .rest{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;color:#5b5142;font:400 17px/1.5 var(--kai,"LXGW WenKai",serif);letter-spacing:.28em;opacity:0;pointer-events:none;transition:opacity 2s;cursor:pointer}.rest.on{opacity:.72;pointer-events:auto}.rest .en{display:block;margin-top:8px;letter-spacing:.14em}
+
 /* 拓印：四个钮排一行；角上的时令让开 */
 #ui:has(.shot.on) :is(.hour,.crew,.hint){opacity:0!important}.narrow .shot .q{flex-wrap:nowrap;gap:2px}.narrow .shot .q .lnk{padding:12px 9px!important;letter-spacing:.06em;white-space:nowrap}.shot>div>small{text-align:center}
-.bar button.fs{position:absolute;left:46px;top:0;opacity:.72}.bar button.fs:hover{opacity:1}.fs svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(20,20,34,.45))}.light .fs svg{filter:none}:is(.touch,.narrow,.short) .bar button.fs{display:none}
-.chs .ch.here::after{content:"";position:absolute;left:50%;top:6px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffc878;box-shadow:0 0 8px 2px rgba(255,190,110,.75)}.chs .ch.here{box-shadow:inset 0 0 0 1.5px rgba(255,214,150,.8)}
