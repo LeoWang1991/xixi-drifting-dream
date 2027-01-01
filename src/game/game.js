@@ -10,7 +10,7 @@ import { Boat, STOVE } from '../world/boat.js';
 import { makeGlow, Lamps } from '../world/life.js';
 import { Rain, Koi, skyLanternGeo } from '../world/things.js';
 import { Stream } from '../world/stream.js';
-import { terrain, sOf, way, hw, band, BRIDGE, L as LOOP } from '../world/river.js';
+import { terrain, height, sOf, way, hw, band, BRIDGE, L as LOOP } from '../world/river.js';
 import { Audio } from '../audio/audio.js';
 import { Env } from './env.js';
 import { Touch } from './touch.js';
@@ -144,7 +144,7 @@ export class Game {
     else if (this.away > 2.2 || b.speed < 2.6 && this.away > 0.7) { // 放手：随水走
       thr = 2.9 / b.maxSpeed; const dir = Math.atan2(way(b.pos.z - 6) - way(b.pos.z - 18), 12); if (Math.abs(angDiff(b.yaw, dir)) > 0.12) this.lane = b.pos.x - way(b.pos.z); /* 先把船头摆顺，摆顺时在哪就算哪，不往回拐 */
       const z = b.pos.z - 30, br = band(sOf(z), BRIDGE - 20, BRIDGE + 20, 50), m = Math.max(0, hw(z) * 0.5 - 2) * (1 - br), tx = way(z) + clamp(this.lane, -m, m);
-      const df = angDiff(b.yaw, Math.atan2(b.pos.x - tx, 30)), mx = clamp(Math.abs(df) * 0.7, 0.3, 0.8); /* 偏得多就转快些，快顺了再慢下来 */ steer = this.dodge(b.yaw + clamp(df, -mx, mx)); return { steer, thr: I.act && I.space ? 0 : thr * this.ctl.thr * this.tog.pace() }; } // 停在哪条水道上，就沿着它与河岸平行地往前走
+      const df = angDiff(b.yaw, Math.atan2(b.pos.x - tx, 30)), mx = clamp(Math.abs(df) * 0.7, 0.3, 0.8); /* 偏得多就转快些，快顺了再慢下来 */ const s0 = b.yaw + clamp(df, -mx, mx), fw = b.fwd; steer = this.dodge(s0); /* 回正慢慢来；前头有石头、快到岸边时才照常转 */ const soft = steer === s0 && Math.max(height(b.pos.x + fw.x * 9, b.pos.z + fw.z * 9), height(b.pos.x + fw.x * 16, b.pos.z + fw.z * 16)) < -0.9; return { steer, soft, thr: I.act && I.space ? 0 : thr * this.ctl.thr * this.tog.pace() }; } // 停在哪条水道上，就沿着它与河岸平行地往前走
     this.lane = b.pos.x - way(b.pos.z);
     if (I.act && I.space) thr = 0; return { steer, helm, thr: thr * this.ctl.thr, own };
   }

@@ -130,11 +130,11 @@ export class Boat {
     }
   }
   /** steer: 目标航向(弧度)|null, thr: 0..1 */
-  update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false, helm = 0 }) { // own：有人在掌舵，船头只听他的
+  update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false, helm = 0, soft = false }) { // own：有人在掌舵，船头只听他的
     const target = thr < 0 ? thr * this.maxSpeed * 0.62 : Math.max(thr * this.maxSpeed, drift);
     const push = own && thr > 0 && target > this.speed; this.speed = damp(this.speed, target, push ? 0.8 : thr > 0 ? 0.55 : thr < 0 ? 0.9 : 0.4, dt); if (push) /* 有人撑一篙：起步就走，再慢慢加到顶 */ this.speed = Math.min(target, this.speed + (this.speed < 0 ? 5 : 2.4 * smooth(4.2, 1.2, this.speed)) * dt);
     if (own && thr < 0 && this.speed > target) /* 往后撑：先稳稳刹住，再退起来，一两秒就到顶 */ this.speed = Math.max(target, this.speed - (this.speed > 0 ? 1.9 : 1.1) * dt);
-    const nb = this.nimble || 0, TR = 0.28 + 0.16 * nb; /* 洞里水道窄，舵灵一些 */ if (own && steer != null) { /* 掌舵：打多少舵就按多快匀速转。船身八米长，每秒至多十六度，拐的是大弯 */ const d = angDiff(this.yaw, steer), w = helm ? -helm : clamp(d * 3, -1, 1); this.turn = damp(this.turn, w * TR, (helm ? 8 : 6) + 3 * nb, dt); } else if (steer != null) { const d = angDiff(this.yaw, steer); this.turn = damp(this.turn, clamp(d * 0.9, -0.28, 0.28), 2.2, dt); } else this.turn = damp(this.turn, 0, 5, dt);
+    const nb = this.nimble || 0, TR = 0.28 + 0.16 * nb; /* 洞里水道窄，舵灵一些 */ if (own && steer != null) { /* 掌舵：打多少舵就按多快匀速转。船身八米长，每秒至多十六度，拐的是大弯 */ const d = angDiff(this.yaw, steer), w = helm ? -helm : clamp(d * 3, -1, 1); this.turn = damp(this.turn, w * TR, (helm ? 8 : 6) + 3 * nb, dt); } else if (steer != null) { const d = angDiff(this.yaw, steer); this.turn = soft ? damp(this.turn, clamp(d * 0.58, -0.165, 0.165), 1.5, dt) : damp(this.turn, clamp(d * 0.9, -0.28, 0.28), 2.2, dt); } else this.turn = damp(this.turn, 0, 5, dt);
     this.yaw += this.turn * dt; const f = this.fwd; const v = this.speed * dt; let nx = this.pos.x + f.x * v, nz = this.pos.z + f.z * v; this.hit = 0;
     if (terrain && this.lift < 0.5) {
       const Z = this.gz ??= { k: 0, x: 0, z: 0 }; if (Z.k > 0.01) { /* 刚擦过壁：先把往壁里去的那份劲卸掉，贴着滑，才不会一下走一下停 */ const q = Math.max(0, -(f.x * Z.x + f.z * Z.z) * Math.sign(v)) * Math.abs(v) * Z.k; nx += Z.x * q; nz += Z.z * q; Z.k = Math.max(0, Z.k - dt * 2.5); }
