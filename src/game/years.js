@@ -50,7 +50,7 @@ export class Years {
     else if (q.st === 2 && q.t > 14 && cat.at !== 'gift') { q.st = 3; q.t = 0; q.a = m.position.clone(); }
     else if (q.st === 3) { const k = clamp(q.t / 1.6), e = k * k * (3 - 2 * k), b = CELL9(q.i); m.position.lerpVectors(q.a, b, e); m.position.y += Math.sin(k * Math.PI) * 0.16; if (k >= 1) { this.put(); g.audio.any('tap', 5, { v: 0.05, rate: 1.25 }); } }
   }
-  give(i) { const m = this.gifts[i], cat = this.g.boat.pet; this.gift = { i, st: 0, t: 0 }; cat.head.add(m); m.position.set(0, 0.0, -0.125); m.rotation.set(0.1, 1.57, 0); m.scale.setScalar(1); m.visible = true; cat.carry = m; cat.go('gift'); }
+  give(i) { const m = this.gifts[i], cat = this.g.boat.pet; this.gift = { i, st: 0, t: 0 }; cat.head.add(m); m.position.set(0, -0.02, -0.076); m.rotation.set(0.1, 1.57, 0); m.scale.setScalar(1.15); m.visible = true; cat.carry = m; cat.go('gift'); }
   put() { const q = this.gift, m = this.gifts[q.i], S = this.g.save, k = FIND[q.i][0]; this.g.boat.tilt.add(m); m.scale.setScalar(1.25); m.position.copy(CELL9(q.i)); m.rotation.set(0, q.i * 1.9, 0); this.g.boat.pet.carry = null; if (!S.gifts.includes(k)) S.gifts.push(k); S.giftAt = S.loops * L + this.g.s; this.gift = null; this.g.persist(); }
 
   // —— 一炷香 ——

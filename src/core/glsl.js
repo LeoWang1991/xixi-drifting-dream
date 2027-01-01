@@ -481,7 +481,7 @@ export function solidMaterial() {
         float br=.95+.05*sin(uTime*1.7+al*.3)*sin(uTime*.9);
         c+=bc*nt*br*(vec3(1.30,.86,.46)*up*df+vec3(.95,.66,.36)*hl*.6); } }
       #endif
-      float ey=vFx.y, bed=0.; if(ey<-9.){ bed=floor(-ey*.1); ey+=bed*10.; } /* 十位是几更熄灯 */ float em=ey<0.?-ey*(.06+.94*uNight)*(bed<.5?1.:1.-.94*smoothstep(bed*.1-.012,bed*.1+.012,uLate)):ey; if(ey<0.&&uHush.z>0.&&distance(vW.xz,uHull.xy)>5.) em*=1.-uHush.z*smoothstep(uHush.y+22.,uHush.y,abs(vW.z-uHush.x)); vec3 e=vC*em*g*fl;
+      float ey=vFx.y, bed=0.; if(ey<-9.){ bed=floor(-ey*.1); ey+=bed*10.; } /* 十位是几更熄灯 */ float em=ey<0.?-ey*(.06+.94*uNight)*(bed<.5?1.:1.-.94*smoothstep(bed*.1-.012,bed*.1+.012,uLate)):ey; if(ey<0.&&uHush.z>0.&&distance(vW.xz,uHull.xy)>5.) em*=1.-uHush.z*smoothstep(uHush.y+22.,uHush.y,abs(vW.z-uHush.x)); if(uClip>.5&&ey<0.) em=.46*em/(1.+.7*em); /* 倒影里不画窗格，整扇窗是实的一块：按窗格挡掉的那份收暗，特别亮的再压住，水里的灯总比岸上的暗 */ vec3 e=vC*em*g*fl;
       c=mix(c,c*.4+e,step(.001,em)*min(1.,em*3.));
       #ifdef ALP
       /* 大雪山：近看有雪有岩，远了只剩雪脊与几笔岩影，山脚仍化进雾里 */

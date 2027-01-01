@@ -49,7 +49,9 @@ Hold the boat and the camera rises to look straight down on the river; “Look d
 
 **The river remembers you**: lamps you lit stay lit on the next lap, and paper boats you folded wait at the bank. It knows the time too: mist in the morning, moonlight late at night, and something different on the winter solstice, Mid-Autumn and New Year's Eve.
 
-You have company on the way: a tabby cat on the canopy, cranes in the shallows, pairs of swans, ducks that paddle out of your way and dive, little grebes, turtles, frogs, dragonflies resting on lotus buds, deer, a snow leopard, and two pandas asleep in the bamboo.
+A tabby lives on the canopy. It yawns and stretches when it wakes, sits up to wash its face, leans over the side to paw at passing fish, and in rain or snow slips into its nest, kneads the cushion and curls up.
+
+You have company on the way: cranes in the shallows, pairs of swans, ducks that paddle out of your way and dive, little grebes, turtles, frogs, dragonflies resting on lotus buds, deer, a snow leopard, and two pandas asleep in the bamboo.
 
 **The longer you drift**, the more the river changes: notes you played return in a far flute, a wind chime, a bird; a sapling on the bank grows and one day blossoms; ducklings grow up; the cat brings back a leaf or a feather; people on shore begin to wave. Now and then fog settles for a minute or so, with frogs on your left, a bell on your right and someone rowing ahead.
 
