@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { rng, C, V3, TAU, GeoBuilder, prim, mat, stick } from '../core/util.js';
+import { rng, clamp, C, V3, TAU, GeoBuilder, prim, mat, stick } from '../core/util.js';
 import { solidMaterial } from '../core/glsl.js';
 import { CELL, L, cx, hw, land as height, heading } from './river.js';
-import { person } from './critters.js';
+import { Folk, AIR, cast } from './folk.js';
 import { plant, lotusPads, lotusFlowers } from './flora.js';
 
 /**
@@ -41,7 +41,7 @@ function* one(ch, q, taken) {
   const W = (o, y, a) => V3(sd * o, y, -a), wd = (o, y, a) => W(o, y, a).applyAxisAngle(Y, h).add(G.position), gh = (o, a) => { const p = wd(o, 0, a); return height(p.x, p.z); };
   const bx = (o, y, a, w, hh, d, c, opt = WD, ry = 0, rx = 0, rz = 0) => b.add(prim.box(), mat(sd * o, y, -a, rx, ry, rz, w, hh, d), c.isColor ? c : C(c), opt), st = (p, e, r0, c, o = {}) => stick(b, p, e, r0, r0 * 0.92, C(c), { n: 7, ...WD, ...o });
   const lit = (o, y, a, k = 1) => { const p = wd(o, y, a); ch.lamps.push({ x: p.x, y: p.y, z: p.z }); void k; };
-  const man = (o, y, a, ry, opt, s = 1.04) => { const m = new THREE.Mesh(person(opt), M); m.position.copy(W(o, y, a)); m.rotation.y = ry; m.scale.setScalar(s); G.add(m); const ph = r() * 9; ch.tick.push(t => { m.rotation.y = ry + Math.sin(t * 0.31 + ph) * 0.1; m.rotation.z = Math.sin(t * 0.9 + ph) * 0.01; }); const p = wd(o, y, a); ch.items.push({ kind: 'person', o: p, x: p.x, y: p.y + 0.9, z: p.z, r: 0.8, pri: 3, deg: 4 + (r() * 5 | 0) }); return m; };
+  const man = (o, y, a, ry, opt) => { const l = W(o, y, a), p = wd(o, y, a), sit = opt.pose === 'sit' && opt.hold !== 'rod', F = new Folk(G, cast({ ...opt, fixed: 1, still: 1, ...(sit ? { wet: 'cape', dark: 'lamp', act: 'chat' } : {}) }, p.z)), lp = F.o.dark === 'lamp' ? { x: 0, y: -60, z: 0 } : null, B = { x: l.x, y: l.y, z: l.z, yaw: ry, sd, ox: p.x - l.x, oz: p.z - l.z }; (ch.small ??= []).push(F.m); if (lp) ch.lamps.push(lp); let last = 0; ch.tick.push(t => { const dt = clamp(t - last, 0, 0.1), b = AIR.boat?.pos; last = t; if (!b) return; const d = Math.hypot(b.x - p.x, b.z - p.z), on = F.live(t, dt, B, d, b.z - p.z > -9); if (lp) { if (on) { F.lampAt(lp); lp.x += B.ox; lp.z += B.oz; lp.y += p.y - l.y; } else lp.y = -60; } }); ch.items.push({ kind: 'person', o: p, x: p.x, y: p.y + 0.9, z: p.z, r: 0.8, pri: 3, deg: 4 + (r() * 5 | 0) }); return F.m; };
   // —— 小东西 ——
   const lantern = (p, s = 1, c = LAMP) => { b.add(prim.sphere(12, 9), mat(p.x, p.y, p.z, 0, 0, 0, 0.16 * s, 0.2 * s, 0.16 * s), C(c), { emis: -1.3, ...N0 }); for (const e of [-1, 1]) b.add(prim.cyl(9), mat(p.x, p.y + e * 0.19 * s, p.z, 0, 0, 0, 0.085 * s, 0.045 * s, 0.085 * s), C('#4a3020'), N0); for (let i = 0; i < 4; i++) { const u = (i / 3 - 0.5) * 0.26 * s; b.add(new THREE.TorusGeometry(Math.sqrt(Math.max(0, 1 - (u / (0.2 * s)) ** 2)) * 0.162 * s, 0.004, 4, 18), mat(p.x, p.y + u, p.z, Math.PI / 2, 0, 0), C('#9a6a3c'), N0); } for (let i = 0; i < 3; i++) stick(b, V3(p.x + (i - 1) * 0.014, p.y - 0.21 * s, p.z), V3(p.x + (i - 1) * 0.024, p.y - 0.42 * s, p.z), 0.006, 0.004, C('#c03a2c'), { n: 3, ...N0, sway: 0.03 }); };
   /** 弯头灯柱，灯挂在外头 */

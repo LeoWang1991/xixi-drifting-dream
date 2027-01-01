@@ -1,0 +1,6 @@
+// 同一处，大风从左、从右、静风：雨、雪、芦苇、竹。node tests/winddir.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), E = new Set(), J = [];
+for (const [s, w, h, k] of [[1210, 'rain', 10, 0.95], [1900, 'snow', 10, 0.9], [560, 'fair', 10, 0], [300, 'fair', 10, 0]]) for (const [a, d] of [[1, 90], [0, 0], [1, 270]]) J.push([s, w, h, k, a, d]);
+for (let n = 0; n < 12; n += 4) await Promise.all(J.slice(n, n + 4).map(async ([s, w, h, k, a, d], i) => { const p = await br.newPage({ viewport: { width: 960, height: 540 } }); p.on('pageerror', e => E.add(e.stack.slice(0, 300))); p.on('console', m => m.type() === 'error' && E.add(m.text().slice(0, 600))); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=${s}&h=${h}&w=${w}&k=${k}&air=${a}&dir=${d}`); await p.waitForFunction(() => window.__g && !document.getElementById('boot'), null, { timeout: 50000 }); await p.evaluate(async () => { document.getElementById('ui').style.display = 'none'; for (let i = 0; i < 200; i++) { __g.step(1 / 30); if (i % 15 === 0) await new Promise(r => setTimeout(r)); } __g.engine.render(); }); await p.screenshot({ path: `tests/out/wd_${String.fromCharCode(97 + n + i)}.png` }); await p.close(); }));
+console.log([...E].slice(0, 3)); await br.close();

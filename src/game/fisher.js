@@ -37,7 +37,7 @@ export class Fisher {
   slot(b, o = V3()) { return o.set(b.x, HALF, b.z).applyMatrix4(this.m.matrixWorld); }
   /** 离船多近，水声就多响 */
   near(p) { const b = this.g.boat.pos, d = Math.hypot(p.x - b.x, p.z - b.z); return [clamp(1 - d / 46), clamp((p.x - b.x) / 16, -0.7, 0.7)]; }
-  splash(p, k) { const g = this.g, [v, pan] = this.near(p); g.water.drop(p.x, p.z, 0.5 * k + 0.2, 0.4 * k); if (v > 0) { g.audio.splash(0.13 * k * v, 0.12, pan); if (k > 0.7) g.burst(V3(p.x, 0.05, p.z), 7, { c: '#dcebf5', sp: 1.1, g: -7, s: 0.07, life: 0.6, a: 0.5 }); } }
+  splash(p, k) { const g = this.g, [v, pan] = this.near(p); g.plunge(p.x, p.z, { m: 0.3 * k, h: 0.45 * k, flat: 0.22, v, pan }); /* 鸬鹚收着翅膀扎下去，水花又窄又小 */ if (v > 0) { if (false) g.burst(V3(p.x, 0.05, p.z), 7, { c: '#dcebf5', sp: 1.1, g: -7, s: 0.07, life: 0.6, a: 0.5 }); } }
   update(dt, t, s, c) {
     const g = this.g, bz = g.boat.pos.z; let ch = null; for (const k of g.stream.near()) if (k.fisher) ch = k.fisher; if (!ch || Math.abs(ch.z - bz) > 130) { if (this.on) this.hide(); return; }
     if (!this.m) this.build(); const m = this.m, h = g.env.hour, snow = c.snow > 0.4, storm = c.rain > 0.5, work = !snow && !storm && (h > 15.6 && h < 21 || h > 5.2 && h < 8.6), day = h > 6 && h < 18.4;

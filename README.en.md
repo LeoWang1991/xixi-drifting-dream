@@ -83,6 +83,16 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 ![Snow ridge](docs/snow-ridge.jpg)
 
+![The great snow mountain and its hot springs](docs/snow-mountain.jpg)
+
+**The great snow mountain**: at the end of Snow Ridge, a dozen hot springs spill down the foot of the mountain from pool to pool, steaming. Sloping wooden walkways lead up to the bridge towers, and the bamboo rope bridge sways a little in the wind.
+
+**Rain, wind, snow and mist come in different strengths**: a drizzle only dots the water, a downpour hides the far bank; light snow leaves a thin layer, and only a long fall builds up. They rise, surge, ease and fade. The wind has a direction of its own that turns slowly, and rain, snowflakes, bamboo, smoke and lanterns all lean with it.
+
+**People on the banks have their own business**: an angler, monks, a woodcutter, a lotus picker, a night watchman, a reader. They open umbrellas or put on straw capes in the rain, carry lanterns after dark, wear cloaks in the snow, and head home when the day is done. Cranes and swans are wary of the boat: they look up first, then move aside, and only run and take off, or skim away across the water, when you come too close.
+
+Now and then a lap holds one thing nobody announces. When you want to leave, choose "Call it a day" under Places and the river fades back into a sheet of paper.
+
 | | |
 |---|---|
 | ![Bamboo way](docs/bamboo-way.jpg)<br>Bamboo way: the canes meet overhead | ![Cliff Buddha](docs/cliff-buddha.jpg)<br>Cliff Buddha: Northern Wei style, cut from the same stone as the cliff; at night the offering lamps cast a faint glow up from the lotus seat |

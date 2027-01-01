@@ -147,7 +147,7 @@ export class Boat {
     // 摇橹
     this.rowing = damp(this.rowing, Math.abs(thr) > 0.05 ? 1 : 0, 1.6, dt); this.phase += dt * (1.3 + this.speed * 0.18) * (0.15 + this.rowing); const s = Math.sin(this.phase);
     const go = 0.2 + this.rowing, sw = Math.cos(this.phase); this.oar.quaternion.setFromAxisAngle(UP, s * 0.085 * go).multiply(QT.setFromAxisAngle(this.oarD, sw * 0.3 * this.rowing)); this.man.rotation.set(-0.03 - 0.03 * this.rowing * sw, -0.75 + s * 0.13 * go, -s * 0.05 * go); this.reach();
-    this.lantern.rotation.set(Math.sin(t * 1.3) * 0.08 - this.speed * 0.012, 0, Math.sin(t * 1.02 + 1) * 0.1 - this.turn * 0.25); this.pet.update(dt, t); this.plush.visible = this.pet.env.snow > 0.2; this.small.forEach((g, i) => g.rotation.set(Math.sin(t * 1.5 + i * 2) * 0.09, 0, Math.sin(t * 1.2 + i) * 0.1 - this.turn * 0.2));
+    const gu = this.gs = damp(this.gs || 0, this.gust || 0, 3, dt), A0 = G.uAir.value, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), ak = 0.42 * gu + 0.2 * G.uAirK.value, wx = (cy * A0.x - sy * A0.y) * ak, wz = (sy * A0.x + cy * A0.y) * ak; /* 灯往下风处歪 */ this.lantern.rotation.set(Math.sin(t * 1.3) * (0.08 + 0.1 * gu) - this.speed * 0.012 - wz, 0, Math.sin(t * 1.02 + 1) * 0.1 - this.turn * 0.25 + wx); this.pet.update(dt, t); this.plush.visible = this.pet.env.snow > 0.2; this.small.forEach((g, i) => g.rotation.set(Math.sin(t * 1.5 + i * 2) * (0.09 + 0.12 * gu) - wz * 0.8, 0, Math.sin(t * 1.2 + i) * 0.1 - this.turn * 0.2 + wx * 0.8));
     // 涟漪
     if (water && this.lift < 0.25) {
       this.wt = (this.wt || 0) + dt; if (this.wt > 1 / 30) { this.wt = 0; const k = this.speed / 7; if (k > 0.03) { water.drop(nx + f.x * 3.5, nz + f.z * 3.5, 0.85, 0.028 * k + 0.004); water.drop(nx - f.x * 3.2, nz - f.z * 3.2, 0.9, -0.03 * k); }

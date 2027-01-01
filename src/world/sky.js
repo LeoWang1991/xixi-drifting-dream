@@ -25,7 +25,7 @@ export class Sky {
         vec3 d=normalize(vD); vec3 sd=vec3(d.x,max(d.y,0.),d.z); vec3 c=skyBase(normalize(sd));
         float hz=smoothstep(.0,.16,d.y);
         // 云：横向拉长的水墨笔意
-        vec2 cp=d.xz/(max(d.y,.0)+.22); cp.x+=uTime*.006;
+        vec2 cp=d.xz/(max(d.y,.0)+.22); cp-=uAir.zw*.0013;
         float q=fbm(cp*vec2(.9,2.1)+fbm(cp*1.3+uTime*.01)*1.4);
         float cl=smoothstep(.48,.86,q)*uCloud*smoothstep(.0,.1,d.y)*smoothstep(1.05,.25,d.y);
         // 星

@@ -9,6 +9,7 @@ const faces = [
   { fam: 'Zhi Mang Xing', dir: 'node_modules/@fontsource/zhi-mang-xing', css: '400.css', chars: [...'满船清梦游春江藕花枫桥雪星河夏秋冬壹贰叁肆伍诗卷静坐抚琴拓印晨醒'] },
   { fam: 'LXGW WenKai', dir: 'node_modules/lxgw-wenkai-webfont', css: 'lxgwwenkai-regular.css', chars: [...new Set(cjk.concat(ascii, common))] },
 ];
+const FD = path.join(root, 'src/styles/fonts'); fs.rmSync(FD, { recursive: true, force: true }); fs.mkdirSync(FD); let no = 0;
 let css = '/* 由 scripts/subset-fonts.mjs 生成。字体均为 SIL OFL 1.1 授权 */\n', total = 0;
 const parse = u => u.split(',').map(s => { const m = s.trim().match(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/i); return m && [parseInt(m[1], 16), parseInt(m[2] || m[1], 16)]; }).filter(Boolean);
 for (const f of faces) {
@@ -16,7 +17,8 @@ for (const f of faces) {
   for (const b of sheet.match(/@font-face\s*{[^}]+}/g)) {
     const url = b.match(/url\(['"]?([^'")]+\.woff2)/)?.[1], ur = b.match(/unicode-range:\s*([^;}]+)/i)?.[1]; if (!url || !ur) continue; const R = parse(ur); const take = [...left].filter(c => { const p = c.codePointAt(0); return R.some(([a, z]) => p >= a && p <= z); }); if (!take.length) continue; take.forEach(c => left.delete(c));
     const buf = fs.readFileSync(path.join(root, f.dir, url)); const out = await subset(buf, take.join(''), { targetFormat: 'woff2' }); total += out.length;
-    css += `@font-face{font-family:"${f.fam}";font-display:swap;src:url(data:font/woff2;base64,${out.toString('base64')}) format("woff2");unicode-range:${take.map(c => 'U+' + c.codePointAt(0).toString(16)).join(',')}}\n`;
+    const fn = `${f.fam.slice(0, 2).toLowerCase()}${++no}.woff2`; fs.writeFileSync(path.join(FD, fn), out);
+    css += `@font-face{font-family:"${f.fam}";font-display:swap;src:url(./fonts/${fn}) format("woff2");unicode-range:${take.map(c => 'U+' + c.codePointAt(0).toString(16)).join(',')}}\n`;
   }
   console.log(f.fam, f.chars.length, '字；缺', [...left].filter(c => c > '~').join('') || '无');
 }

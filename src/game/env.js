@@ -84,7 +84,7 @@ const BEST = [[0, 5.8], [70, 7.6], [290, 10], [440, 13], [600, 15.6], [650, 17.5
 const hourOf = s => { let r = 5.8; for (const [q, h] of BEST) if (s >= q) r = h; return r; };
 /** 调画面时用：网址后加 ?h=18.2&w=snow 把时辰、天气停住 */
 const DAY = 400;
-export const HOLD = { h: null, w: null };
+export const HOLD = { h: null, w: null, k: null, air: null }; // k：雨雪雾多大；air：风多大
 
 /** 每一处的主色与点缀：[位置, 主色, 点缀, 其余颜色留几成] */
 const chroma = h => { const c = new THREE.Color(h), l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; return new THREE.Vector3(c.r - l, c.g - l, c.b - l).normalize(); };
@@ -117,6 +117,7 @@ export class Env {
     c.fly = smooth(0.45, 0.9, N) * (1 - clamp(p.snow * 2)) * (0.25 + 0.75 * band(s, 60, 1290, 60));
     { const lo = band(s, 700, 1010, 40) * day; c.exposure *= 1 - 0.18 * lo; c.bloom *= 1 - 0.6 * lo; c.light.multiplyScalar(1 - 0.16 * lo); }
     c.fly = Math.max(c.fly, 0.9 * w[1] * smooth(0.45, 0.9, N)); this.hue(s); { /* 芦苇月夜只要蓝和一点橙：把暮色里的紫收一收，明暗不变 */ const k = 0.85 * band(s, 1070, 1300, 50) * smooth(0.3, 0.8, N); if (k > 0.01) for (const q of ['top', 'mid', 'low', 'deep', 'shallow', 'amb', 'light']) { const o = c[q], l = o.r * 0.2126 + o.g * 0.7152 + o.b * 0.0722; TMP.copy(BLUE).multiplyScalar(l / BLUEL); o.lerp(TMP, k * (q === 'light' ? 0.4 : q === 'low' ? 0.45 : 1)); } } this.wx.paint(c, s); { /* 空水处多一层薄雾，远处退得更淡 */ const e = still(s); c.mist += 0.22 * e; c.hill += 0.12 * e; }
+    { /* 水有动静：清晨、雨后、没风的间歇最平，像镜子；风一来就皱 */ const q = clamp(0.75 * hump(this.hour, 5.9, 1.5) + 0.8 * (this.wx.steam || 0) * (1 - c.rain) + 0.5 * (this.lull || 0)) * (1 - 0.8 * (this.breeze || 0)); this.calm = q; if (q > 0.01) { c.mirror = Math.max(c.mirror, lerp(c.mirror, 0.92, q * 0.85)); c.wave *= 1 - 0.55 * q; } }
     if (k2 > 0.001) { /* 零点的夜色，盖过此处的天光；雨雪花叶还是这里的 */ const n = this.tg; this.time(23.6, n); for (const k in c) { if (/^(snow|frost|rain|wet|petal|leaf|flake|fly|dust|wind|mist|mistH|mirror|wave)$/.test(k)) continue; if (c[k].isColor) c[k].lerp(n[k], k2); else c[k] = lerp(c[k], n[k], k2); } }
   }
   time(h, c) { h = ((h % 24) + 24) % 24; let i = T.length - 1; while (i >= 0 && T[i][0] > h) i--; const a = T[(i + T.length) % T.length], b = T[(i + 1) % T.length], h0 = i < 0 ? a[0] - 24 : a[0], h1 = i + 1 >= T.length ? b[0] + 24 : b[0]; mixTo(c, a[1], b[1], clamp((h - h0) / (h1 - h0))); }

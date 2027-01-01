@@ -38,14 +38,14 @@ export class Drift {
   constructor(kind, count, o = {}) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const s = new Float32Array(count * 4), r = rng(o.seed || 7); for (let i = 0; i < count * 4; i++) s[i] = r(); g.setAttribute('aS', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;
     const K = { petal: 0, leaf: 1, snow: 2, fly: 3, dust: 4 }[kind];
-    this.u = { ...G, uBox: { value: V3(...(o.box || [70, 26, 70])) }, uAmt: { value: o.amt ?? 1 }, uFall: { value: o.fall ?? 0.6 }, uC1: { value: C(o.c1 || '#ffffff') }, uC2: { value: C(o.c2 || o.c1 || '#ffffff') }, uSize: { value: o.size || 0.14 }, uT: { value: 0 }, uFlow: { value: new THREE.Vector2(...(o.flow || [0.5, 0.2])) }, uCen: { value: V3() } };
+    this.u = { ...G, uBox: { value: V3(...(o.box || [70, 26, 70])) }, uAmt: { value: o.amt ?? 1 }, uFall: { value: o.fall ?? 0.6 }, uC1: { value: C(o.c1 || '#ffffff') }, uC2: { value: C(o.c2 || o.c1 || '#ffffff') }, uSize: { value: o.size || 0.14 }, uT: { value: 0 }, uGo: { value: new THREE.Vector2(0, 0) }, uCen: { value: V3() } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: K >= 3 ? THREE.AdditiveBlending : THREE.NormalBlending, defines: { K }, vertexShader: COMMON + /* glsl */`
-      attribute vec4 aS; uniform vec3 uBox,uCen; uniform float uSize,uT,uAmt,uFall; uniform vec2 uFlow; varying vec2 vUv; varying float vA,vR; varying vec3 vW,vN;
+      attribute vec4 aS; uniform vec3 uBox,uCen; uniform float uSize,uT,uAmt,uFall; uniform vec2 uGo; varying vec2 vUv; varying float vA,vR; varying vec3 vW,vN;
       void main(){ vUv=uv; vR=aS.w; float t=uT; vec3 b=uBox;
-        vec3 p=aS.xyz*b; p.y-=t*uFall*(.6+.8*aS.w); p.xz+=uFlow*t*(.6+.8*aS.z);
+        vec3 p=aS.xyz*b; p.y-=t*uFall*(.6+.8*aS.w); p.xz+=uGo*(.6+.8*aS.z);
         p.x+=sin(t*.7+aS.w*30.)*.9; p.z+=cos(t*.6+aS.x*30.)*.9;
         #if K==3
-        p=aS.xyz*b; p.xz+=uFlow*t*.3; p+=vec3(sin(t*.5+aS.w*40.)*2.,sin(t*.8+aS.x*30.)*.7,cos(t*.43+aS.y*40.)*2.);
+        p=aS.xyz*b; p.xz+=uGo*.3; p+=vec3(sin(t*.5+aS.w*40.)*2.,sin(t*.8+aS.x*30.)*.7,cos(t*.43+aS.y*40.)*2.);
         #endif
         vec3 c=uCen; p.xz=mod(p.xz-c.xz+b.xz*.5,b.xz)-b.xz*.5+c.xz; p.y=mod(p.y,b.y);
         vW=p; float on=step(aS.z,uAmt); float ed=length((p.xz-c.xz)/b.xz*2.); vA=on*smoothstep(1.,.75,ed)*smoothstep(b.y,b.y*.85,p.y)*smoothstep(0.,.25,p.y);
@@ -54,7 +54,7 @@ export class Drift {
         #else
         vN=vec3(0.,1.,0.); vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=position.xy*uSize*(.6+.8*aS.w); gl_Position=projectionMatrix*mv;
         #if K==3
-        vA*=pow(.5+.5*sin(t*(1.+aS.w)+aS.x*60.),3.);
+        vA*=mix(pow(.5+.5*sin(t*(1.+aS.w)+aS.x*60.),3.),uBeat*1.15,uSync);
         #endif
         #endif
         vA*=smoothstep(1.2,5.,distance(p,uCamPos)); }`,
@@ -71,9 +71,9 @@ export class Drift {
         float d=max(0.,1.-length(p)); d=d*d*d; gl_FragColor=vec4(c*d*vA*3.,1.);
         #endif
       }` });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1); this.time = 50; this.speed = 1;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1); this.time = 50; this.speed = 1; this.fl = Math.hypot(...(o.flow || [0.5, 0.2]));
   }
-  update(dt, cen) { this.time += dt * this.speed; this.u.uT.value = this.time; this.u.uCen.value.copy(cen); }
+  update(dt, cen) { this.time += dt * this.speed; { const A = G.uAir.value, k = this.fl * dt * this.speed * (0.45 + 2.6 * G.uAirK.value); this.u.uGo.value.x += A.x * k; this.u.uGo.value.y += A.y * k; } this.u.uT.value = this.time; this.u.uCen.value.copy(cen); }
 }
 
 /** 飞鸟：鹭 / 鸦。CPU 群飞 + 着色器扇翅 */

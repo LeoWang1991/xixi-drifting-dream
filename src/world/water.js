@@ -17,10 +17,10 @@ export class Water {
       fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 uShift,uC; uniform vec4 uDrops[10];
       void main(){ vec2 u=vUv+uShift; vec2 p=vec2(1./${N}.,0.);
         vec4 s=texture2D(t,u); float h=(texture2D(t,u+p.xy).r+texture2D(t,u-p.xy).r+texture2D(t,u+p.yx).r+texture2D(t,u-p.yx).r)*.5-s.g;
-        h*=.985; vec2 w=(vUv-.5)*${SPAN}.+uC; float foam=s.b*.982;
-        for(int i=0;i<10;i++){ vec4 d=uDrops[i]; if(d.w!=0.){ float r=length(w-d.xy)/d.z; float k=exp(-r*r*2.); h+=d.w*k; foam+=abs(d.w)*k*.9; } }
-        vec2 e=smoothstep(vec2(.5),vec2(.44),abs(vUv-.5)); h*=e.x*e.y; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.){ h=0.; s.r=0.; }
-        gl_FragColor=vec4(clamp(h,-2.,2.),s.r,min(foam,1.5),1.); }` });
+        h*=.985; vec2 w=(vUv-.5)*${SPAN}.+uC; float foam=s.b*.982, br=(1.-s.a)*.9955; /* a：船和鱼搅乱过的水，要好几秒才重新平下来 */
+        for(int i=0;i<10;i++){ vec4 d=uDrops[i]; if(d.w!=0.){ float r=length(w-d.xy)/d.z; float k=exp(-r*r*2.); h+=d.w*k; foam+=abs(d.w)*k*.9; br=max(br,k*min(abs(d.w)*26.,1.)); } }
+        vec2 e=smoothstep(vec2(.5),vec2(.44),abs(vUv-.5)); h*=e.x*e.y; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.){ h=0.; s.r=0.; br=0.; }
+        gl_FragColor=vec4(clamp(h,-2.,2.),s.r,min(foam,1.5),1.-br); }` });
     this.u = {
       ...G, ...skyU, tRefl: { value: null }, tRip: { value: null }, uRC: { value: this.center }, uRes: engine.post.uRes,
       uDeep: { value: new THREE.Color('#0e2230') }, uShallow: { value: new THREE.Color('#2a5560') },
@@ -28,13 +28,13 @@ export class Water {
       uFoamCol: { value: new THREE.Color('#dfeaf0') }, uTrail: { value: 0 }, uTrailCol: { value: new THREE.Color('#bcd8ff') }, uAlive: { value: 0 }, uSea: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-      varying vec3 vW; varying vec4 vP; uniform mat4 uReflM; uniform float uWave,uLevel,uSea;
+      varying vec3 vW; varying vec4 vP; varying float vCl; uniform mat4 uReflM; uniform float uWave,uLevel,uSea;
       void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y=uLevel;
         float d=distance(w.xz,uCamPos.xz); float k=uSea*smoothstep(400.,30.,d);
         w.y+=k*(sin(w.x*.09+uTime*.7)*.16+sin(w.z*.13-uTime*.9+w.x*.04)*.14);
-        vW=w.xyz; vP=uReflM*vec4(w.x,-w.y,w.z,1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
+        vW=w.xyz; vCl=cloudAt(w.xz); vP=uReflM*vec4(w.x,-w.y,w.z,1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: COMMON + /* glsl */`
-      varying vec3 vW; varying vec4 vP; uniform sampler2D tRefl,tRip; uniform float uReflS; uniform vec2 uRC,uRes;
+      varying vec3 vW; varying vec4 vP; varying float vCl; uniform sampler2D tRefl,tRip; uniform float uReflS; uniform vec2 uRC,uRes;
       uniform vec3 uDeep,uShallow,uGlitCol,uFoamCol,uMoonDir,uMoonCol,uTrailCol; uniform float uWave,uGlit,uReflK,uMirror,uTrail,uAlive,uMoonA,uSea;
       vec2 wn(vec2 p,float t){ // 噪声梯度
         float e=.12; float a=vn(p+t),b=vn(p+vec2(e,0.)+t),c=vn(p+vec2(0.,e)+t); return vec2(a-b,a-c)/e; }
@@ -47,16 +47,15 @@ export class Water {
           vec3 sk=skyBase(normalize(D))*1.05+uFlash*.4; float md=max(dot(normalize(D),uMoonDir),0.); sk+=uMoonCol*uMoonA*step(.02,uMoonDir.y)*(pow(md,90.)*1.1+pow(md,14.)*.22);
           float gl=pow(max(1.-abs(vn(p*1.9+t*.6)-vn(p*2.6-t*.5+5.))*2.2,0.),9.); vec3 c=mix(underCol(.2)*1.25,sk*vec3(.62,.86,.88),w)+(uLightCol*.10+uMoonCol*uMoonA*uNight*.08)*gl*(.3+w); c*=.55+.45*shadowAt(vW,vec3(0.,1.,0.));
           gl_FragColor=vec4(mix(c,underCol(uCamPos.y+I.y*9.),1.-exp(-dist*.085))+underRay(I)*(1.-exp(-dist*.16)),0.); return; }
-        float near=smoothstep(260.,8.,dist);
-        vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn(p*vec2(.55,.9)-vec2(t*.12,0.),-t*.17)*.32*near+wn(p*2.1+t*.2,t*.31)*.12*near*near;
-        n*=.17*uWave*(1.-uMirror*.94);
+        float near=smoothstep(260.,8.,dist), brk=0.; vec2 ru=(p-uRC)/${SPAN}.+.5; vec4 rp=vec4(0.,0.,0.,1.); bool inR=all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99))); if(inR){ rp=texture2D(tRip,ru); brk=smoothstep(.04,.75,1.-rp.a); }
+        vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn((p-uAir.zw*.05)*vec2(.55,.9),-t*.17)*.32*near+wn((p-uAir.zw*.075)*2.1,t*.31)*.12*near*near;
+        n*=.17*max(uWave,.55*brk)*(1.-uMirror*.94*(1.-.75*brk)); // 静水如镜，船过处碎开，再慢慢合拢
         // 风脚：一阵风贴着水面跑过去，先看见水皱起来，再听见草木响
-        float gu=0.; if(uGust.y>.01&&dist<120.){ float gz=(p.y-uGust.x+p.x*.25)/9.; gu=exp(-gz*gz)*uGust.y*smoothstep(.25,.7,vn(p*vec2(.10,.16)+vec2(0.,t*.4)))*smoothstep(120.,60.,dist); if(gu>.01) n+=wn(p*vec2(1.3,3.)+vec2(0.,t*2.6),t*.5)*.030*gu; }
+        float gu=0.; if(uGust.y>.01&&dist<170.){ float gz=(p.y-uGust.x+p.x*.25)/12.; gu=exp(-gz*gz)*uGust.y*smoothstep(.25,.7,vn(p*vec2(.10,.16)+vec2(0.,t*.4)))*smoothstep(170.,110.,dist); if(gu>.01) n+=wn((p-uAir.zw*.28)*vec2(1.5,2.6),t*.5)*.030*gu; }
         // 雨点：格子里此起彼伏的小圆圈
         if(uRain>.01&&dist<70.){ float rk=smoothstep(46.,12.,dist)*min(uRain*1.4,1.); for(int k=0;k<3;k++){ vec2 q=p*(.95+float(k)*.37)+float(k)*17.3, id=floor(q); float h=h21(id+.5), tt=uTime*(.9+h*.5)+h*7.; float cyc=fract(tt), on=step(h21(id+floor(tt)*3.7),uRain*.85); vec2 c0=vec2(h21(id+floor(tt)+2.1),h21(id+floor(tt)+7.7))*.5+.25; vec2 dv=fract(q)-c0; float L=length(dv), R=cyc*.42; float wv=sin((L-R)*46.)*exp(-pow((L-R)*13.,2.))*(1.-cyc)*on; n+=dv/max(L,.02)*wv*.42*rk; } }
-        vec2 ru=(p-uRC)/${SPAN}.+.5; vec4 rp=vec4(0.);
-        if(all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99)))){
-          float e=1./${N}.; float hk=smoothstep(48.,18.,uCamPos.y); rp=texture2D(tRip,ru)*hk;
+        if(inR){
+          float e=1./${N}.; float hk=smoothstep(48.,18.,uCamPos.y); rp*=hk;
           vec2 g=vec2(texture2D(tRip,ru+vec2(e,0.)).r-texture2D(tRip,ru-vec2(e,0.)).r,texture2D(tRip,ru+vec2(0.,e)).r-texture2D(tRip,ru-vec2(0.,e)).r);
           n-=g*.9*hk*smoothstep(90.,15.,dist); }
         // 船舷贴水处：到水线的距离，与船身同一条曲线
@@ -76,8 +75,8 @@ export class Water {
         vec3 body=mix(uDeep,uShallow,smoothstep(.3,.75,mo)*.7);
         vec2 wob=vec2(sin(p.y*1.7+t*1.1+sin(p.x*.9-t*.6)*1.3),sin(p.x*1.9-t*.9+sin(p.y*1.1+t*.7)*1.2))*.13*(.45+.55*uWave)*(1.-uMirror*.7)+n*.55; float sh=dist<90.?shadowSoft(vW,wob):shadowAt(vW,vec3(0.,1.,0.));
         // 船底贴水的一圈柔影，同样随波轻晃
-        if(uHull.w>.5){ vec2 hd=p+wob*.8-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); float lz=dot(hd,fw), lx=abs(dot(hd,vec2(-fw.y,fw.x))), hw0=.95*sqrt(max(0.,1.-pow(min(abs(lz)/4.1,1.),2.4))), dd=max(lx-hw0,0.)+max(abs(lz)-4.,0.); sh*=1.-.5*smoothstep(1.1,0.,dd); body*=1.-.35*smoothstep(.8,0.,dd); }
-         body*=(uAmbCol+uLightCol*.35*sh)*1.1*(.62+.38*sh); refl*=.90+.10*sh; refl+=uFlash*vec3(.10,.12,.17);
+        if(uHull.w>.5){ vec2 hd=p+wob*.8-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); float lz=dot(hd,fw), lx=abs(dot(hd,vec2(-fw.y,fw.x))), hw0=.95*sqrt(max(0.,1.-pow(min(abs(lz)/4.1,1.),2.4))), dd=max(lx-hw0,0.)+max(abs(lz)-4.,0.); sh*=1.-.5*smoothstep(1.1,0.,dd); body*=1.-.35*smoothstep(.8,0.,dd); } sh*=vCl;
+         body*=(uAmbCol+uLightCol*.35*sh)*1.1*(.62+.38*sh); refl*=.90+.10*min(sh,1.5); refl+=uFlash*vec3(.10,.12,.17);
         { float su=smoothstep(.46,.0,hdd); body=mix(body,vec3(.115,.072,.045)*(uAmbCol+uLightCol*.5*sh),su*su*.72); fr*=1.-.55*su; } // 水下的船身，越深越隐在水色里
         body+=mix(uShallow,vec3(1.),.2)*pointLights(vW,vec3(0.,1.,0.))*.32;
         vec3 cv=caveT(vW); if(cv.y>.01){ vec3 day=uAmbCol+uLightCol*.7; body=mix(body*mix(1.,cv.x,cv.y),day*vec3(.030,.17,.145)*(.06+cv.x),cv.z*.85); body+=vec3(.06,.10,.09)*pointLights(vW,vec3(0.,1.,0.))*cv.y; refl=mix(refl,min(refl,day*(.22+1.6*cv.x)+refl*.12),cv.z); } // 洞里的水：碧绿，亮处透，暗处深

@@ -9,16 +9,17 @@ const lathe = (pts, n = 14) => new THREE.LatheGeometry(pts.map(p => new THREE.Ve
 export class Rain {
   constructor(n) {
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); const s = new Float32Array(n * 4), r = rng(3); for (let i = 0; i < n * 4; i++) s[i] = r(); g.setAttribute('aS', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
-    this.u = { ...G, uCen: { value: V3() }, uFocus: { value: new THREE.Vector4(0, 0, 9, 0) } };
+    this.u = { ...G, uCen: { value: V3() }, uFocus: { value: new THREE.Vector4(0, 0, 9, 0) }, uDir: { value: V3(0.08, -1, 0.05) }, uGone: { value: V3() }, uPow: { value: 0.5 } }; this.gone = V3();
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-      attribute vec4 aS; uniform vec3 uCen; uniform vec4 uFocus; varying float vA; varying vec2 vU; varying vec3 vW;
-      void main(){ vec3 b=vec3(52.,24.,52.); float sp=17.+6.*aS.w; vec3 v=normalize(vec3(.10+.05*sin(uTime*.2),-1.,.05)); vec3 p=aS.xyz*b; p+=v*sp*uTime; vec3 c=uCen; p.xz=mod(p.xz-c.xz+b.xz*.5,b.xz)-b.xz*.5+c.xz; p.y=mod(p.y,b.y);
-        float near=exp(-dot(p.xz-uFocus.xy,p.xz-uFocus.xy)/(uFocus.z*uFocus.z)); float amt=uRain*.75+near*uFocus.w; float on=step(aS.w,amt);
-        vec3 V=normalize(uCamPos-p), S=normalize(cross(v,V)); float d=distance(p,uCamPos); vec3 w=p+S*position.x*(.011+.0009*d)-v*position.y*(.55+.5*aS.x); vW=w; vU=position.xy; vA=on*smoothstep(1.5,6.,d)*smoothstep(38.,18.,d)*(.55+.45*aS.y); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: COMMON + `varying float vA; varying vec2 vU; varying vec3 vW; void main(){ if(vA<.01||(uClip>.5&&vW.y<0.)) discard; float a=(1.-abs(vU.x)*2.)*(1.-abs(vU.y)*1.7)*vA; vec3 c=(uAmbCol+uLightCol*.5)*.95+uFlash+pointLights(vW,vec3(0.,1.,0.))*1.6; gl_FragColor=vec4(c,clamp(a,0.,1.)*.42); }` }));
+      attribute vec4 aS; uniform vec3 uCen; uniform vec4 uFocus; uniform vec3 uDir,uGone; uniform float uPow; varying float vA; varying vec2 vU; varying vec3 vW;
+      void main(){ vec3 b=vec3(52.,24.,52.); float sp=17.+6.*aS.w; vec3 v=uDir; vec3 p=aS.xyz*b; p+=uGone*(sp/20.); vec3 c=uCen; p.xz=mod(p.xz-c.xz+b.xz*.5,b.xz)-b.xz*.5+c.xz; p.y=mod(p.y,b.y);
+        float near=exp(-dot(p.xz-uFocus.xy,p.xz-uFocus.xy)/(uFocus.z*uFocus.z)); float amt=uRain*(.42+.46*uRain)+near*uFocus.w; float on=step(aS.w,amt);
+        vec3 V=normalize(uCamPos-p), S=normalize(cross(v,V)); float d=distance(p,uCamPos); vec3 w=p+S*position.x*(.011+.0009*d)*(.72+.5*uPow)-v*position.y*(.24+.3*aS.x+.72*uPow); vW=w; vU=position.xy; vA=(.72+.4*uPow)*on*smoothstep(1.5,6.,d)*smoothstep(38.,18.,d)*(.55+.45*aS.y); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: COMMON + `varying float vA; varying vec2 vU; varying vec3 vW; void main(){ if(vA<.01||(uClip>.5&&vW.y<0.)) discard; float a=(1.-abs(vU.x)*2.)*(1.-abs(vU.y)*1.7)*vA; vec3 c=(uAmbCol+uLightCol*.5)*.95+uFlash+pointLights(vW,vec3(0.,1.,0.))*1.6; gl_FragColor=vec4(c,clamp(a,0.,1.)*(.34+.34*uRain)); }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.layers.set(1);
   }
-  update(cen, f) { this.u.uCen.value.copy(cen); if (f) this.u.uFocus.value.copy(f); this.mesh.visible = G.uRain.value + this.u.uFocus.value.w > 0.01; }
+  /** 小雨细短而慢，大雨又长又急；风把雨丝吹斜。走过的路是一点点累加的，风向变了也不跳 */
+  update(cen, f, dt = 0, wind = 0) { const u = this.u, r = Math.min(1, G.uRain.value), D = u.uDir.value; u.uPow.value = r; { const A = G.uAir.value, k = 0.04 + 0.42 * wind; D.set(A.x * k, -1, A.y * k).normalize(); } const g = u.uGone.value; g.addScaledVector(D, dt * 20 * (0.62 + 0.5 * r)); this.u.uCen.value.copy(cen); if (f) this.u.uFocus.value.copy(f); this.mesh.visible = G.uRain.value + this.u.uFocus.value.w > 0.01; }
 }
 
 /* ———————— 鱼 ———————— */
@@ -29,7 +30,7 @@ export class Koi {
     b.add(body, mat(0, 0, 0, 0, 0, 0, 0.15, 0.19, 0.62), C('#fff'), { stroke: 0.05, snow: 0 }); const tail = (x0, z0, pts, th = 0.012) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); const g = new THREE.ShapeGeometry(s, 4); g.rotateY(-Math.PI / 2); void th; b.add(g, mat(x0, 0, z0), C('#fff'), { stroke: 0, snow: 0 }); }; tail(0, 0.5, [[0, 0], [0.2, 0.1], [0.5, 0.3], [0.38, 0.05], [0.36, -0.05], [0.48, -0.26], [0.2, -0.1]]); tail(0, -0.1, [[0, 0.15], [0.08, 0.32], [0.4, 0.2], [0.42, 0.13]]);
     for (const s of [-1, 1]) { const g = new THREE.CircleGeometry(0.16, 10, 0, Math.PI); b.add(g, mat(s * 0.16, -0.07, -0.2, -1.2, s * 0.9, 0, 1, 1.4, 1), C('#fff'), { stroke: 0, snow: 0 }); b.add(prim.sphere(6, 5), mat(s * 0.105, 0.04, -0.46, 0, 0, 0, 0.026), C('#08080a'), { stroke: 0, snow: 0, emis: 0 }); }
     const mk = (dark, light, spot, slim) => { const g = b.build(), P = g.attributes.position, K = g.attributes.color, red = C(dark), wh = C(light), t = new THREE.Color(); for (let i = 0; i < P.count; i++) { if (K.getX(i) < 0.1) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const n = noise2(x * 5 + 7, z * 3.4 + 3) + (y > 0 ? 0.12 : -0.3); t.copy(wh).lerp(red, spot ? smooth(0.45, 0.58, n) : smooth(-0.1, 0.09, y) * (0.88 + 0.12 * Math.sin(z * 70) * Math.sin(y * 70))); P.setX(i, x * slim); P.setY(i, y * (0.5 + slim * 0.5)); K.setXYZ(i, t.r, t.g, t.b); }
-    const F = g.attributes.aFx; for (let i = 0; i < F.count; i++) F.setY(i, 0.0); const l = new Lamps(max, g); l.mesh.renderOrder = 3; return l; };
+    const F = g.attributes.aFx; for (let i = 0; i < F.count; i++) F.setY(i, 0.0); const l = new Lamps(max, g, 'FISH'); l.mesh.renderOrder = 3; return l; };
     /* 红白锦鲤、金鲤、鲫、白鲢 */ this.k = [mk('#e8401c', '#fbf2e4', 1, 1), mk('#e08a24', '#f8dc9c', 0, 1), mk('#5c5a34', '#d8d0a4', 0, 0.95), mk('#66808c', '#eef2ee', 0, 0.72)]; this.mesh = new THREE.Group(); this.k.forEach(l => this.mesh.add(l.mesh)); this.f = []; this.max = max; this._e = new THREE.Euler(0, 0, 0, 'YXZ');
   }
   /** 跃出水面；on(phase) 于出水、入水时回调 */

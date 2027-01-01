@@ -36,7 +36,7 @@ export class Engine {
       uRes: { value: new THREE.Vector2() }, uTime: G.uTime, uAspect: { value: 1 },
       uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uKeepA: { value: new THREE.Vector3(1, 0, 0) }, uKeepB: { value: new THREE.Vector3(1, 0, 0) }, uMute: { value: 1 },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
-      uVeil: { value: 1 }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
+      uVeil: { value: 1 }, uWash: { value: 0 }, uPaperC: { value: new THREE.Color().setRGB(0.885, 0.835, 0.735) }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
       uCam: { value: new THREE.Vector4() }, uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
     };
     this.mDown = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, vertexShader: FS,
@@ -49,7 +49,7 @@ export class Engine {
       void main(){ vec3 c=s(0.,0.)*4.+2.*(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.); gl_FragColor=vec4(c/16.*w,1.); }` });
     this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
       precision highp float; varying vec2 vUv;
-      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform float uMute; uniform vec3 uKeepA,uKeepB; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
+      uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform float uMute; uniform vec3 uKeepA,uKeepB; uniform float uWash; uniform vec3 uPaperC; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
       uniform vec4 uCam; uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
       ${NOISE}
       float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
@@ -83,6 +83,12 @@ export class Engine {
         c+=(gr-.5)*.018;
         float v=dot(q,q); c*=1.-uVig*smoothstep(.16,1.25,v);
         c+=uBreath*.05*exp(-v*3.)*vec3(1.,.95,.85);
+        // 一张宣纸：远山先晕出来，再是水与船，最后才上颜色。uWash=1 是白纸
+        #ifdef WASH
+        if(uWash>.001){ float d=lin(uv), P=1.-uWash, fb=fbm(uv*vec2(uAspect,1.)*3.)*.7+fbm(uv*vec2(uAspect,1.)*13.)*.3, sk=smoothstep(230.,300.,d), nr=smoothstep(90.,8.,d);
+          float a=smoothstep(0.,.22,P*2.3-.02-nr*.5-fb*.5-sk*.1), hue=smoothstep(0.,.34,P*2.1-1.2-fb*.5-nr*.06); float lu=dot(c,vec3(.3,.59,.11));
+          vec3 pc=uPaperC*(.97+.05*fbm(uv*uRes*.02)); vec3 ink=pc*mix(mix(.13,1.02,smoothstep(.03,.56,lu)),mix(.86,1.,lu),sk); float rim=a*(1.-a)*4.*(1.-sk); c=mix(pc,mix(ink,c,hue),a); c*=1.-.16*rim*(1.-hue); }
+        #endif
         // 墨晕转场
         if(uVeil>.001){
           vec2 r=(vUv-uVeilC)*vec2(uAspect,1.);
@@ -93,6 +99,7 @@ export class Engine {
         }
         gl_FragColor=vec4(c,1.);
       }` });
+    this.mWash = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, defines: { WASH: 1 }, vertexShader: FS, fragmentShader: this.mComp.fragmentShader }); /* 开场收尾才用的那一份，平时不多花这笔 */
     this.mRay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: this.post.uSunUV }, vertexShader: FS, fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec3 s; void main(){ vec2 st=(s.xy-vUv)/18.; vec2 p=vUv+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec3 g=vec3(0.); float w=1.; for(int i=0;i<18;i++){ vec2 q=p-s.xy; g+=min(max(texture2D(t,p).rgb-.55,0.),vec3(.9))*w*smoothstep(.09,.015,dot(q,q)); /* 只认日月近旁的光，船灯不拖尾 */ w*=.945; p+=st; } gl_FragColor=vec4(g/18.,1.); }` });
     this.mips = [];
     this.resize();
@@ -169,7 +176,7 @@ export class Engine {
     }
     this.post.tScene.value = this.rt.texture; this.post.tDepth.value = this.rt.depthTexture; this.post.tBloom.value = M[0].texture;
     if (this.post.uSunUV.value.z > 0.01) { this.mRay.uniforms.t.value = M[1].texture; this.pass(this.mRay, this.ray); }
-    this.pass(this.mComp, null);
+    const w = this.post.uWash.value > 0.001; if (!this.both) { this.both = true; this.pass(w ? this.mComp : this.mWash, null); } /* 两份都先备好，换的时候不顿 */ this.pass(w ? this.mWash : this.mComp, null);
   }
 
   /** 以小舟前方为中心的一张平行光深度图；每两三帧刷新一次 */
