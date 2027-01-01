@@ -36,7 +36,7 @@ export class Engine {
       uExposure: { value: 1 }, uBloom: { value: 0.9 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uKeepA: { value: new THREE.Vector3(1, 0, 0) }, uKeepB: { value: new THREE.Vector3(1, 0, 0) }, uMute: { value: 1 },
       uPaper: { value: 0.5 }, uEdge: { value: 0.35 }, uVig: { value: 0.5 },
       uVeil: { value: 1 }, uWash: { value: 0 }, uVeilCol: { value: new THREE.Color('#2a3650') }, uVeilC: { value: new THREE.Vector2(0.5, 0.45) },
-      uCam: { value: new THREE.Vector4() }, uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
+      uCam: { value: new THREE.Vector4() }, uSunUV: { value: new THREE.Vector3(0.5, 0.5, 0) }, uSunC: G.uSunCol, uAO: { value: 1 }, uAOF: { value: 0 }, uBreath: { value: 0 }, uNear: { value: 0.3 }, uFar: { value: 2600 }, uInkCol: G.uInkCol, uLift: { value: 0 },
     };
     this.mDown = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, vertexShader: FS,
       fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst;
@@ -49,7 +49,7 @@ export class Engine {
     this.mComp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.post, vertexShader: FS, fragmentShader: /* glsl */`
       precision highp float; varying vec2 vUv;
       uniform sampler2D tScene,tBloom,tDepth,tRay; uniform vec2 uRes,uVeilC; uniform float uMute; uniform vec3 uKeepA,uKeepB; uniform float uWash; uniform vec3 uTint,uVeilCol,uInkCol,uSunUV;
-      uniform vec4 uCam; uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uNear,uFar,uBreath,uLift;
+      uniform vec4 uCam; uniform float uTime,uAspect,uExposure,uBloom,uSat,uPaper,uEdge,uVig,uVeil,uAO,uAOF,uNear,uFar,uBreath,uLift;
       ${NOISE}
       float lin(vec2 u){ float z=texture2D(tDepth,u).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
       void main(){
@@ -59,7 +59,7 @@ export class Engine {
         if(uAO>.01){ float d0=lin(uv); if(d0<110.){ float R=clamp(.55/d0,.002,.07), a0=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))), oc=0.;
           // 成对取样：平面（水面、地面）两侧相消，只有真正凹进去的地方才变深
           for(int i=0;i<4;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/4.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float l1=lin(u1), l2=lin(u2), df=d0-2./(1./l1+1./l2); /* 前头不相干的东西（隔得远）不算，免得轮廓外多一圈黑影 */ oc+=smoothstep(.02,.22,df)*smoothstep(1.3,.6,d0-min(l1,l2))*.85; }
-          c*=1.-min(oc/6.*1.25,.72)*uAO*mix(.25,1.,smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)))*smoothstep(110.,45.,d0); /* 水面少用颗粒状的接触影 */ } }
+          c*=1.-min(oc/6.*1.25,.72)*uAO*mix(.25,1.,smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)))*smoothstep(110.,45.,d0)*exp(-d0*uAOF); /* 雾里的暗处也隔着雾，不然会浮在雾上头 */ /* 水面少用颗粒状的接触影 */ } }
         // 墨线：深度不连续处勾勒，飞白由噪声控制
         if(uEdge>.01){
           vec2 px=1.15/uRes; float d=lin(uv);
@@ -124,7 +124,7 @@ export class Engine {
     /* 每像素 4 字节的浮点格式，比半精度四通道省一半带宽；接触影要的“是不是水面”改由深度推出 */ const o = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
     this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: (devicePixelRatio || 1) > 1.2 ? 2 : 4 /* 高分屏像素本来就密，边缘两次采样已经够平滑 */ });
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
-    this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * LV[this.lv].refl), Math.round(H * this.reflScale * LV[this.lv].refl), o);
+    this.refl = new THREE.WebGLRenderTarget(Math.round(W * this.reflScale * LV[this.lv].refl), Math.round(H * this.reflScale * LV[this.lv].refl), { ...o, samples: 2 }); /* 倒影画得小，细竹叶不多采几次就会一闪一闪 */
     this.mips = []; let mw = W, mh = H;
     for (let i = 0; i < 6; i++) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); this.mips.push(new THREE.WebGLRenderTarget(mw, mh, { ...o, depthBuffer: false })); }
     this.ray = new THREE.WebGLRenderTarget(Math.max(2, W >> 2), Math.max(2, H >> 2), { ...o, depthBuffer: false }); this.post.tRay.value = this.ray.texture;
