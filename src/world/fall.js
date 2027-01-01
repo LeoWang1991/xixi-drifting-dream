@@ -21,6 +21,17 @@ export function* outlet(ch, taken) {
   if (ds < 0 || ds >= CELL) return; yield* wall(ch, Pw, z0, -24, 24, fr.face, fr.lip, rockTone('#99938a', '#686a69', '#6c7a50'), F.sd, 0.42, 44, mouth(F, GROT.len));
 }
 
+/** 洞口的石灯：莲座、六角石柱、镂空的灯室、翘角的石顶，顶上一颗宝珠。高一米九，年头久了，石色深浅不匀，背阴处生着苔 */
+function caveLamp(b, p, ry, k, lean) {
+  const M = mat(p.x, p.y, p.z, lean, ry, lean * 0.6, k), at = (...v) => M.clone().multiply(mat(...v)), S = (v, o = 0) => C('#8f8a80').lerp(C('#6c7a50'), o).multiplyScalar(v), O = { stroke: 0.8, snow: 1 }, lathe = (L, n, c, o = {}) => { let g = new THREE.LatheGeometry(L.map(([x, y]) => new THREE.Vector2(x, y)), n); g = g.toNonIndexed(); g.computeVertexNormals(); b.add(g, at(0, 0, 0), c, { ...O, ...o }); };
+  lathe([[0.001, -0.5], [0.4, -0.5], [0.42, 0.1], [0.36, 0.14]], 6, S(0.78, 0.35)); lathe([[0.36, 0.12], [0.33, 0.2], [0.2, 0.28], [0.13, 0.31]], 12, S(0.95, 0.2)); // 石础、覆莲
+  lathe([[0.13, 0.3], [0.105, 0.42], [0.1, 0.78], [0.125, 0.92]], 6, S(0.92, 0.1)); lathe([[0.1, 0.6], [0.135, 0.62], [0.135, 0.66], [0.1, 0.68]], 6, S(1.02)); // 石柱，腰上一道箍
+  lathe([[0.12, 0.9], [0.24, 0.98], [0.31, 1.04], [0.31, 1.1], [0.001, 1.1]], 12, S(1)); // 仰莲托着灯室
+  for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6 * TAU; b.add(prim.box(), at(Math.sin(t) * 0.215, 1.27, Math.cos(t) * 0.215, 0, t, 0, 0.055, 0.34, 0.06), S(0.98), O); } b.add(prim.cyl(6), at(0, 1.13, 0, 0, 0, 0, 0.235, 0.06, 0.235), S(0.94), O); b.add(prim.cyl(6), at(0, 1.42, 0, 0, 0, 0, 0.235, 0.05, 0.235), S(0.94), O);
+  b.add(prim.cyl(8), at(0, 1.27, 0, 0, 0, 0, 0.155, 0.27, 0.155), C('#ffb868'), { emis: -1.6, stroke: 0, snow: 0 }); // 灯火，天黑才亮
+  lathe([[0.001, 1.43], [0.43, 1.45], [0.45, 1.5], [0.3, 1.58], [0.17, 1.68], [0.09, 1.76], [0.07, 1.78]], 6, S(0.86, 0.3)); lathe([[0.07, 1.76], [0.1, 1.8], [0.085, 1.87], [0.03, 1.93], [0.001, 1.95]], 10, S(0.96, 0.15));
+}
+
 /** 枫山尽头的瀑布：石壁自成一片，水从豁口翻下来，在半腰的石台上碎一次，再落进潭里；水帘后面就是洞口 */
 let _mat, _bill;
 const waterMat = () => { if (_mat) return _mat; _mat = new THREE.ShaderMaterial({ uniforms: { ...G }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
@@ -53,7 +64,7 @@ export function* waterfall(ch, taken) {
   yield;
   // —— 潭边乱石 ——
   { const b = new GeoBuilder(), rk = (a, d, y, q, c = '#6e6a63') => { const g = new THREE.IcosahedronGeometry(1, 2), N = g.attributes.position; for (let i = 0; i < N.count; i++) { const v = V3().fromBufferAttribute(N, i), k = 0.72 + 0.55 * fbm(v.x * 1.3 + a * 3 + 9, v.y * 1.3 + v.z * 1.7 + d * 2 + 5, 3); N.setXYZ(i, v.x * k, v.y * k * 0.72, v.z * k); } g.computeVertexNormals(); const p = P(a, d, y); b.add(g, mat(p.x, p.y, p.z, r() * 0.4, r() * TAU, r() * 0.4, q), C(c).multiplyScalar(r.range(0.8, 1.12)), { stroke: 0.85, snow: 2, shade: v => 0.55 + 0.5 * clamp((v.y + 0.1) / 0.8) }); };
-    for (const [a, d, y, q] of [[-6.3, D - 0.6, 0.1, 1.45], [6.6, D - 0.4, 0.2, 1.6], [-6.8, D - 3, 0.2, 1.1], [7.1, D - 3.6, 0.1, 1.25], [-6.6, D - 6, 0.2, 0.95], [6.9, D - 6.6, 0.25, 1.05], [-5.8, 1.2, 0.05, 0.8], [6.0, 0.6, 0.0, 0.9], [6.1, D - 5.4, -0.3, 0.55], [-6.0, D - 5.2, -0.25, 0.5], [-7.4, 2.8, 0.4, 0.7], [7.6, 3.4, 0.4, 0.8]]) rk(a, d, y, q); const g = own(b.build()); ch.group.add(new THREE.Mesh(g, solidMaterial())); }
+    for (const [a, d, y, q] of [[-6.3, D - 0.6, 0.1, 1.45], [6.6, D - 0.4, 0.2, 1.6], [-6.8, D - 3, 0.2, 1.1], [7.1, D - 3.6, 0.1, 1.25], [-6.6, D - 6, 0.2, 0.95], [6.9, D - 6.6, 0.25, 1.05], [-5.8, 1.2, 0.05, 0.8], [6.0, 0.6, 0.0, 0.9], [6.1, D - 5.4, -0.3, 0.55], [-6.0, D - 5.2, -0.25, 0.5], [-7.4, 2.8, 0.4, 0.7], [7.6, 3.4, 0.4, 0.8]]) rk(a, d, y, q); /* 左右两块大石上各立一盏石灯，不说什么，夜里自己亮着 */ for (const [a, d, y, k, l] of [[-6.8, D - 3, 0.78, 1.12, 0.025], [7.1, D - 3.6, 0.82, 1.16, -0.03]]) { const p = P(a, d, y); caveLamp(b, p, a, k, l); ch.lamps.push({ x: p.x, y: p.y + 1.27 * k, z: p.z }); } const g = own(b.build()); ch.group.add(new THREE.Mesh(g, solidMaterial())); }
   yield;
   // —— 水 ——
   { const pos = [], F = [], idx = []; let n = 0; /* 水贴着豁口翻出来，照抛物线落下；碰到石台又弹出去一点 */ const strand = (a0, w0, w1, lay, off, o = {}) => { const { y0 = H - 0.3, y1 = -0.05, drift = 0, hug = 0 } = o, NV = 40, NU = 10, q = n, st = H * 0.46, dT = face(a0, y0 - 0.4) - 0.3; for (let j = 0; j <= NV; j++) { const v = j / NV, k = clamp((v - 0.08) / 0.92); let y, d; if (v < 0.08) { const e = v / 0.08; y = y0 + 0.14 * (1 - e * e); d = dT + 2.2 * (1 - e); } else { y = lerp(y0, y1, k); d = dT - 0.30 * Math.sqrt(y0 - y); if (y < st) d = Math.min(d, face(a0, st - 0.5) - 0.25) - 0.34 * Math.sqrt(st - y); if (hug) d = Math.max(d, face(a0, y) - 0.35); } const w = lerp(w0, w1, Math.pow(k, 0.8)); for (let i = 0; i <= NU; i++) { const u = i / NU * 2 - 1, p = P(a0 + drift * k + u * w, d - off + 0.3 * u * u, y); pos.push(p.x, p.y, p.z - z0); F.push(u, y0 - y, w, lay); n++; } } for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = q + j * (NU + 1) + i, b = a + NU + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } };
