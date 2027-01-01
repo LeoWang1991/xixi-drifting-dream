@@ -28,6 +28,10 @@ One lap, gathered into a scroll:
 
 ![Scroll](docs/scroll.jpg)
 
+![Lanterns on the lake](docs/lake-lamps.jpg)
+
+**Lanterns on the lake**: Star Lake takes after West Lake. Three stone lanterns stand in the water and glow from within after dark; near the bank is a six-sided pavilion on piles, joined to the shore by a zigzag bridge.
+
 ![Passage inside the hill](docs/cave.jpg)
 
 **Passage inside the hill**: row in under the falls. Daylight slants through openings overhead, floating lamps mark the dark stretches, and the far end opens from a cliff onto the snowy temple.

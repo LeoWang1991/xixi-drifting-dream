@@ -14,6 +14,7 @@ import { peakGeo } from './peaks.js';
 import { dress } from './shore.js';
 import { yards } from './yards.js';
 import { desert } from './desert.js';
+import { lake } from './lake.js';
 import { dam } from './dam.js';
 import { smallBoat } from './boat.js';
 import { pond } from './pond.js';
@@ -84,7 +85,7 @@ class Chunk {
     yield* put(this, 'pine', sp(on(17, fPine), { dMin: 2, dMax: 55, sMin: 0.8, sMax: 1.6, gap: 4, dens: fPine }));
     yield* put(this, 'green', sp(on(20, fGr), { dMin: 5, dMax: 62, sMin: 0.8, sMax: 1.7, gap: 4, dens: fGr }));
     yield* put(this, 'bare', sp(on(8, fBare), { dMin: 1, dMax: 26, sMin: 0.7, sMax: 1.2, gap: 4, dens: fBare }));
-    yield* desert(this, { put, sp, taken, r, world });
+    yield* desert(this, { put, sp, taken, r, world }); yield* lake(this, taken);
     // 芦苇：浅水里一丛一丛，疏密随噪声
     const fReed = s => Math.max(band(s, 1040, 1300, 34), 0.26 * band(s, 690, 1000), 0.13 * band(s, 0, 420), 0.18 * band(s, 1500, 1960), 0.3 * band(s, 2030, 2330, 30), 0.16 * band(s, 2350, 2750)) * (1 - band(s, 1345, 1490, 8)); const nR = on(230, fReed), RS = []; if (nR) for (let g = 0; g < nR * lite * 3 && RS.length < nR * lite; g++) { const z = z0 - r() * CELL, s = sOf(z), sd = r.sign(), x = cx(z) + sd * (hw(z) + r.range(-9, 5)), h = height(x, z); if (h < -1.15 || h > 1.1 || r() > fReed(s) || noise2(x * 0.16 + 3, s * 0.12) < 0.36 || Math.abs(x - way(z)) < 7 || taken.some(a => Math.hypot(a[0] - x, a[1] - z) < a[2])) continue; RS.push({ x, y: Math.max(h, -0.3), z, s: r.range(0.75, 1.25), rot: r() * TAU, tx: 0, tz: 0 }); }
     yield* put(this, 'reed', RS);
