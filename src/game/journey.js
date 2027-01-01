@@ -30,7 +30,7 @@ export class Journey {
   // —— 与河段同来同去 ——
   adopt(c) {
     const pads = c.veg.find(v => v.userData.kind === 'pad'); if (!pads || c.s0 < 740) return; let n = 0;
-    for (const h of pads.userData.handles) { if (n >= 3 || h.y > 0.3 || h.s < 0.75 || Math.abs(h.x - way(h.z)) < 3.6 || Math.abs(h.x - way(h.z)) > 11 || R() < 0.7) continue; n++; const m = new THREE.Mesh(frogGeo(), solidMaterial()); m.scale.setScalar(rr(1.2, 1.8)); m.position.set(h.x, 0.07, h.z); m.rotation.y = R() * TAU; c.group.add(m); const f = { m, c, h, st: 0, t: 0, v: V3() }; this.frogs.push(f); f.it = this.g.touch.add({ kind: 'frog', c, x: h.x, y: 0.2, z: h.z, r: 0.45, pri: 6, deg: 2 + n, on: (v, own) => this.hop(f, own) }); }
+    for (const h of pads.userData.handles) { if (n >= 3 || h.y > 0.3 || h.s < 0.75 || Math.abs(h.x - way(h.z)) < 3.6 || Math.abs(h.x - way(h.z)) > 11 || R() < 0.7) continue; n++; const m = new THREE.Mesh(frogGeo(), solidMaterial()); m.scale.setScalar(rr(0.7, 1)); m.position.set(h.x, 0.07, h.z); m.rotation.y = R() * TAU; c.group.add(m); const f = { m, c, h, st: 0, t: 0, v: V3() }; this.frogs.push(f); f.it = this.g.touch.add({ kind: 'frog', c, x: h.x, y: 0.2, z: h.z, r: 0.45, pri: 6, deg: 2 + n, on: (v, own) => this.hop(f, own) }); }
   }
   drop(c) { this.frogs = this.frogs.filter(f => f.c !== c); }
   hop(f, own) {

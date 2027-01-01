@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G, COMMON } from '../core/glsl.js';
 import { skyU } from './sky.js';
+import { GROT } from './river.js';
 
 const N = 256, SPAN = 72; // 涟漪网格：72 米见方，随舟移动
 const FS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -25,6 +26,7 @@ export class Water {
       ...G, ...skyU, tRefl: { value: null }, tRip: { value: null }, uRC: { value: this.center }, uRes: engine.post.uRes,
       uDeep: { value: new THREE.Color('#0e2230') }, uShallow: { value: new THREE.Color('#2a5560') },
       uWave: { value: 1 }, uGlit: { value: 1 }, uGlitCol: { value: new THREE.Color('#ffeccc') }, uReflK: { value: 1 }, uMirror: { value: 0 }, uLevel: { value: 0 },
+      /* 山腹水道各段的水色：[在哪儿, 多长一段, 多浓, 颜色] */ ...(() => { const [x0, s0, x1, s1] = GROT.box, T = [[14, 24, 0.9, [0.030, 0.25, 0.13]], [GROT.D1, 25, 0.92, [0.205, 0.108, 0.036]], [GROT.D2, 24, 0.9, [0.045, 0.040, 0.135]], [GROT.D3, 19, 0.82, [0.10, 0.37, 0.27]], [GROT.len - 6, 24, 0.85, [0.22, 0.27, 0.165]]]; return { uCvP: { value: T.map(([u, l, w]) => { const p = GROT.pos(u); return new THREE.Vector4((p.x - x0) / (x1 - x0), (s1 - p.s) / (s1 - s0), l, w); }) }, uCvQ: { value: T.map(q => new THREE.Vector3(...q[3])) } }; })(),
       uFoamCol: { value: new THREE.Color('#dfeaf0') }, uTrail: { value: 0 }, uTrailCol: { value: new THREE.Color('#bcd8ff') }, uAlive: { value: 0 }, uSea: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
@@ -35,15 +37,17 @@ export class Water {
         vW=w.xyz; vCl=cloudAt(w.xz); vP=uReflM*vec4(w.x,-w.y,w.z,1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: COMMON + /* glsl */`
       varying vec3 vW; varying vec4 vP; varying float vCl; uniform sampler2D tRefl,tRip; uniform float uReflS; uniform vec2 uRC,uRes;
-      uniform vec3 uDeep,uShallow,uGlitCol,uFoamCol,uMoonDir,uMoonCol,uTrailCol; uniform float uWave,uGlit,uReflK,uMirror,uTrail,uAlive,uMoonA,uSea;
+      uniform vec3 uDeep,uShallow,uGlitCol,uFoamCol,uMoonDir,uMoonCol,uTrailCol; uniform vec4 uCvP[5]; uniform vec3 uCvQ[5]; uniform float uWave,uGlit,uReflK,uMirror,uTrail,uAlive,uMoonA,uSea;
       vec2 wn(vec2 p,float t){ // 噪声梯度
         float e=.12; float a=vn(p+t),b=vn(p+vec2(e,0.)+t),c=vn(p+vec2(0.,e)+t); return vec2(a-b,a-c)/e; }
       void main(){
         vec3 V=uCamPos-vW; float dist=length(V); V/=dist;
         vec2 p=vW.xz; float t=uTime;
         float near=smoothstep(260.,8.,dist), brk=0.; vec2 ru=(p-uRC)/${SPAN}.+.5; vec4 rp=vec4(0.,0.,0.,1.); bool inR=all(greaterThan(ru,vec2(.01)))&&all(lessThan(ru,vec2(.99))); if(inR){ rp=texture2D(tRip,ru); brk=smoothstep(.04,.75,1.-rp.a); }
-        vec2 n=wn(p*vec2(.16,.30)+vec2(0.,t*.10),t*.13)*.55+wn((p-uAir.zw*.05)*vec2(.55,.9),-t*.17)*.32*near+wn((p-uAir.zw*.075)*2.1,t*.31)*.12*near*near;
-        n*=.17*max(uWave,.55*brk)*(1.-uMirror*.94*(1.-.75*brk)); // 静水如镜，船过处碎开，再慢慢合拢
+        // 慢水：一片平得像镜子，一片细细地皱着，边界慢慢挪；波峰都横着，一道一道顺水推下来
+        float mo=fbm(p*.018+vec2(0.,t*.02)), pat=smoothstep(.36,.62,mo), rough=mix(.34,1.18,pat);
+        vec2 n=wn(p*vec2(.13,.34)+vec2(0.,t*.11),t*.11)*.50+(wn((p-uAir.zw*.05)*vec2(.42,1.15)+vec2(0.,t*.10),-t*.13)*.34*near+wn((p-uAir.zw*.075)*vec2(1.35,2.9)+vec2(0.,t*.2),t*.24)*.13*near*near)*rough;
+        n*=vec2(.115,.17)*max(uWave,.55*brk)*(1.-uMirror*.94*(1.-.75*brk)); // 静水如镜，船过处碎开，再慢慢合拢
         // 风脚：一阵风贴着水面跑过去，先看见水皱起来，再听见草木响
         float gu=0.; if(uGust.y>.01&&dist<170.){ float gz=(p.y-uGust.x+p.x*.25)/12.; gu=exp(-gz*gz)*uGust.y*smoothstep(.25,.7,vn(p*vec2(.10,.16)+vec2(0.,t*.4)))*smoothstep(170.,110.,dist); if(gu>.01) n+=wn((p-uAir.zw*.28)*vec2(1.5,2.6),t*.5)*.030*gu; }
         // 雨点：格子里此起彼伏的小圆圈
@@ -60,13 +64,12 @@ export class Water {
         float pu=0.; for(int i=0;i<4;i++){ float w=uPulse[i].w; if(w>.001){ vec2 dv=p-uPulse[i].xy; float L=length(dv),d=L-uPulse[i].z; float k=w*exp(-d*d*.03); pu+=k; n+=dv/max(L,.1)*k*sin(d*1.1)*.22; } }
         vec3 N3=normalize(vec3(n.x,1.,n.y));
         vec2 su=vP.xy/vP.w*.5+.5;
-        vec2 off=vec2(-n.x,n.y)*vec2(.55,1.1)*(.35+.65*smoothstep(0.,40.,dist)); off+=vec2(-nh.x,nh.y)*.07; /* 贴舷的细纹只轻轻推一下倒影，不去折灯光 */
+        vec2 off=vec2(-n.x,n.y)*vec2(.42,1.30)*(.35+.65*smoothstep(0.,40.,dist)); off+=vec2(-nh.x,nh.y)*.07; /* 贴舷的细纹只轻轻推一下倒影，不去折灯光 */
         vec2 ruv=abs(su+off); ruv=clamp(1.-abs(1.-ruv),.002,.998);
         vec3 refl=texture2D(tRefl,ruv*uReflS).rgb;
-        float bl=.0035+.012*uWave*(1.-uMirror); refl=refl*.5+.25*(texture2D(tRefl,clamp(ruv+vec2(0.,bl),.002,.998)*uReflS).rgb+texture2D(tRefl,clamp(ruv-vec2(0.,bl*.7),.002,.998)*uReflS).rgb);
+        float bl=.0030+.013*uWave*(1.-uMirror)*rough; refl=refl*.5+.25*(texture2D(tRefl,clamp(ruv+vec2(0.,bl),.002,.998)*uReflS).rgb+texture2D(tRefl,clamp(ruv-vec2(0.,bl*.7),.002,.998)*uReflS).rgb);
         float fr=pow(1.-max(dot(V,N3),0.),4.); fr=mix(.10,1.,fr); fr=mix(fr,1.,uMirror*.86)*uReflK;
-        float mo=fbm(p*.018+vec2(0.,t*.02)); // 墨色浓淡
-        vec3 body=mix(uDeep,uShallow,smoothstep(.3,.75,mo)*.7);
+        vec3 body=mix(uDeep,uShallow,/* mo：墨色浓淡 */smoothstep(.3,.75,mo)*.7);
         vec2 wob=vec2(sin(p.y*1.7+t*1.1+sin(p.x*.9-t*.6)*1.3),sin(p.x*1.9-t*.9+sin(p.y*1.1+t*.7)*1.2))*.13*(.45+.55*uWave)*(1.-uMirror*.7)+n*.55; float sh=dist<90.?shadowSoft(vW,wob):shadowAt(vW,vec3(0.,1.,0.));
         // 船底贴水的一圈柔影，同样随波轻晃
         if(uHull.w>.5){ vec2 hd=p+wob*.8-uHull.xy, fw=-vec2(sin(uHull.z),cos(uHull.z)); float lz=dot(hd,fw), lx=abs(dot(hd,vec2(-fw.y,fw.x))), hw0=.95*sqrt(max(0.,1.-pow(min(abs(lz)/4.1,1.),2.4))), dd=max(lx-hw0,0.)+max(abs(lz)-4.,0.); sh*=1.-.5*smoothstep(1.1,0.,dd); body*=1.-.35*smoothstep(.8,0.,dd); } sh*=vCl;
@@ -75,6 +78,8 @@ export class Water {
         body+=mix(uShallow,vec3(1.),.2)*pointLights(vW,vec3(0.,1.,0.))*.32;
         vec3 cv=caveT(vW); if(cv.y>.01){ /* 洞里的水有自己的颜色，不跟着洞外的阴晴发灰：浅处见底，泛着沙色的青；往深里是碧，最深处是湖蓝。天窗底下透亮，暗处沉下去 */
           vec3 day=uAmbCol+uLightCol*.7; float lum=dot(day,vec3(.3,.6,.1)), dp=texture2D(tCave,(p-uCv.xy)*uCv.zw).a+(mo-.5)*.14; vec3 w=mix(vec3(.17,.31,.25),vec3(.022,.30,.34),smoothstep(.06,.42,dp)); w=mix(w,vec3(.005,.125,.33),smoothstep(.42,.9,dp));
+          // 每一段有每一段的水：入口是翡翠，石幔厅渗了矿，是茶色琥珀；地下星河近黑带一点紫；天坑底下是乳绿，出口清得见沙。湖蓝只留在天窗底下那一潭
+          vec2 cq=(p-uCv.xy)*uCv.zw; for(int i=0;i<5;i++){ vec2 dq=(cq-uCvP[i].xy)/uCv.zw; float k=exp(-dot(dq,dq)/(uCvP[i].z*uCvP[i].z))*uCvP[i].w; vec3 wc=uCvQ[i]; w=mix(w,wc*mix(1.45,.72,dp),k); }
           float cs=vn(p*1.5+n*3.+t*.22); w*=1.+.5*smoothstep(.5,.85,cs)*cv.x*(1.-.6*dp); w=mix(w,w*vec3(2.2,1.22,.84)+vec3(.006,.02,.01),cv.x*.8); vec3 lit=w*lum*(.13+1.25*cv.x)*mix(1.,.62+.38*sh,cv.x);
           body=mix(body*mix(1.,cv.x,cv.y),lit,cv.z*.94); body+=(w*.5+vec3(.02,.05,.05))*pointLights(vW,vec3(0.,1.,0.))*cv.y; refl=mix(refl,min(refl,day*(.22+1.6*cv.x)+refl*.12)*mix(vec3(1.),vec3(.72,.95,1.04),.8),cv.z); fr*=1.-cv.z*(.16+.34*cv.x); }
         vec3 c=mix(body,refl,clamp(fr,0.,1.));

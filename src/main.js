@@ -1,5 +1,9 @@
 import { zoo } from './game/beasts.js';
 import { lotusFlowers, plant } from './world/flora.js';
+import { houseMesh } from './world/houses.js';
+import { person } from './world/critters.js';
+import { Mesh } from 'three';
+import { solidMaterial } from './core/glsl.js';
 import './moved.js';
 import * as River from './world/river.js';
 import './styles/fonts.css';
@@ -24,7 +28,7 @@ async function boot() {
   const c = q.get('s');
   { const st = g.stream, z = -(c != null ? +c || 0 : g.alm.start()); for (let i = 0; i < 3000; i++) { st.update(z, 9); if (!st.job && !st.wait?.length && st.want(z).every(n => st.map.has(n))) break; await breathe(0); } }
   if (c != null) g.go(c, { instant: true }); else g.title();
-  if (q.has('dbg')) { window.__g = g; g.zoo = zoo(g); g.lotusTest = lotusFlowers; g.plantTest = plant; window.__R = River; window.__SEA = SEA; if (q.has('sea')) SEA.k = +q.get('sea'); }
+  if (q.has('dbg')) { window.__g = g; g.zoo = zoo(g); g.lotusTest = lotusFlowers; g.plantTest = plant; window.__R = River; g.houseTest = houseMesh; g.personTest = o => new Mesh(person(o), solidMaterial()); window.__SEA = SEA; if (q.has('sea')) SEA.k = +q.get('sea'); }
   if (!g.manual) { await breathe(0); const ok = g.engine.precompile(g.scene); for (let i = 0; i < 240 && !ok(); i++) await breathe(0); } /* 着色器在后台编好了再开画 */
   g.run(); /* 等河面真的画出来了再淡开，中间不露黑底 */ let n = 0; const lift = () => { if (n++ < 6 && !document.hidden) return requestAnimationFrame(lift); el.classList.add('gone'); setTimeout(() => el.remove(), 3000); g.audio.warm(); /* 声音和其余的字等画面开了再取，不抢开场的网速 */ setTimeout(() => document.fonts.forEach(f => f.load().catch(() => {})), 2500); }; lift();
 }

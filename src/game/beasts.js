@@ -4,6 +4,7 @@ import { fadeIn } from '../core/glsl.js';
 import { rigMat, step } from '../world/rig.js';
 import { make, beast, ready } from '../world/beasts.js';
 import { L, cx, hw, height } from '../world/river.js';
+import { crest, damH, GAP } from '../world/dam.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), S = Math.sin, K = 0.001;
 /** 一只眨眼似的小动作：平时 0，隔一阵快快地来一下 */
@@ -41,6 +42,7 @@ const beaverPose = (a, t) => {
   put(r[0], pit, 0.07 * S(a.p * TAU) * mv, 0); put(r[1], 0.12 * up, 0, 0); const br = S(t * 2.4 + a.ph); put(k[1], 1 + 0.02 * br, 1 + 0.015 * br, 1); put(r[2], -0.3 * up, a.look * 0.3, 0); put(r[3], -0.25 * up + 0.12 * W.swim, a.look * 0.3, 0); put(r[4], -0.3 * up + 0.14 * W.swim + 0.045 * gn, a.look * 0.3, 0.05 * up * S(t * 0.9));
   for (let i = 0; i < 4; i++) { const f = i < 2, b = 8 + i * 2, [s, fd] = step(a.p + [0.25, 0.75, 0, 0.5][i], 0.5 * mv, 0.6), pd = W.swim * S(t * 6.5 + (i & 1) * Math.PI); put(r[b], f ? s + 0.4 * fd * mv + 1.35 * up + 0.06 * gn - 0.9 * W.swim : s - pit - 0.7 * W.swim + 0.5 * pd, 0, f ? (i ? 1 : -1) * -0.35 * up : 0); put(r[b + 1], f ? 0.9 * up - 0.3 * W.swim : -0.5 * W.swim + 0.4 * pd, 0, 0); }
   const un = W.swim; put(r[5], -pit * 0.75 + 0.14 * un * S(t * 4.2) + 1.25 * a.slap, 0, 0); put(r[6], -pit * 0.12 + 0.24 * un * S(t * 4.2 - 0.9) + 0.25 * a.slap, 0.1 * S(t * 0.8) * (1 - un), 0); put(r[7], 0.28 * un * S(t * 4.2 - 1.7), 0, 0); const h = a.hold > 0.5 ? 1 : K; put(k[17], h, h, h); put(r[17], 0, 0, 0.1 * gn);
+  /* 垒坝：低头拱，前爪一替一下地按 */ const st = W.stir; if (st > 0.01) { const q = t * 7 + a.ph; for (const [b, k2] of [[8, 0], [10, Math.PI]]) { const d = Math.max(0, S(q + k2)); r[b][0] += st * (0.55 - 0.75 * d); r[b + 1][0] += st * (0.35 - 0.3 * d); } r[1][0] -= st * 0.06 * S(q * 2); } const nd = a.nod || 0; r[2][0] -= 0.35 * nd; r[4][0] -= 0.3 * nd;
   put(r[16], 0);
 };
 /** 松鼠 */
@@ -80,7 +82,7 @@ const day = c => c.night < 0.55, CAST = [
   { s: 1148, sd: 1, off: 3.5, k: ['water'], b: 'deer', shy: 11, run: 1, zig: 1 }, { s: 1862, sd: 1, off: 4.4, k: ['white'], b: 'follow' },
   { s: 1985, sd: -1, off: 23, k: ['tiger'], b: 'tiger', if: c => c.snow > 0.35 },
   { s: 206, sd: 1, off: 7, k: ['yellow'], b: 'dog', home: [196, 5.4] }, { s: 833, sd: 1, off: 7, k: ['black'], b: 'dog', home: [834, 6.2] }, { s: 1366, sd: -1, off: 12.5, k: ['yellow'], b: 'dog', stay: 1 }, { s: 1590, sd: -1, off: 7, k: ['black'], b: 'dog', home: [1591, 6.2] }, { s: 1801, sd: -1, off: 6, k: ['husk'], b: 'dog', home: [1794, 6], cold: 1 },
-  { s: 962, sd: 1, off: 0, k: ['beaver'], b: 'beaver', if: c => c.snow < 0.5 }, { s: 2225, sd: -1, off: 0, k: ['pelican', 'pelican'], b: 'pelican' },
+  { s: 952, sd: 1, off: 0, k: ['beaver', 'beaver'], b: 'beaver', if: c => c.snow < 0.5 }, { s: 2225, sd: -1, off: 0, k: ['pelican', 'pelican'], b: 'pelican' },
   { s: 1618, sd: 1, off: 2.6, k: ['squirrel'], b: 'squirrel', if: c => day(c) && c.rain < 0.3 }, { s: 118, sd: -1, off: 2.6, k: ['squirrel'], b: 'squirrel', if: c => day(c) && c.rain < 0.3 && c.snow < 0.5 },
   { s: 268, sd: 1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 }, { s: 642, sd: -1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 }, { s: 2318, sd: 1, off: 0, k: ['egret'], b: 'egret', if: c => c.snow < 0.5 },
 ];
@@ -167,16 +169,26 @@ export class Beasts {
     else { a.want = 0; a.to = null; W.lie = 1; W.sit = 0; W.nap = see && !home ? 0 : 1; this.watch(a, W.nap ? 0 : 0.8, dt, 1.1); if (see && !home && a.mt < 8 || !home && a.mt < 0) { a.mode = 'sit'; a.mt = rr(3, 7); } }
   }
 
-  /* —— 河狸：岸边坐着啃树枝，衔一枝下水，游一圈；受了惊，尾巴一拍就没影了 —— */
-  in_beaver(a, q) { a.z = q.z0; a.sd = q.sd; a.bx = this.shallow(a.z, q.sd, 0.1); a.bz = a.z; a.x = a.bx; a.yaw = q.sd > 0 ? 1.2 : -1.2; a.mode = 'gnaw'; a.mt = rr(9, 15); a.w.sit = a.W.sit = 1; a.hold = 1; }
+  /* —— 河狸两口子垒坝：一只上岸啃下枝条，衔着游回来，爬上坝顶往里塞；一只潜下去捧泥，用前爪拍实。船近了，尾巴一拍就没影了 —— */
+  in_beaver(a, q) { a.w.sit = a.W.sit = 0; a.src = [cx(q.z0) + hw(q.z0) + 2.9, q.z0 + 12.5]; if (a.i) { const p = crest(0.42, q.z0); a.x = p.x; a.z = p.z; a.yaw = 0.3; a.mode = 'pat'; a.mt = rr(7, 11); a.t0 = 0.42; } else { [a.x, a.z] = a.src; a.yaw = 1.2; a.mode = 'gnaw'; a.mt = rr(5, 9); a.hold = 1; a.w.sit = a.W.sit = 1; a.t0 = GAP; } }
   do_beaver(a, dt, t, c, q) {
-    const g = this.g, W = a.W, wl = -0.15 * a.rig.s, wet = () => { a.mode = 'swim'; a.mt = rr(12, 18); a.an = 0; W.swim = 1; W.sit = 0; }; a.turn = 1.3; a.acc = 1.8; a.poke = a.poke ? (a.fright = 1, 0) : 0; if (a.d < 7.5) a.fright = 1;
-    if (a.mode === 'gnaw') { a.want = 0; a.fy = null; a.to = null; W.sit = 1; W.swim = 0; a.hold = 1; this.watch(a, a.d < 16 ? 0.6 : 0, dt, 0.8); if (a.fright || a.mt < 0) { a.mode = 'in'; a.mt = 5; } return; }
-    if (a.mode === 'in') { W.sit = 0; a.want = a.fright ? 1.5 : 0.55; a.to = q.sd > 0 ? Math.PI / 2 : -Math.PI / 2; if (this.ground(a) < wl - 0.05) { a.fy = wl; wet(); this.splash(a, 0.25, 0.12, 0.5); } return; }
-    if (a.mode === 'swim') { a.fy = wl + 0.012 * S(t * 2.1); a.want = 0.72; const u = a.mt < 5, x = u ? a.bx - q.sd * 1.5 : a.bx - q.sd * (4.5 + 2.2 * S(t * 0.33 + a.ph)), z = u ? a.bz : a.bz + 7 * S(t * 0.21 + a.ph); a.to = this.at(a, x, z); this.wake(a, dt, 0.5); this.watch(a, 0, dt); if (a.fright) { a.mode = 'slap'; a.mt = 0.55; a.fright = 0; a.done = 0; } else if (u && Math.hypot(x - a.x, z - a.z) < 1.2) { a.mode = 'out'; a.mt = 6; } return; }
-    if (a.mode === 'out') { a.to = q.sd > 0 ? -Math.PI / 2 : Math.PI / 2; a.want = 0.6; if (this.ground(a) > wl) { a.fy = null; W.swim = 0; } if (this.ground(a) > 0.08 || a.mt < 0) { a.mode = 'gnaw'; a.mt = rr(10, 18); a.fy = null; W.swim = 0; a.to = null; a.hold = 1; } return; }
-    if (a.mode === 'slap') { a.want = 0.6; const u = 0.55 - a.mt; a.slap = u < 0.3 ? -0.9 * smooth(0, 0.28, u) : lerp(-0.9, 0.3, clamp((u - 0.3) / 0.07)); if (u > 0.35 && !a.done) { a.done = 1; this.splash(a, 1.1, 0.9, 1); } if (a.mt < 0) { a.mode = 'dive'; a.mt = rr(6, 9); a.dt0 = 0; } return; }
-    if (a.mode === 'dive') { a.dt0 += dt; a.slap = damp(a.slap, 0, 6, dt); a.px = -0.95 * smooth(0, 0.5, a.dt0); a.fy = wl - 1.3 * smooth(0.1, 0.9, a.dt0); a.hid = a.dt0 > 1; a.hold = 0; if (a.hid) { a.px = 0; if ((a.bub = (a.bub || 0.5) - dt) < 0) { a.bub = rr(0.4, 0.9); g.water.drop(a.x + rr(-0.2, 0.2), a.z + rr(-0.2, 0.2), 0.2, 0.12); } } if (a.mt < 0) { const s = a.d < 11 ? 9 : 0; a.z = a.bz - s * (a.z > g.boat.pos.z ? -1 : 1) + rr(-2, 2); a.x = this.shallow(a.z, q.sd, -0.6) - q.sd * 1.2; a.hid = false; a.fright = 0; a.mode = 'swim'; a.mt = rr(7, 12); this.g.water.drop(a.x, a.z, 0.5, 0.35); } return; }
+    const g = this.g, W = a.W, zb = q.z0, wl = -0.2 * a.rig.s, H = (x, z) => Math.max(damH(x, z, zb), height(x, z)), h = H(a.x, a.z), wet = h < wl, go = (x, z, v) => { a.to = this.at(a, x, z); a.want = wet ? v : Math.min(v, 0.42); return Math.hypot(x - a.x, z - a.z); }, set = (m, n) => { a.mode = m; a.mt = n; };
+    a.turn = 1.5; a.acc = 2; if (a.poke || a.d < 7) { a.poke = 0; a.fright = 1; }
+    if (a.mode !== 'dive') { a.fy = Math.max(wl + (wet ? 0.01 * S(t * 2.1 + a.ph) : 0), damp(a.fy ?? h, h, 9, dt)); W.swim = wet ? 1 : 0; const e = 0.22, sl = wet ? 0 : Math.atan2(Math.max(wl, H(a.x - S(a.yaw) * e, a.z - Math.cos(a.yaw) * e)) - Math.max(wl, H(a.x + S(a.yaw) * e, a.z + Math.cos(a.yaw) * e)), 2 * e); a.px = damp(a.px || 0, clamp(sl, -0.5, 0.6) * 0.8, 5, dt); if (wet) this.wake(a, dt, 0.5); }
+    { const o = q.on[1 - a.i]; if (o && !o.hid) { const dx = a.x - o.x, dz = a.z - o.z, d = Math.hypot(dx, dz); if (d < 1.1 && d > 0.01) { const k = (1.1 - d) * 1.2 * dt / d; a.x += dx * k; a.z += dz * k; } } }
+    W.sit = a.mode === 'gnaw' ? 1 : 0; W.stir = 0;
+    if (a.fright && !['slap', 'dive', 'flee'].includes(a.mode)) set('flee', 6);
+    if (a.mode === 'gnaw') { a.want = 0; a.to = null; a.hold = 1; this.watch(a, a.d < 15 ? 0.6 : 0, dt, 0.8); if (a.mt < 0) set('haul', 40); }
+    else if (a.mode === 'haul') { a.hold = 1; a.t0 ??= GAP; const p = crest(a.t0, zb), far = a.z - p.z > 4.5; this.watch(a, 0, dt); if (go(far ? p.x - 2.4 : p.x, far ? p.z + 2.5 : p.z, 0.72) < 0.3 || a.mt < 0) set('tuck', 5.2); }
+    else if (a.mode === 'tuck') { /* 叼着往枝缝里一拱一拱，松口，再用前爪按两下 */ a.want = 0; a.to = null; const u = 5.2 - a.mt; W.stir = u > 2.6 ? 1 : 0.35; a.nod = u < 2.6 ? 0.5 + 0.5 * S(u * 5.2) : 0.3; if (u > 2.5) a.hold = 0; if (a.mt < 0) { a.nod = 0; a.t0 = clamp(GAP + rr(-0.13, 0.13)); set('back', 40); } }
+    else if (a.mode === 'back') { a.hold = 0; const near = Math.hypot(a.src[0] - a.x, a.src[1] - a.z) < 5; if (go(near ? a.src[0] : a.src[0] - 3.6, near ? a.src[1] : a.src[1] - 1.5, 0.8) < (near ? 0.35 : 1) && near || a.mt < 0) set('gnaw', rr(7, 12)); }
+    else if (a.mode === 'pat') { a.want = 0; a.to = null; W.stir = S(t * 0.9 + a.ph) > -0.5 ? 1 : 0; a.nod = 0.25 * W.stir; this.watch(a, W.stir ? 0 : 0.5, dt); if (a.mt < 0) { a.nod = 0; a.t0 = clamp(a.t0 + rr(-0.14, 0.14), 0.2, 0.46); set('off', 9); } }
+    else if (a.mode === 'off') { const p = crest(a.t0, zb); if (go(p.x - 2.3, p.z, 0.6) < 0.5 && wet || a.mt < 0) { set('dive', rr(3.5, 5)); a.dt0 = 0; a.mud = 1; } }
+    else if (a.mode === 'climb') { const p = crest(a.t0, zb); if (go(p.x, p.z, 0.6) < 0.28 || a.mt < 0) set('pat', rr(8, 13)); }
+    else if (a.mode === 'flee') { a.hold = 0; a.nod = 0; go(a.x - 3, a.z - 0.6, 1.4); if (!wet) a.want = 1.1; if (wet || a.mt < 0) { set('slap', 0.55); a.done = 0; } }
+    else if (a.mode === 'slap') { a.want = 0.6; a.to = null; const u = 0.55 - a.mt; a.slap = u < 0.3 ? -0.9 * smooth(0, 0.28, u) : lerp(-0.9, 0.3, clamp((u - 0.3) / 0.07)); if (u > 0.35 && !a.done) { a.done = 1; this.splash(a, 1.1, 0.9, 1); } if (a.mt < 0) { set('dive', rr(6, 9)); a.dt0 = 0; a.mud = 0; } }
+    else if (a.mode === 'dive') { a.want = a.hid ? 0 : 0.5; a.dt0 += dt; a.slap = damp(a.slap, 0, 6, dt); if (!a.hid) { a.px = -0.95 * smooth(0, 0.5, a.dt0); a.fy = wl - 1.3 * smooth(0.1, 0.9, a.dt0); } if (a.dt0 > 1) { a.hid = true; if ((a.bub = (a.bub || 0.5) - dt) < 0) { a.bub = rr(0.4, 0.9); g.water.drop(a.x + rr(-0.2, 0.2), a.z + rr(-0.2, 0.2), 0.2, 0.12); } }
+      if (a.mt < 0) { if (!a.mud && a.d < 15) { a.mt = 1.5; return; } a.hid = false; a.fright = 0; a.px = 0.2; a.fy = wl; g.water.drop(a.x, a.z, 0.5, 0.3); set(a.i ? 'climb' : 'back', 25); } }
   }
   wake(a, dt, k) { if ((a.wk = (a.wk || 0) - dt) < 0) { a.wk = 0.34; this.g.water.drop(a.x + S(a.yaw) * 0.2 * a.rig.s, a.z + Math.cos(a.yaw) * 0.2 * a.rig.s, 0.3 * k + 0.1, 0.22 * k * clamp(a.v)); } }
 

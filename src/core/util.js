@@ -103,3 +103,11 @@ export function disposeGroup(g) {
     if (o.isInstancedMesh) o.dispose();
   });
 }
+
+/** 简模：挨得近的顶点并成一个，共用原来那份顶点，只另给一套疏的面。倒影和投影里用 */
+export function lean(g, cell) {
+  const P = g.attributes.position.array, n = P.length / 3, M = new Map(), R = new Uint32Array(n), I = g.index ? g.index.array : null, m = I ? I.length : n, O = [];
+  for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] / cell) + 4096 + (Math.round(P[i * 3 + 1] / cell) + 4096) * 8192 + (Math.round(P[i * 3 + 2] / cell) + 4096) * 67108864, v = M.get(k); if (v === undefined) { M.set(k, i); R[i] = i; } else R[i] = v; }
+  for (let i = 0; i < m; i += 3) { const a = R[I ? I[i] : i], b = R[I ? I[i + 1] : i + 1], c = R[I ? I[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) O.push(a, b, c); }
+  const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(new Uint32Array(O), 1)); o.boundingSphere = g.boundingSphere; return o;
+}
